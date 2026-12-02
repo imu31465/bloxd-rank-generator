@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bloxd Rank Generator</title>
+<style>
+:root {
+  --bg: #22283b;
+  --tile: #3c4b68;
+  --blue: #2e80ee;
+  --hyper: #3fd2f2;
+  --icon: #85baff;
+  --free: #cfcfcf;
+  --btnborder: #0f0f0f;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Verdana, Candara, "Trebuchet MS", "Helvetica Neue", sans-serif;
+  background: #14171f;
+  color: #fff;
+  font-weight: 600;
+  letter-spacing: .3px;
+}
+.app {
+  display: flex;
+  min-height: 100vh;
+}
+/* ============ preview panel ============ */
+.preview-pane {
+  flex: 1 1 55%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px;
+  min-width: 0;
+}
+.preview-frame {
+  width: 100%;
+  max-width: 1280px;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 8px 40px rgba(0,0,0,.5);
+}
+#rankPage {
+  position: relative;
+  width: 1280px;
+  min-height: 900px;
+  transform-origin: top left;
+  background-color: #1a1f2e;
+  background-image: radial-gradient(circle at 78% 42%, var(--grad2), transparent 50%),
+    linear-gradient(135deg, var(--grad0), var(--grad1) 58%, var(--grad3));
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+/* top tab bar */
+.tabbar {
+  display: flex;
+  gap: 14px;
+  height: 54px;
+  align-items: center;
+  background: #22283b;
+  padding-left: 10px;
+}
+.tabbar .tab { display: flex; gap: 5px; align-items: center; height: 54px; padding: 0 7px; font-size: 18.2px; }
+.tabbar .kbd {
+  background: #303a59; border: 1px solid #838383; color: #fff;
+  font-size: 12.74px; padding: 2.5px 5.1px; line-height: 1;
+}
+.tabbar .tab.store { background: #3c4b68; color: #ffb914; }
+.wallet { margin-left: auto; display: flex; align-items: center; gap: 6px; padding: 0 16px; height: 33px; font-size: 16px; }
+.wallet img { width: 22px; height: 22px; }
+.wallet .plus { color: #c16088; font-weight: 900; margin-left: 6px; font-size: 12px; background: rgba(193,96,136,.15); padding: 2px 6px; border-radius: 2px; }
+/* detail header */
+.detail-header {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 28px;
+  padding: 8.4px 14px;
+  background: rgba(48,58,89,.35);
+}
+.back-btn { font-size: 28px; color: #f2f2f2; cursor: default; }
+.rank-title { font-size: 33.6px; font-weight: 900; }
+.wallet-display { display: flex; align-items: center; gap: 5px; font-size: 16px; }
+.wallet-display img { width: 20px; height: 20px; }
+.detail-body {
+  display: flex;
+  padding: 16.8px 22.4px;
+  gap: 16.8px;
+  align-items: flex-start;
+}
+/* left: skin stage */
+.stage {
+  position: relative;
+  width: 485px;
+  height: 750px;
+  flex: 0 0 485px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 65%, rgba(0,0,0,.25), transparent 70%);
+}
+.stage .pfp {
+  position: relative;
+  width: 485px;
+  height: 750px;
+}
+.stage .pfp img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.stage .rank-tag {
+  position: absolute;
+  bottom: 26px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 24px;
+  font-weight: 900;
+  padding: 6px 18px;
+  border-radius: 4px;
+  background: rgba(0,0,0,.45);
+  white-space: nowrap;
+}
+/* right side: perks */
+.side { flex: 1 1 auto; display: flex; flex-direction: column; gap: 8.4px; padding: 8.4px; margin: -8.4px; min-width: 0; }
+.perk-big {
+  background: var(--tile);
+  padding: 9.8px;
+}
+.perk-big > .perk-title { display: block; font-size: 21px; font-weight: 900; padding: 0 4.2px 8px; }
+.benefit-groups {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8.4px 16.8px;
+}
+.benefit-group { display: flex; flex-direction: column; gap: 2.8px; }
+.benefit-group h4 { font-size: 16.1px; font-weight: 900; padding: 0 4.2px; }
+.benefit-group h4 small { font-size: 14px; color: #cfcfcf; font-weight: 800; margin-left: 4px; }
+.benefit {
+  display: grid;
+  grid-template-columns: 33.6px 1fr auto auto;
+  gap: 8.4px;
+  align-items: center;
+  padding: 4.2px 7px 4.2px 4.2px;
+}
+.benefit .ic { width: 33.6px; height: 33.6px; display: flex; align-items: center; justify-content: center; color: var(--icon); font-size: 16px; }
+.benefit .ic svg { width: 22px; height: 22px; fill: currentColor; }
+.benefit .tx { font-size: 14px; }
+.benefit .tx b { font-size: 18.2px; font-weight: 900; }
+.benefit .tx small { display: block; font-size: 14.7px; color: #cfcfcf; font-weight: 800; }
+.benefit .fr { color: #cfcfcf; font-size: 16.8px; font-weight: 800; }
+.benefit .hy { color: var(--hyper); font-size: 22.4px; font-weight: 900; }
+.benefit .ar { color: #cfcfcf; font-size: 12.6px; }
+/* battle pass perk */
+.perk-bp {
+  background: #463bd9;
+  padding: 9.8px;
+  display: grid;
+  grid-template-columns: 41.2px 1fr auto;
+  grid-template-rows: 71px 44.2px;
+  gap: 8.4px 11.2px;
+  align-items: center;
+}
+.perk-bp .ic { color: var(--icon); font-size: 19.6px; grid-row: 1; display: flex; align-items: center; justify-content: center; }
+.perk-bp .ic svg { width: 28px; height: 28px; fill: currentColor; }
+.perk-bp .tx { grid-row: 1; }
+.perk-bp .tx b { display: block; font-size: 21px; font-weight: 900; }
+.perk-bp .tx small { display: block; font-size: 16.8px; color: #cfcfcf; }
+.perk-bp .cnt { grid-row: 1; color: var(--icon); font-size: 16.8px; font-weight: 900; white-space: nowrap; }
+.perk-bp .rewards { grid-column: 1 / 4; grid-row: 2; display: flex; gap: 8.4px; align-items: center; }
+.reward { width: 44.8px; height: 44.8px; position: relative; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.25); }
+.reward img { width: 44.8px; height: 44.8px; object-fit: contain; }
+.reward.aurora { overflow: hidden; }
+.reward.aurora .aurora-bk { position: absolute; inset: 0; background: linear-gradient(180deg, #0a0a1e 0%, #1a0a2e 60%, #0a1a20 100%); }
+.reward.aurora .aurora-layers { position: absolute; inset: 0; overflow: hidden; }
+.reward.aurora .curtain { position: absolute; width: 200%; height: 45%; left: -50%; }
+.reward.aurora .c1 { top: 30%; background: linear-gradient(180deg, transparent, rgba(196,92,255,.75)); }
+.reward.aurora .c2 { top: 45%; background: linear-gradient(180deg, transparent, rgba(43,255,160,.7)); }
+.reward.aurora .c3 { top: 62%; background: linear-gradient(180deg, transparent, rgba(31,216,255,.6)); }
+.reward.aurora .aurora-sil { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.reward.more { background: #1a1f2e; font-size: 18.2px; font-weight: 800; }
+/* small perk tiles */
+.perk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8.4px; }
+.perk-tile { background: var(--tile); padding: 9.8px; display: flex; gap: 11.2px; align-items: center; min-height: 44px; }
+.perk-tile .ic { color: var(--icon); font-size: 21px; display: flex; }
+.perk-tile .ic svg { width: 26px; height: 26px; fill: currentColor; }
+.perk-tile b { font-size: 21px; font-weight: 900; display: block; line-height: 1.05; }
+.perk-tile small { font-size: 16.8px; color: #cfcfcf; }
+/* action buttons */
+.tile-actions {
+  display: flex;
+  gap: 8.4px;
+  margin-top: 8.4px;
+  background: #1a1f2e;
+  padding: 8px 0;
+}
+.cta {
+  position: relative;
+  border: 1px solid var(--btnborder);
+  box-shadow: 2.8px 3.5px 0 rgba(0,0,0,.32);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 43px;
+  padding: 0 10px;
+  background: var(--tile);
+  color: #fff;
+  font-size: 21px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.cta.sub { flex: 1; position: relative; color: #fff; }
+.cta .top-border { position: absolute; top: 0; left: 0; right: 0; height: 4.4px; background: var(--hyper); }
+.cta .bot-border { position: absolute; bottom: 0; left: 0; right: 0; height: 4.4px; background: var(--grad1); }
+.cta.sub { background: linear-gradient(rgba(0,0,0,0) 50%, rgba(70,59,217,.75)), var(--blue); }
+.cta.sub .top-border { background: var(--hyper); }
+.cta.sub .bot-border { background: var(--grad1); }
+.cta.buy { flex: 1; background: #3c4b68; }
+.cta.buy .top-border { background: #394980; }
+.cta.buy .bot-border { background: #22283b; }
+.save-badge {
+  position: absolute;
+  top: -8px; right: -6px;
+  background: #1dd06d;
+  color: #1a1f2e;
+  font-size: 11.2px;
+  font-weight: 800;
+  padding: 1.4px 8.4px;
+}
+.cta .price { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; }
+.cta .price img { width: 24px; height: 24px; }
+/* ============ controls panel ============ */
+.controls {
+  flex: 0 0 430px;
+  max-width: 430px;
+  background: #1b2030;
+  border-left: 1px solid #2c3245;
+  padding: 16px;
+  overflow-y: auto;
+  max-height: 100vh;
+  position: sticky;
+  top: 0;
+}
+.controls h2 { font-size: 15px; font-weight: 900; color: #ffb914; margin: 18px 0 8px; text-transform: uppercase; letter-spacing: .5px; }
+.controls h2:first-child { margin-top: 0; }
+.field { margin-bottom: 10px; }
+.field label { display: block; font-size: 12px; color: #9aa3bd; margin-bottom: 4px; }
+.field input[type=text], .field input[type=number], .field select {
+  width: 100%;
+  background: #10141f;
+  border: 1px solid #333d59;
+  color: #fff;
+  padding: 7px 10px;
+  font-size: 14px;
+  border-radius: 3px;
+  font-family: inherit;
+}
+.field input:focus, .field select:focus { outline: 1px solid var(--blue); }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+input[type=color] { width: 100%; height: 34px; border: 1px solid #333d59; background: #10141f; padding: 2px; border-radius: 3px; cursor: pointer; }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--blue);
+  border: 1px solid #0f0f0f;
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  padding: 9px 14px;
+  cursor: pointer;
+  border-radius: 3px;
+}
+.btn:hover { filter: brightness(1.12); }
+.btn.gold { background: linear-gradient(#fcd373, #b6830e); color: #2a1d04; }
+.btn.dark { background: #3c4b68; }
+.btn.small { font-size: 12px; padding: 6px 10px; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.note { font-size: 11.5px; color: #8b93ad; line-height: 1.5; margin-top: 6px; }
+.component-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 5px; }
+.component-pick .cell {
+  position: relative;
+  aspect-ratio: 470/855;
+  background: #10141f;
+  border: 1px solid #333d59;
+  border-radius: 3px;
+  overflow: hidden;
+  cursor: pointer;
+}
+.component-pick .cell img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.component-pick .cell.sel { border: 2px solid var(--hyper); box-shadow: 0 0 8px rgba(63,210,242,.5); }
+.component-pick .cell.none::after { content: 'なし'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #666; }
+.tabs-mini { display: flex; gap: 4px; margin-bottom: 8px; flex-wrap: wrap; }
+.tabs-mini button {
+  font-family: inherit; font-size: 11px; font-weight: 800; padding: 5px 9px; cursor: pointer;
+  background: #10141f; color: #9aa3bd; border: 1px solid #333d59; border-radius: 3px;
+}
+.tabs-mini button.on { background: var(--blue); color: #fff; border-color: var(--blue); }
+#nameLoadRow { display: flex; gap: 6px; }
+#nameLoadRow input { flex: 1; }
+#loadMsg { font-size: 12px; margin-top: 5px; color: #8b93ad; min-height: 15px; }
+.perk-list { display: flex; flex-direction: column; gap: 5px; }
+.perk-item { display: grid; grid-template-columns: 1fr auto auto auto; gap: 6px; align-items: center; }
+.perk-item input { font-size: 13px; }
+.perk-item .num { width: 64px; }
+.perk-item .hyp { width: 64px; color: var(--hyper); font-weight: 900; }
+.perk-item button { background: #40223a; color: #ff8dc6; border: 1px solid #5c2c4f; font-size: 11px; padding: 6px 8px; cursor: pointer; border-radius: 3px; font-family: inherit; font-weight: 800; }
+.add-btn { width: 100%; background: #2c3a5c; color: #9fb5e8; border: 1px dashed #4a5c8a; font-family: inherit; font-size: 12px; font-weight: 800; padding: 7px; cursor: pointer; border-radius: 3px; }
+.tinytile-list { display: flex; flex-direction: column; gap: 5px; }
+.tt-item { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+.tt-item button { background: #40223a; color: #ff8dc6; border: 1px solid #5c2c4f; font-size: 11px; padding: 6px 8px; cursor: pointer; border-radius: 3px; font-family: inherit; font-weight: 800; }
+.reward-list { display: flex; flex-direction: column; gap: 5px; }
+.rw-item { display: grid; grid-template-columns: 1.2fr auto auto; gap: 6px; align-items: center; }
+.rw-item .url-in { font-size: 11.5px; }
+.rw-item button { background: #40223a; color: #ff8dc6; border: 1px solid #5c2c4f; font-size: 11px; padding: 6px 8px; cursor: pointer; border-radius: 3px; font-family: inherit; font-weight: 800; }
+.toast {
+  position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+  background: #1dd06d; color: #10321e; padding: 10px 22px; font-weight: 900; border-radius: 4px;
+  box-shadow: 0 4px 20px rgba(0,0,0,.5); opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 99;
+}
+.toast.show { opacity: 1; }
+@media (max-width: 900px) {
+  .app { flex-direction: column; }
+  .controls { flex: 1 1 auto; max-width: none; width: 100%; position: static; max-height: none; border-left: none; border-top: 1px solid #2c3245; }
+  .preview-pane { padding: 8px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="preview-pane">
+    <div class="preview-frame">
+      <div id="rankPage">
+        <div class="tabbar">
+          <div class="tab" id="tabWallet">0</div>
+          <div class="tab">Settings <span class="kbd">O</span></div>
+          <div class="tab">Player <span class="kbd">N</span></div>
+          <div class="tab">Social</div>
+          <div class="tab" id="tabPass">🎁 Block Pass</div>
+          <div class="tab store">Store</div>
+          <div class="wallet"><img id="gemIcon" alt=""><span id="walletVal">1,600</span><span class="plus" id="plusTag">PLUS</span></div>
+        </div>
+        <div class="detail-header">
+          <span class="back-btn">←</span>
+          <span class="rank-title" id="rankName">HyperRank</span>
+          <span class="wallet-display"><img id="gemIcon2" alt=""><span id="walletVal2">1,600</span></span>
+        </div>
+        <div class="detail-body">
+          <div class="stage">
+            <div class="pfp" id="pfpLayers">
+              <img id="lySkin" alt="">
+              <img id="lyEyes" alt="">
+              <img id="lyBrows" alt="">
+              <img id="lyHead" alt="">
+              <img id="lyHat" alt="">
+              <div class="rank-tag" id="rankTag">HyperRank</div>
+            </div>
+          </div>
+          <div class="side">
+            <div class="perk-big">
+              <b class="perk-title" id="limitsTitle">Bigger limits</b>
+              <div class="benefit-groups" id="benefitGroups"></div>
+            </div>
+            <div class="perk-bp">
+              <span class="ic"><svg viewBox="0 0 576 512"><path fill="currentColor" d="M313 87.2c9.2-7.3 15-18.6 15-31.2 0-22.1-17.9-40-40-40s-40 17.9-40 40c0 12.6 5.9 23.9 15 31.2L194.6 194.8c-10 15.7-31.3 19.6-46.2 8.4L88.9 158.7c4.5-6.4 7.1-14.3 7.1-22.7 0-22.1-17.9-40-40-40s-40 17.9-40 40c0 21.8 17.5 39.6 39.2 40L87.8 393.5c4.7 31.3 31.6 54.5 63.3 54.5l273.8 0c31.7 0 58.6-23.2 63.3-54.5L520.8 176c21.7-.4 39.2-18.2 39.2-40 0-22.1-17.9-40-40-40s-40 17.9-40 40c0 8.4 2.6 16.3 7.1 22.7l-59.4 44.6c-14.9 11.2-36.2 7.3-46.2-8.4L313 87.2z"/></svg></span>
+              <div class="tx">
+                <b id="bpTitle">Block Pass · 🎅 Christmas: Hyper track</b>
+                <small id="bpSub">20 tiers · ends January 1</small>
+              </div>
+              <span class="cnt" id="bpCount">6 Hyper cosmetics</span>
+              <div class="rewards" id="bpRewards"></div>
+            </div>
+            <div class="perk-grid" id="tinyTiles"></div>
+            <div class="tile-actions">
+              <div class="cta sub" id="ctaSub">
+                <div class="bot-border"></div><div class="top-border"></div>
+                <span id="subLabel">Subscribe · $11.99/month</span>
+                <span class="save-badge" id="saveBadge">Save 32%</span>
+              </div>
+              <div class="cta buy" id="ctaBuy">
+                <div class="bot-border"></div><div class="top-border"></div>
+                <span id="buyLabel">Buy 30 days</span>
+                <span class="price"><img id="gemIcon3" alt=""><span id="buyPrice">1,600</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; justify-content:center;">
+      <button class="btn gold" id="btnSavePng">画像を保存 (PNG)</button>
+      <button class="btn dark" id="btnRandom">🎲 ランダム生成</button>
+    </div>
+    <p class="note" style="text-align:center;">保存した画像は自動でダウンロードされます</p>
+  </div>
+  <div class="controls">
+    <h2>基本情報</h2>
+    <div class="field"><label>ランク名</label><input type="text" id="inRankName" value="HyperRank"></div>
+    <div class="row2">
+      <div class="field"><label>サブスク価格 ($/月)</label><input type="text" id="inSubPrice" value="$11.99/month"></div>
+      <div class="field"><label>割引バッジ</label><input type="text" id="inSave" value="Save 32%"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>30日価格 (ジェム)</label><input type="text" id="inBuyPrice" value="1,600"></div>
+      <div class="field"><label>ボタン文言</label><input type="text" id="inBuyLabel" value="Buy 30 days"></div>
+    </div>
+    <div class="field"><label>Block Pass タイトル</label><input type="text" id="inBpTitle" value="Block Pass · 🎅 Christmas: Hyper track"></div>
+    <div class="row2">
+      <div class="field"><label>Block Pass 期間</label><input type="text" id="inBpSub" value="20 tiers · ends January 1"></div>
+      <div class="field"><label>報酬数ラベル</label><input type="text" id="inBpCount" value="6 Hyper cosmetics"></div>
+    </div>
+
+    <h2>配色 (グラデーション)</h2>
+    <div class="row2">
+      <div class="field"><label>グラデ左下 (濃色)</label><input type="color" id="colGrad0" value="#1a1f2e"></div>
+      <div class="field"><label>グラデ中間</label><input type="color" id="colGrad1" value="#222a9f"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>光沢色 (右上)</label><input type="color" id="colGrad2" value="#2e80ee"></div>
+      <div class="field"><label>グラデ右下</label><input type="color" id="colGrad3" value="#2671d7"></div>
+    </div>
+    <div class="row3">
+      <div class="field"><label>特典数値色</label><input type="color" id="colHyper" value="#3fd2f2"></div>
+      <div class="field"><label>アイコン色</label><input type="color" id="colIcon" value="#85baff"></div>
+      <div class="field"><label>タイル色</label><input type="color" id="colTile" value="#3c4b68"></div>
+    </div>
+    <p class="note">プリセット:
+      <button class="btn small dark" data-preset="blue"> 青(本家) </button>
+      <button class="btn small dark" data-preset="purple"> 紫 </button>
+      <button class="btn small dark" data-preset="red"> 赤 </button>
+      <button class="btn small dark" data-preset="green"> 緑 </button>
+      <button class="btn small dark" data-preset="gold"> 金 </button>
+      <button class="btn small dark" data-preset="pink"> ピンク </button>
+    </p>
+
+    <h2>スキン</h2>
+    <div id="nameLoadRow">
+      <input type="text" id="inPlayerName" placeholder="既存のユーザー名 (例: imu31465)">
+      <button class="btn small" id="btnLoadName">読み込み</button>
+    </div>
+    <div id="loadMsg">ユーザー名を入れると bloxd.io のプレイヤーページ(/player/名前 → /player/ID/名前 へのリダイレクト)を開き、そのユーザーのスキンを確認できます。同じパーツを下で選択すれば再現できます。</div>
+    <div class="tabs-mini" id="skinTabs"></div>
+    <div class="component-pick" id="skinPicker"></div>
+    <p class="note">skin / eyes / eyebrows / head / hat の組み合わせから選択できます (全240種)。</p>
+
+    <h2>Bigger limits (特典一覧)</h2>
+    <div class="perk-list" id="perkList"></div>
+    <button class="add-btn" id="btnAddPerk">＋ 特典を追加</button>
+
+    <h2>小さな特典タイル</h2>
+    <div class="tinytile-list" id="ttList"></div>
+    <button class="add-btn" id="btnAddTT">＋ タイルを追加</button>
+
+    <h2>Block Pass 報酬</h2>
+    <div class="reward-list" id="rwList"></div>
+    <button class="add-btn" id="btnAddRw">＋ 報酬を追加</button>
+    <p class="note">報酬画像は bloxd.io の公開テクスチャURL (例: /textures/charSkins/previews/pet_reindeer_preview.png) または任意の画像URLを直接指定できます。</p>
+
+    <h2>その他</h2>
+    <div class="field"><label>ジェム残高</label><input type="text" id="inWallet" value="1,600"></div>
+    <div class="field"><label>左下のランクタグ文言</label><input type="text" id="inRankTag" value="HyperRank"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
