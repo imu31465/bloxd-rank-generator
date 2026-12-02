@@ -1,5 +1,5 @@
 // Bridges the 3D preview module into the classic (non-module) app.js world.
-const { initStage } = await import('./preview3d.js?v=20');
+const { initStage } = await import('./preview3d.js?v=21');
 
 window.__init3D = async function (container) {
   try {
