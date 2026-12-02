@@ -84,12 +84,9 @@ function render() {
   // rank tag uses hyper color
   $('rankTag').style.color = c.hyper;
 
-  // skin layers
-  $('lySkin').src = PFP + state.skin.skin + '_preview.png';
-  $('lyEyes').src = PFP + state.skin.eyes + '_preview.png';
-  $('lyBrows').src = PFP + state.skin.eyebrows + '_preview.png';
-  $('lyHead').src = PFP + state.skin.head + '_preview.png';
-  $('lyHat').src = PFP + state.skin.hat + '_preview.png';
+  // 3D stage repaint (falls back to 2D flat image if 3D fails)
+  window.__getSkinState = () => ({ ...state.skin });
+  if (window.__repaint3d) window.__repaint3d(state.skin);
 
   // benefit groups
   const bg = $('benefitGroups');
@@ -221,14 +218,28 @@ async function exportPng() {
   rad.addColorStop(0, c.grad2); rad.addColorStop(1, 'rgba(0,0,0,0)');
   x.fillStyle = rad; x.fillRect(0, y, W, bh);
 
-  // --- skin stage (left 485 x bh) ---
+  // --- skin stage (left 485 x bh): draw the live 3D render snapshot if available ---
   const stageX = 22.4, stageY = y + 16.8, stageW = 485, stageH = 750;
-  const layers = [state.skin.skin, state.skin.eyes, state.skin.eyebrows, state.skin.head, state.skin.hat];
-  for (const name of layers) {
+  let drawn = false;
+  if (window.__snap3d) {
     try {
-      const im = await loadImg(PFP + name + '_preview.png');
-      x.drawImage(im, stageX, stageY, stageW, stageH);
-    } catch(e) {}
+      const dataUrl = window.__snap3d();
+      if (dataUrl && dataUrl.length > 100) {
+        const im = await loadImg(dataUrl);
+        x.drawImage(im, stageX, stageY, stageW, stageH);
+        drawn = true;
+      }
+    } catch (e) {}
+  }
+  if (!drawn) {
+    // fallback: 2D layered pfp previews
+    const layers = [state.skin.skin, state.skin.eyes, state.skin.eyebrows, state.skin.head, state.skin.hat];
+    for (const name of layers) {
+      try {
+        const im = await loadImg(PFP + name + '_preview.png');
+        x.drawImage(im, stageX, stageY, stageW, stageH);
+      } catch(e) {}
+    }
   }
   // rank tag
   x.font = '900 24px ' + FONT;
@@ -644,6 +655,13 @@ document.addEventListener('DOMContentLoaded', () => {
   render();
   fitPreview();
   window.addEventListener('resize', fitPreview);
+  // 3D stage boot (module script defines window.__init3D)
+  const boot3d = () => {
+    if (window.__init3D) {
+      window.__init3D($('stage3dHost')).then(ok => { if (ok) { /* repainted by init */ } });
+    } else setTimeout(boot3d, 120);
+  };
+  boot3d();
   $('btnLoadName').addEventListener('click', loadByName);
   $('inPlayerName').addEventListener('keydown', e => { if (e.key === 'Enter') loadByName(); });
   $('btnAddPerk').addEventListener('click', () => { state.groups.push({ title: 'New group', sub: '', perks: [{ icon: 'star', text: 'New perk', sub: '', free: '1', hyper: '2' }] }); buildPerkEditor(); render(); });

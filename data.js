@@ -31,7 +31,7 @@ const ICONS = {
 };
 
 const PRESETS = {
-  blue:   { grad0:'#1a1f2e', grad1:'#222a9f', grad2:'#2e80ee', grad3:'#2671d7', hyper:'#3fd2f2', icon:'#85baff', tile:'#3c4b68' },
+  blue:   { grad0:'#1a1f2e', grad1:'#1e2a55', grad2:'#2e80ee', grad3:'#2671d7', hyper:'#3fd2f2', icon:'#85baff', tile:'#283145' },
   purple: { grad0:'#1a1f2e', grad1:'#4a2a9f', grad2:'#8a5aee', grad3:'#5d3ad7', hyper:'#c79af2', icon:'#b18aff', tile:'#4b3c68' },
   red:    { grad0:'#2e1a1a', grad1:'#9f222a', grad2:'#ee2e5a', grad3:'#d7263f', hyper:'#f2a63f', icon:'#ff9aa8', tile:'#683c44' },
   green:  { grad0:'#1a2e1e', grad1:'#229f4a', grad2:'#2eee6a', grad3:'#26d75c', hyper:'#a3f2c0', icon:'#8affb0', tile:'#3c6848' },
