@@ -38,11 +38,11 @@ export async function initStage(container, atlasEntries, pfpUrl, onError) {
 
 
 
-  // state: {skin, head, eyebrows, eyes, body, legs, shoes} cosmetic names
+  // state: {skin, head, eyebrows, eyes, body, legs, shoes, hat} cosmetic names
   const tileOf = (name) => { const e = atlasEntries[name]; return e ? e[0] : 0; };
   const MESH_STACKS = {
     'BodyMesh': ['skin', 'body'],
-    'HeadMesh': ['skin', 'head', 'eyes', 'eyebrows'],
+    'HeadMesh': ['skin', 'head', 'eyes', 'eyebrows', 'hat'],
     'ArmLeftMesh': ['skin'], 'ArmRightMesh': ['skin'],
     'LegLeftMesh': ['skin', 'legs', 'shoes'], 'LegRightMesh': ['skin', 'legs', 'shoes'],
   };

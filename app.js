@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id);
 // ---------- state ----------
 const state = {
   rankName: 'HyperRank',
-  skin: { skin: 'skin_0_6', eyes: 'eyes_0_1', eyebrows: 'eyebrows_2_2', head: 'head_2_4', hat: 'hat_none' },
+  skin: { skin: 'skin_0_6', eyes: 'eyes_0_1', eyebrows: 'eyebrows_2_2', head: 'head_2_4', hat: 'hat_none', body: 'body_0_4', legs: 'legs_0_1', shoes: 'shoes_0_1' },
   limitsTitle: 'Bigger limits',
   groups: [
     { title: 'Survival & Classic', sub: '', perks: [
@@ -505,7 +505,7 @@ function syncInputs() {
 // ---------- skin picker ----------
 let skinTab = 'skin';
 function buildSkinTabs() {
-  const tabs = [['skin', 'Skin'], ['eyes', 'Eyes'], ['eyebrows', 'Eyebrows'], ['head', 'Head'], ['hat', 'Hat']];
+  const tabs = [['skin', 'Skin'], ['eyes', 'Eyes'], ['eyebrows', 'Eyebrows'], ['head', 'Head'], ['hat', 'Hat'], ['body', 'Body'], ['legs', 'Legs'], ['shoes', 'Shoes']];
   const el = $('skinTabs');
   el.innerHTML = '';
   tabs.forEach(([k, label]) => {
@@ -517,7 +517,7 @@ function buildSkinTabs() {
   });
 }
 function listFor(tab) {
-  return tab === 'skin' ? SKINS : tab === 'eyes' ? EYES : tab === 'eyebrows' ? EYEBROWS : tab === 'head' ? HEADS : HATS;
+  return tab === 'skin' ? SKINS : tab === 'eyes' ? EYES : tab === 'eyebrows' ? EYEBROWS : tab === 'head' ? HEADS : tab === 'hat' ? HATS : tab === 'body' ? BODY : tab === 'legs' ? LEGS : SHOES;
 }
 function buildSkinPicker() {
   const el = $('skinPicker');
