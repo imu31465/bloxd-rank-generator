@@ -1,0 +1,381 @@
+{
+ "header": {
+  "title": "Block Pass · 🎅 Christmas",
+  "tier": 0,
+  "barPct": 0.0,
+  "xpText": "0 / 1400 XP",
+  "nextTier": "1",
+  "timeLeft": "Ends in 28d 21h",
+  "hint": "Play any game to earn XP",
+  "guest": "Log in to keep your pass progress",
+  "ticketHyper": "Hyper",
+  "ticketFree": "Free",
+  "unlockPrice": "5,500"
+ },
+ "columns": [
+  {
+   "tier": 1,
+   "road": 0.0,
+   "hyper": {
+    "type": "char",
+    "name": "Chill Bill 1/4: Top Hat",
+    "imgs": [
+     "character_snowman_piece_base",
+     "character_snowman_piece_seasonPass1SnowmanHat"
+    ],
+    "hyper": true
+   },
+   "free": {
+    "type": "effect",
+    "name": "Candy Cane Profile Effect",
+    "effect": "candyCane",
+    "hyper": false
+   },
+   "final": false
+  },
+  {
+   "tier": 2,
+   "road": 0.0,
+   "hyper": {
+    "type": "xp",
+    "name": "4× XP for 15 min",
+    "mult": "4×",
+    "hyper": true
+   },
+   "free": {
+    "type": "xp",
+    "name": "2× XP for 15 min",
+    "mult": "2×",
+    "hyper": false
+   },
+   "final": false
+  },
+  {
+   "tier": 3,
+   "road": 0.0,
+   "hyper": {
+    "type": "effect",
+    "name": "Snowflakes Profile Effect",
+    "effect": "snowflakes",
+    "hyper": true
+   },
+   "free": {
+    "type": "xp",
+    "name": "2× XP for 15 min",
+    "mult": "2×",
+    "hyper": false
+   },
+   "final": false
+  },
+  {
+   "tier": 4,
+   "road": 0.0,
+   "hyper": {
+    "type": "xp",
+    "name": "4× XP for 15 min",
+    "mult": "4×",
+    "hyper": true
+   },
+   "free": {
+    "type": "char",
+    "name": "Jolly 1/4: Trousers",
+    "imgs": [
+     "character_jolly_piece_base",
+     "character_jolly_piece_seasonPass1JollyTrousers"
+    ],
+    "hyper": false
+   },
+   "final": false
+  },
+  {
+   "tier": 5,
+   "road": 0.0,
+   "hyper": {
+    "type": "char",
+    "name": "Chill Bill 2/4: Carrot & Scarf",
+    "imgs": [
+     "character_snowman_piece_base",
+     "character_snowman_piece_seasonPass1SnowmanHat",
+     "character_snowman_piece_seasonPass1SnowmanFace"
+    ],
+    "hyper": true
+   },
+   "free": {
+    "type": "xp",
+    "name": "2× XP for 15 min",
+    "mult": "2×",
+    "hyper": false
+   },
+   "final": false
+  },
+  {
+   "tier": 6,
+   "road": 0.0,
+   "hyper": {
+    "type": "xp",
+    "name": "4× XP for 15 min",
+    "mult": "4×",
+    "hyper": true
+   },
+   "free": {
+    "type": "gems",
+    "name": "250 Pirates Gold",
+    "hyper": false,
+    "gameArt": "textures/games/pirates/bloxd_pirates_thumbnail_large_2.jpg"
+   },
+   "final": false
+  },
+  {
+   "tier": 7,
+   "road": 0.0,
+   "hyper": {
+    "type": "cosmetic",
+    "name": "Snow Angel Emote",
+    "img": "emote_snowAngel_preview",
+    "hyper": true
+   },
+   "free": {
+    "type": "char",
+    "name": "Jolly 2/4: Shoes",
+    "imgs": [
+     "character_jolly_piece_base",
+     "character_jolly_piece_seasonPass1JollyTrousers",
+     "character_jolly_piece_seasonPass1JollyShoes"
+    ],
+    "hyper": false
+   },
+   "final": false
+  },
+  {
+   "tier": 8,
+   "road": 0.0,
+   "hyper": {
+    "type": "gems",
+    "name": "1,000 Pirates Gold",
+    "hyper": true,
+    "gameArt": "textures/games/pirates/bloxd_pirates_thumbnail_large_2.jpg"
+   },
+   "free": {
+    "type": "xp",
+    "name": "2× XP for 15 min",
+    "mult": "2×",
+    "hyper": false
+   },
+   "final": false
+  },
+  {
+   "tier": 9,
+   "road": 0.0,
+   "hyper": {
+    "type": "char",
+    "name": "Chill Bill 3/4: Mittens",
+    "imgs": [
+     "character_snowman_piece_base",
+     "character_snowman_piece_seasonPass1SnowmanHat",
+     "character_snowman_piece_seasonPass1SnowmanFace",
+     "character_snowman_piece_seasonPass1SnowmanBody"
+    ],
+    "hyper": true
+   },
+   "free": {
+    "type": "xp",
+    "name": "2× XP for 15 min",
+    "mult": "2×",
+    "hyper": false
+   },
+   "final": false
+  },
+  {
+   "tier": 10,
+   "road": 0.0,
+   "hyper": {
+    "type": "xp",
+    "name": "4× XP for 15 min",
+    "mult": "4×",
+    "hyper": true
+   },
+   "free": {
+    "type": "cosmetic",
+    "name": "Shiver Emote",
+    "img": "emote_shiver_preview",
+    "hyper": false
+   },
+   "final": false
+  },
+  {
+   "tier": 11,
+   "road": 0.0,
+   "hyper": {
+    "type": "cosmetic",
+    "name": "Chill Bill 4/4: Snow",
+    "img": "character_snowman_preview",
+    "hyper": true
+   },
+   "free": {
+    "type": "gems",
+    "name": "3 SMP Lottery Tickets",
+    "hyper": false,
+    "gameArt": "textures/games/classic_smp2/bloxd_smp2_thumbnail_large.jpg"
+   },
+   "final": false
+  },
+  {
+   "tier": 12,
+   "road": 0.0,
+   "hyper": {
+    "type": "xp",
+    "name": "4× XP for 15 min",
+    "mult": "4×",
+    "hyper": true
+   },
+   "free": {
+    "type": "xp",
+    "name": "2× XP for 15 min",
+    "mult": "2×",
+    "hyper": false
+   },
+   "final": false
+  },
+  {
+   "tier": 13,
+   "road": 0.0,
+   "hyper": {
+    "type": "cosmetic",
+    "name": "Skis",
+    "img": "shoes_21_preview",
+    "hyper": true
+   },
+   "free": {
+    "type": "char",
+    "name": "Jolly 3/4: Hat",
+    "imgs": [
+     "character_jolly_piece_base",
+     "character_jolly_piece_seasonPass1JollyTrousers",
+     "character_jolly_piece_seasonPass1JollyShoes",
+     "character_jolly_piece_seasonPass1JollyHat"
+    ],
+    "hyper": false
+   },
+   "final": false
+  },
+  {
+   "tier": 14,
+   "road": 0.0,
+   "hyper": {
+    "type": "gems",
+    "name": "12 SMP Lottery Tickets",
+    "hyper": true,
+    "gameArt": "textures/games/classic_smp2/bloxd_smp2_thumbnail_large.jpg"
+   },
+   "free": {
+    "type": "xp",
+    "name": "2× XP for 15 min",
+    "mult": "2×",
+    "hyper": false
+   },
+   "final": false
+  },
+  {
+   "tier": 15,
+   "road": 0.0,
+   "hyper": {
+    "type": "xp",
+    "name": "4× XP for 15 min",
+    "mult": "4×",
+    "hyper": true
+   },
+   "free": {
+    "type": "effect",
+    "name": "Jingle Bells Profile Effect",
+    "effect": "jingleBells",
+    "hyper": false
+   },
+   "final": false
+  },
+  {
+   "tier": 16,
+   "road": 0.0,
+   "hyper": {
+    "type": "effect",
+    "name": "Aurora Borealis Profile Effect",
+    "effect": "aurora",
+    "hyper": true
+   },
+   "free": {
+    "type": "xp",
+    "name": "2× XP for 15 min",
+    "mult": "2×",
+    "hyper": false
+   },
+   "final": false
+  },
+  {
+   "tier": 17,
+   "road": 0.0,
+   "hyper": {
+    "type": "bonus",
+    "name": "+370 bonus on 2,100 SuperGems",
+    "img": "tier3",
+    "hyper": true
+   },
+   "free": {
+    "type": "gems",
+    "name": "7,500 Greenville Gold",
+    "hyper": false,
+    "gameArt": "textures/games/greenville/bloxd_greenville_thumbnail_large_1.jpg"
+   },
+   "final": false
+  },
+  {
+   "tier": 18,
+   "road": 0.0,
+   "hyper": {
+    "type": "gems",
+    "name": "30,000 Greenville Gold",
+    "hyper": true,
+    "gameArt": "textures/games/greenville/bloxd_greenville_thumbnail_large_1.jpg"
+   },
+   "free": {
+    "type": "xp",
+    "name": "2× XP for 15 min",
+    "mult": "2×",
+    "hyper": false
+   },
+   "final": false
+  },
+  {
+   "tier": 19,
+   "road": 0.0,
+   "hyper": {
+    "type": "bonus",
+    "name": "+1,300 bonus on 5,250 SuperGems",
+    "img": "tier4",
+    "hyper": true
+   },
+   "free": {
+    "type": "bonus",
+    "name": "+110 bonus on 1,000 SuperGems",
+    "img": "tier2",
+    "hyper": false
+   },
+   "final": false
+  },
+  {
+   "tier": 20,
+   "road": 0.0,
+   "hyper": {
+    "type": "cosmetic",
+    "name": "Reindeer Pet",
+    "img": "pet_brown_reindeer_preview",
+    "hyper": true
+   },
+   "free": {
+    "type": "cosmetic",
+    "name": "Jolly 4/4: Sweater",
+    "img": "character_jolly_preview",
+    "hyper": false
+   },
+   "final": true
+  }
+ ]
+}

@@ -1,28 +1,41 @@
-# HyperRank Store Page — Recreation & Customizer
+# bloxd.io Store & Block Pass — Recreation & Customizer
 
-An unofficial, fan-made recreation of the bloxd.io HyperRank store page, with a
-customizer panel that lets you edit the rank name, perks, colors, the 3D
-character's skin, cosmetics, cape and pet — then export the result as a PNG
-image.
+An unofficial, fan-made recreation of the bloxd.io store and Block Pass menus,
+with a customizer panel that lets you edit ranks, perks, colors, the 3D
+character's skin, cosmetics, cape and pet, and the full Block Pass reward
+track — then export the result as a PNG image.
 
 ## Usage
 
 1. Open `index.html` in a browser (or serve the folder with any static file
    server).
-2. The page shows the HyperRank store layout with a 3D character on the left —
-   drag it to rotate, just like the original.
-3. Use the "◀" button to open or hide the customizer panel.
-4. Tabs:
-   - **Basic** — rank name, subscribe text, discount badge, price, wallet,
-     nametag text and name color
-   - **Colors** — page gradient and perk number colors (6 presets)
-   - **Skin** — all 11 cosmetic slots (skin, hair, eyebrows, eyes, hat, back,
-     top, hands, bottom, shoes, cape) plus pets
-   - **Perks** — edit perk groups, items, icons (225 Font Awesome icons) and
-     Free / Hyper values
-   - **Block Pass** — edit reward tiles and the "+N" badge
-5. "🎲 Random" generates a random configuration; "Save PNG" exports the page
-   as a 2x-resolution PNG.
+2. The page opens on the HyperRank detail view — drag the 3D character to
+   rotate it, just like the original. The editor panel sits on the left and
+   the game view moves over, so the two never overlap.
+3. Tabs:
+   - **基本 (Basic)** — rank name, subscribe text, discount badge, price,
+     wallet, nametag text and name color, Store tab "NEW" badge
+   - **ランク (Ranks)** — add, duplicate, rename or delete ranks. Every rank
+     gets its own tile on the store home page; click a tile to open its
+     detail page
+   - **配色 (Colors)** — page gradient and perk number colors (6 presets)
+   - **スキン (Skin)** — all 11 cosmetic slots (skin, hair, eyebrows, eyes,
+     hat, back, top, hands, bottom, shoes, cape) plus a pet tab
+   - **特典 (Perks)** — perk groups, items, icons (225 Font Awesome icons),
+     Free / Hyper values, the small perk tiles, the perk list shown on the
+     store-home rank tile, and the Block Pass teaser tile on the detail page
+   - **BlockPass** — the whole Block Pass screen: title, current tier, XP
+     text and progress bar, time left, ticket names, HyperRank ownership
+     (unlocks the Hyper rail), claimed tiers, unlock-all button, every
+     tier's Hyper and Free rewards (cosmetics, layered character pieces,
+     pack effects, XP boosts, game currencies, gem bonuses), and the bottom
+     promo banner
+4. The top menu tabs work like the game: **Block Pass** opens the Block Pass
+   screen, **Store** opens the store home (gem bundles, rank tiles, packs,
+   characters). The back button on a rank detail page returns to the store
+   home.
+5. "🎲 Random" generates a random configuration; "画像を保存 (PNG)" exports
+   the currently visible screen as a 2x-resolution PNG.
 
 ## Rendering details
 
@@ -39,6 +52,17 @@ The 3D character preview reproduces the original renderer closely:
   JetBrains Mono ExtraBold name with 4-direction text shadow, and the original
   plane sizing formula
 - Pets bob and play their fly animation
+
+The store home and Block Pass screens are built from the original DOM and
+CSS (captured from the live game): the same section dividers, gem bundle
+tiles, rank tile layout, reward track with its sticky final-reward column,
+tickets, tier nodes and road progress.
+
+While the editor panel is open, the game view is uniformly scaled so both
+fit side by side; PNG export temporarily restores the full-size layout so
+exports are pixel-faithful. The animated rainbow "Store" tab label is
+flattened to a solid color during export because html2canvas cannot render
+`background-clip: text`.
 
 ## Not affiliated
 
