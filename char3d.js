@@ -7,9 +7,21 @@
 //   Model:  Player GLB, scale 8.33, root position y=-8.33
 //   Rise:   本家 iU カメラコントローラの式 (装備高/64 + 0.1 - 2.15)
 //           radius += riseWorld / (q(fov/2)-q(-fov/2)), target.y -= dR*q(-fov/2)
+//   Attach: 本家 module 44475 (PreviewCosmetics) と同一構成 —
+//           モデルは modelGlb 毎に一度だけ import してキャッシュ (dispose しない)、
+//           装着は isVisible 切替 + プレイヤーノードへの親付け、
+//           await 後は cosmeticNames[slot] が変わっていれば中断 (レースガード)。
+//           マテリアルは本家 module 40062 どおり transparencyMode=MATERIAL_ALPHATEST
+//           (純粋アルファテスト = 不透明パスで深度順が常に正確 → 描画順問題の解決)。
 //   Cape:   本家式 (最初の非退化メッシュ, scaling*0.12, BodyMesh へ,
 //           y=((24-maxY+minY)/2-1/32)/8.33+(maxY/8.33)(1-cos(π/18)), z=-1/8.33-(maxY/8.33)sin(π/18), rot.x=π/18)
-//   Pet:    本家式 (階層保持, scene ルート, pos=[fx,fy+bob-1,fz]*8.33, scale=0.45*8.33, fly クリップ再生)
+//           本家は Player_Reconstructed (BodyMesh が脚元原点) 基準の式のため、
+//           raw Player GLB (BodyMesh が TorsoNode 下 +0.75/+0.125) ではオフセット補正する。
+//           メッシュは一度だけ生成し、以降はテクスチャ差し替え (本家 eo と同一)。
+//   Pet:    本家式 (階層保持, scene ルート, pos=[fx,fy+bob-1,fz]*8.33, scale=0.45*8.33,
+//           fly クリップは Blockbench 仕様で delta 適用: rotation は rest+delta(度),
+//           position は rest+delta/16, scale は rest×delta。ペットもモデル単位キャッシュ +
+//           petName レースガードでゴースト化しない)
 //   Nametag: 本家 38696/38686/2516 モジュールと同一のキャンバスレイアウト + プレーン数式
 /* global BABYLON */
 (function () {
@@ -27,6 +39,9 @@
   // 本家モジュール 41869: e = 2.2 (ネームタグ基準高), rise カットオフ 2.15 (= e - 0.05)
   const NAMETAG_BASE_Y = 2.2;
   const RISE_CUTOFF = 2.15;
+
+  // アタッチメントを持てるスロット (本家 eo/update と同一)
+  const ATTACH_SLOTS = ['hat', 'back', 'hands', 'head', 'body', 'legs', 'shoes'];
 
   // ---- 本家ネームタグ定数 (モジュール 38686) ----
   const NT = {
@@ -86,11 +101,22 @@
     constructor(canvas, opts) {
       this.canvas = canvas;
       this.opts = opts || {};
-      this.attachmentCache = new Map();
-      this.attached = [];
       this._readyPromise = null;
       this._turnYaw = 0;
       this._rise = 0;
+      // アタッチメント (本家 module 44475 class PU 相当)
+      this.attachmentModels = new Map();   // 'modelGlb|texture' → Promise<{nodesByName, meshes}>
+      this.attachmentsByType = {};         // slot → [node, ...]
+      this.cosmeticNames = {};             // slot → 適用中コスメ名 (レースガード)
+      // ペット (本家 class HU 相当)
+      this.petWraps = new Map();           // model → Promise<wrap>
+      this.petName = 'pet_none';
+      this.shownPet = null;
+      this.petDef = null;
+      this.petClip = null;
+      // ケープ
+      this._cape = null;                   // { mesh, mat }
+      this._capeSeq = 0;
     }
 
     init() {
@@ -150,19 +176,16 @@
         if (m !== this.root && m.name && !this._playerMeshes[m.name]) this._playerMeshes[m.name] = m;
       }
 
-      // 本家マテリアル (StandardMaterial, specular 0, 裏面カリング)
+      // 本家マテリアル (module 40062: StandardMaterial, specular 0, 裏面カリング,
+      // transparencyMode=MATERIAL_ALPHATEST — 純粋アルファテストで深度順が正確)
       this.mat = new BABYLON.StandardMaterial('playerMat', scene);
       this.mat.specularColor = new BABYLON.Color3(0, 0, 0);
       this.mat.diffuseColor = new BABYLON.Color3(1, 1, 1);
       this.mat.ambientColor = new BABYLON.Color3(1, 1, 1);
       this.mat.backFaceCulling = true;
       this.mat.useAlphaFromDiffuseTexture = true;
-      this.mat.transparencyMode = BABYLON.Material.MATERIAL_ALPHATESTANDBLEND_MODE;
-      this.mat.alphaCutOff = 0.05;
+      this.mat.transparencyMode = BABYLON.Material.MATERIAL_ALPHATEST;
       for (const m of this.bodyMeshes) m.material = this.mat;
-
-      this.capeMesh = null;
-      this.petRoot = null;
 
       this._wireDrag(canvas);
 
@@ -259,53 +282,112 @@
       return this._compTex;
     }
 
-    clearAttachments() {
-      const meshes = new Set();
-      const roots = new Set();
-      for (const a of this.attached) {
-        for (const m of a.meshes) if (m.name !== '__root__') meshes.add(m);
-        roots.add(a.root);
-      }
-      for (const m of meshes) { if (!m.isDisposed()) m.dispose(); }
-      for (const r of roots) { if (!r.isDisposed()) r.dispose(false, false); }
-      this.attached = [];
-      this.attachmentCache.clear();
-    }
-
-    async loadAttachment(modelGlb, textureName, overlayColour) {
-      const key = modelGlb + '|' + (textureName || '') + '|' + ((overlayColour || []).join(','));
-      if (this.attachmentCache.has(key)) return this.attachmentCache.get(key);
+    // =====================================================================
+    // アタッチメント (本家 module 44475 PreviewCosmetics と同一構成)
+    //   - モデルは modelGlb 毎 1 回 import のみ (キャッシュ。dispose しない)
+    //   - 装着 = 対象ノードの isVisible を true にしてプレイヤーへ親付け
+    //   - await 後に slot のコスメ名が変わっていたら中断 (ゴースト防止)
+    // =====================================================================
+    _attachmentModel(modelGlb) {
+      if (this.attachmentModels.has(modelGlb)) return this.attachmentModels.get(modelGlb);
       const p = (async () => {
         const res = await BABYLON.SceneLoader.ImportMeshAsync('', '', 'assets/models/' + modelGlb + '.glb', this.scene);
-        const root = new BABYLON.TransformNode('att|' + modelGlb, this.scene);
-        const importedRoot = res.meshes[0];
-        if (importedRoot) importedRoot.parent = root;
-        for (const m of res.meshes) m.isPickable = false;
-        const texName = textureName || modelGlb;
-        let tex = null;
-        try { tex = await this._tintedTexture(texName, overlayColour); }
-        catch (e) { console.warn('[char3d] attach texture missing:', texName); }
-        const mat = new BABYLON.StandardMaterial('att|' + texName, this.scene);
-        mat.specularColor = new BABYLON.Color3(0, 0, 0);
-        mat.ambientColor = new BABYLON.Color3(1, 1, 1);
-        mat.diffuseColor = new BABYLON.Color3(1, 1, 1);
-        mat.backFaceCulling = false;
-        if (tex) {
-          mat.diffuseTexture = tex;
-          mat.useAlphaFromDiffuseTexture = true;
-          mat.transparencyMode = BABYLON.Material.MATERIAL_ALPHATESTANDBLEND_MODE;
-          mat.alphaCutOff = 0.05;
-        } else if (overlayColour) {
-          mat.diffuseColor = new BABYLON.Color3(overlayColour[0] / 255, overlayColour[1] / 255, overlayColour[2] / 255);
-        }
-        for (const m of res.meshes) {
-          if (m !== importedRoot && m.getVerticesData('uv')) m.material = mat;
-        }
-        root.setEnabled(false);
-        return { root, meshes: res.meshes, nodes: res.transformNodes };
+        // 本家 TU(): 全ノードを名前 → ノードの Map に (glTF の transform ノード + メッシュ)
+        const nodesByName = new Map();
+        for (const n of res.transformNodes) if (n.name && n.name !== '__root__') nodesByName.set(n.name, n);
+        for (const m of res.meshes) if (m.name && m.name !== '__root__' && !nodesByName.has(m.name)) nodesByName.set(m.name, m);
+        // 本家どおりロード直後は非表示 (装着時に nU(node, true) する)
+        for (const m of res.meshes) { m.isPickable = false; m.isVisible = false; }
+        return { nodesByName, meshes: res.meshes };
       })();
-      this.attachmentCache.set(key, p);
+      this.attachmentModels.set(modelGlb, p);
       return p;
+    }
+
+    // 本家 module 40062 eU(): ALPHATEST カットアウト + 裏面カリングなし
+    async _attachmentMaterial(modelGlb, textureName, overlayColour) {
+      const key = 'att|' + modelGlb + '|' + (textureName || '') + '|' + ((overlayColour || []).join(','));
+      if (this._attMatCache && this._attMatCache[key]) return this._attMatCache[key];
+      if (!this._attMatCache) this._attMatCache = {};
+      const texName = textureName || modelGlb;
+      let tex = null;
+      try { tex = await this._tintedTexture(texName, overlayColour); }
+      catch (e) { console.warn('[char3d] attach texture missing:', texName); }
+      const mat = new BABYLON.StandardMaterial('att|' + texName, this.scene);
+      mat.specularColor = new BABYLON.Color3(0, 0, 0);
+      mat.ambientColor = new BABYLON.Color3(1, 1, 1);
+      mat.diffuseColor = new BABYLON.Color3(1, 1, 1);
+      mat.backFaceCulling = false;
+      if (tex) {
+        mat.diffuseTexture = tex;
+        mat.useAlphaFromDiffuseTexture = true;
+        mat.transparencyMode = BABYLON.Material.MATERIAL_ALPHATEST;
+      } else if (overlayColour) {
+        mat.diffuseColor = new BABYLON.Color3(overlayColour[0] / 255, overlayColour[1] / 255, overlayColour[2] / 255);
+      }
+      this._attMatCache[key] = mat;
+      return mat;
+    }
+
+    // 本家 nU(): ノード + 全子メッシュの表示切替
+    _setVisible(node, flag) {
+      if (!node) return;
+      node.setEnabled(flag);
+      for (const m of [node, ...node.getChildMeshes()]) {
+        if ('isVisible' in m) m.isVisible = flag;
+      }
+    }
+
+    // 本家 attachTransformNode 相当 (簡易版: プレイヤー側ノードへローカル transform のまま親付け)
+    _attachNodeToPlayer(node, destNodeName) {
+      const target = this._playerNodes[destNodeName] || this._playerMeshes[destNodeName];
+      if (!target || (target.isDisposed && target.isDisposed())) { console.warn('[char3d] destNode missing:', destNodeName); return false; }
+      // 安全弁: 自分自身 / 自分の子孫への親付けは親子ループになるので拒否
+      let a = target;
+      while (a) {
+        if (a === node) { console.warn('[char3d] cyclic attach rejected:', node.name, '->', destNodeName); return false; }
+        a = a.parent;
+      }
+      node.parent = target;
+      return true;
+    }
+
+    // 本家 PU.update(slot, name) と同一フロー
+    async updateAttachments(slot, cosmeticName, cosmetics) {
+      this.cosmeticNames[slot] = cosmeticName;
+      const stale = () => this.cosmeticNames[slot] !== cosmeticName;
+      // 1) このスロットの旧アタッチメントを外して非表示 (本家: detachTransformNodeIfFound + isVisible false)
+      for (const node of this.attachmentsByType[slot] || []) {
+        this._setVisible(node, false);
+        if (node.parent) node.parent = null;
+      }
+      this.attachmentsByType[slot] = [];
+      // 2) 新コスメの定義
+      const def = cosmetics && cosmetics[slot] && cosmetics[slot][cosmeticName];
+      const atts = def && def.attachments;
+      if (!atts || !atts.length) return;
+      for (const a of atts) {
+        let model;
+        try { model = await this._attachmentModel(a.modelGlb); }
+        catch (e) { console.warn('[char3d] attach model fail', a.modelGlb, e); continue; }
+        if (stale()) return;   // await 中にスロットが変わった → 中断 (本家と同一)
+        const node = model.nodesByName.get(a.modelNode);
+        if (!node) { console.warn('[char3d] modelNode missing:', a.modelNode, 'in', a.modelGlb); continue; }
+        let mat = null;
+        try { mat = await this._attachmentMaterial(a.modelGlb, a.texture, a.overlayColour); }
+        catch (e) { console.warn('[char3d] attach material fail', a.modelGlb, e); }
+        if (stale()) return;
+        // 本家 lU(): UV 持ちメッシュへマテリアル適用 (ノード以下のみ)
+        if (mat) {
+          for (const m of [node, ...node.getChildMeshes()]) {
+            if (m.getVerticesData && m.getVerticesData('uv')) m.material = mat;
+          }
+        }
+        this._setVisible(node, true);
+        if (this._attachNodeToPlayer(node, a.destNode)) {
+          this.attachmentsByType[slot].push(node);
+        }
+      }
     }
 
     async _tintedTexture(texName, overlayColour) {
@@ -343,57 +425,38 @@
       return t;
     }
 
-    // 本家 attachTransformNode と同様: プレイヤー側ノードへ local transform を保持して装着。
-    // 索引はプレイヤーインポート時のもの (_playerNodes/_playerMeshes) を使用する。
-    attachNode(att, modelNodeName, destNodeName) {
-      const target = this._playerNodes[destNodeName] || this._playerMeshes[destNodeName];
-      if (!target || target.isDisposed()) { console.warn('[char3d] destNode missing:', destNodeName); return; }
-      const node = (att.nodes || []).find(n => n.name === modelNodeName) || att.meshes.find(m => m.name === modelNodeName);
-      if (!node) { console.warn('[char3d] modelNode missing:', modelNodeName); return; }
-      // 安全弁: 自分自身 / 自分の子孫への親付けは親子ループになるので拒否
-      let a = target;
-      while (a) {
-        if (a === node) { console.warn('[char3d] cyclic attach rejected:', modelNodeName, '->', destNodeName); return; }
-        a = a.parent;
-      }
-      node.parent = target;
-      if (!this.attached.includes(att)) this.attached.push(att);
+    // =====================================================================
+    // ケープ (本家: Jo 内で 1 度だけ生成し、eo() でテクスチャ差し替え)
+    // =====================================================================
+    async _ensureCape() {
+      if (this._cape) return this._cape;
+      if (this._capePromise) return this._capePromise;
+      // 連続する setCape が同時に走っても import は一度だけ (完了前に再代入されないよう Promise を共有)
+      this._capePromise = this._createCape();
+      return this._capePromise;
     }
 
-    // ---- ケープ (本家モジュール 41039/44542 の式をそのまま実装) ----
-    async setCape(capeName) {
-      if (this.capeMesh) { this.capeMesh.dispose(); this.capeMesh = null; }
-      if (!capeName || capeName === 'cape_none') return;
+    async _createCape() {
       const res = await BABYLON.SceneLoader.ImportMeshAsync('', '', 'assets/models/cape_cuboid_18_12.glb', this.scene);
-      // 最初の非退化 AABB メッシュを選び 'Cape' として装着
+      // 最初の非退化 AABB メッシュを選び 'Cape' として装着 (本家 41039 と同一)
       let mesh = null;
       for (const m of res.meshes) {
-        if (m === res.meshes[0] && !m.getBoundingInfo) continue;
         try {
           const bb = m.getBoundingInfo().boundingBox;
           if (BABYLON.Vector3.DistanceSquared(bb.minimum, bb.maximum) > 0) { mesh = m; break; }
         } catch (e) { /* skip */ }
       }
-      if (!mesh) { console.warn('[char3d] cape mesh not found'); return; }
+      if (!mesh) { console.warn('[char3d] cape mesh not found'); return null; }
       mesh.name = 'Cape';
       mesh.scaling.scaleInPlace(0.12);
       mesh.isPickable = false;
       const bodyMesh = this._playerMeshes['BodyMesh'] || this._playerNodes['BodyMesh'];
-      if (!bodyMesh) { console.warn('[char3d] BodyMesh missing'); return; }
+      if (!bodyMesh) { console.warn('[char3d] BodyMesh missing'); return null; }
       mesh.parent = bodyMesh;
 
-      const tex = await this._tintedTexture('capeTextures/cape_' + capeName.replace(/^cape_/, ''), null);
-      const mat = new BABYLON.StandardMaterial('capeMaterial', this.scene);
-      mat.diffuseColor = new BABYLON.Color3(0.43, 0.43, 0.43);
-      mat.ambientColor = new BABYLON.Color3(1.75, 1.75, 1.75);
-      mat.specularColor = new BABYLON.Color3(0, 0, 0);
-      mat.emissiveColor = new BABYLON.Color3(0, 0, 0);
-      mat.diffuseTexture = tex;
-      mat.backFaceCulling = false;
-      mesh.material = mat;
-
-      // 本家の位置決め (ko.position.y/z 計算)
-      mesh.computeWorldMatrix(true);
+      // 本家の位置決め (Jo: ko.position.y/z 計算)。本家は Player_Reconstructed
+      // (BodyMesh が脚元原点) で算出しているため、raw Player GLB では
+      // BodyMesh の Root 相対移動量 (TorsoNode +0.75, BodyMesh +0.125 等) を差し引く
       const bb = mesh.getBoundingInfo().boundingBox;
       const maxY = bb.maximum.y, minY = bb.minimum.y;
       const ang = Math.PI / 18;
@@ -401,26 +464,78 @@
       mesh.rotationQuaternion = null;
       mesh.rotation.x = ang;
       const local = (v) => v / SCALE;
-      mesh.position.y = local((24 - maxY + minY) / 2 - 1 / 32) + local(maxY) * (1 - cosA);
-      mesh.position.z = local(-1) - local(maxY) * sinA;
-      this.capeMesh = mesh;
+      let fx = 0;
+      let fy = local((24 - maxY + minY) / 2 - 1 / 32) + local(maxY) * (1 - cosA);
+      let fz = local(-1) - local(maxY) * sinA;
+      // BodyMesh からプレイヤー Root までの translation 累積 (raw GLB は回転なしのため加算のみ)
+      const off = new BABYLON.Vector3(0, 0, 0);
+      let n = bodyMesh;
+      while (n && n !== this.rootNode) {
+        off.addInPlace(n.position);
+        n = n.parent;
+      }
+      mesh.position.set(fx - off.x, fy - off.y, fz - off.z);
+
+      const mat = new BABYLON.StandardMaterial('capeMaterial', this.scene);
+      mat.diffuseColor = new BABYLON.Color3(0.43, 0.43, 0.43);
+      mat.ambientColor = new BABYLON.Color3(1.75, 1.75, 1.75);
+      mat.specularColor = new BABYLON.Color3(0, 0, 0);
+      mat.emissiveColor = new BABYLON.Color3(0, 0, 0);
+      mat.backFaceCulling = false;
+      mesh.material = mat;
+      mesh.isVisible = false;
+      const cape = { mesh, mat };
+      this._cape = cape;
+      return cape;
     }
 
-    // ---- ペット (本家 HU クラス writePose と同一) ----
-    async setPet(petName, petDefs) {
-      if (this.petRoot) { this.petRoot.dispose(false, false); this.petRoot = null; }
-      this.petClip = null; this._petNodes = null;
-      const def = petDefs && petDefs[petName];
-      if (!def) return;
-      const res = await BABYLON.SceneLoader.ImportMeshAsync('', '', 'assets/models/' + def.model + '.glb', this.scene);
-      const root = new BABYLON.TransformNode('pet|' + def.model, this.scene);
-      // ★ 階層を保ったまま GLB ルートのみを親替え (フラット化すると中間ノードの
-      //   transform が失われてペットが崩れる)
-      const importedRoot = res.meshes[0];
-      if (importedRoot) importedRoot.parent = root;
-      for (const m of res.meshes) m.isPickable = false;
-      const tex = await this._tintedTexture(def.model, null).catch(() => null);
-      const mat = new BABYLON.StandardMaterial('petMat', this.scene);
+    // 本家 eo("cape", name): テクスチャ差し替え + 表示切替
+    async setCape(capeName) {
+      const seq = ++this._capeSeq;
+      const show = capeName && capeName !== 'cape_none';
+      const cape = this._cape || (show ? await this._ensureCape() : null);
+      if (!cape) return;
+      if (this._capeSeq !== seq) return;   // await 中に別の setCape が走った
+      if (!show) { this._setVisible(cape.mesh, false); return; }
+      let tex = null;
+      try {
+        tex = await this._tintedTexture('capeTextures/cape_' + capeName.replace(/^cape_/, ''), null);
+      } catch (e) { console.warn('[char3d] cape texture missing:', capeName); }
+      if (this._capeSeq !== seq) return;
+      if (tex) cape.mat.diffuseTexture = tex;
+      this._setVisible(cape.mesh, true);
+    }
+
+    // =====================================================================
+    // ペット (本家 class HU: キャッシュ + 表示切替 + レースガード)
+    // =====================================================================
+    _petWrap(model) {
+      if (this.petWraps.has(model)) return this.petWraps.get(model);
+      const p = (async () => {
+        const res = await BABYLON.SceneLoader.ImportMeshAsync('', '', 'assets/models/' + model + '.glb', this.scene);
+        const root = new BABYLON.TransformNode('pet|' + model, this.scene);
+        // ★ 階層を保ったまま GLB ルートのみを親替え (フラット化すると中間ノードの
+        //   transform が失われてペットが崩れる)
+        const importedRoot = res.meshes[0];
+        if (importedRoot) importedRoot.parent = root;
+        for (const m of res.meshes) { m.isPickable = false; }
+        // 本家 QU(): ペットラッパー配下の全 transform ノードを名前 → ノードに
+        const nodesByName = new Map();
+        for (const n of res.transformNodes) if (n.name && n.name !== '__root__') nodesByName.set(n.name, n);
+        for (const m of res.meshes) if (m.name && m.name !== '__root__' && !nodesByName.has(m.name)) nodesByName.set(m.name, m);
+        this._setVisible(root, false);   // ロード直後は非表示
+        return { node: root, nodesByName };
+      })();
+      this.petWraps.set(model, p);
+      return p;
+    }
+
+    // ペットマテリアル (モデル毎に一度だけ生成)。本家 module 40062 どおり ALPHATEST。
+    async _petMaterial(model) {
+      if (this._petMats && this._petMats[model]) return this._petMats[model];
+      if (!this._petMats) this._petMats = {};
+      const tex = await this._tintedTexture(model, null);
+      const mat = new BABYLON.StandardMaterial('petMat|' + model, this.scene);
       mat.specularColor = new BABYLON.Color3(0, 0, 0);
       mat.ambientColor = new BABYLON.Color3(1, 1, 1);
       mat.diffuseColor = new BABYLON.Color3(1, 1, 1);
@@ -430,30 +545,56 @@
       if (tex) {
         mat.diffuseTexture = tex;
         mat.useAlphaFromDiffuseTexture = true;
-        mat.transparencyMode = BABYLON.Material.MATERIAL_ALPHATESTANDBLEND_MODE;
-        mat.alphaCutOff = 0.05;
+        mat.transparencyMode = BABYLON.Material.MATERIAL_ALPHATEST;
       }
-      for (const m of res.meshes) {
-        if (m !== importedRoot && m.getVerticesData('uv')) m.material = mat;
-      }
+      this._petMats[model] = mat;
+      return mat;
+    }
+
+    // 本家 HU.setPet: petName 更新 → 旧ペット非表示 → await → まだ同じ名前なら表示
+    async setPet(petName, petDefs) {
+      this.petName = petName;
+      if (this.shownPet) { this._setVisible(this.shownPet.node, false); this.shownPet = null; }
+      this.petDef = null;
+      this.petClip = null;
+      this._petNodes = null;
+      this._petRest = null;
+      const def = petDefs && petDefs[petName];
+      if (!def) return;
+      let wrap;
+      try { wrap = await this._petWrap(def.model); }
+      catch (e) { console.warn('[char3d] pet fail', e); return; }
+      if (this.petName !== petName) return;   // await 中に変更された (本家と同一)
+      // マテリアル (テクスチャは assets/textures/<model>.png)
+      try {
+        const mat = await this._petMaterial(def.model);
+        if (this.petName !== petName) return;
+        for (const m of wrap.node.getChildMeshes()) {
+          if (m.getVerticesData && m.getVerticesData('uv')) m.material = mat;
+        }
+      } catch (e) { console.warn('[char3d] pet texture missing:', def.model); }
+      if (this.petName !== petName) return;
       const sc = (def.scale || 0.45) * SCALE;
-      root.scaling.set(sc, sc, sc);
+      wrap.node.scaling.set(sc, sc, sc);
       const off = def.followOffset || [0.9, 1.7, -0.2];
-      root.position.set(off[0] * SCALE, (off[1] - 1) * SCALE, off[2] * SCALE);
-      root.rotation.y = def.yawOffset || 0;
-      this.petRoot = root;
+      wrap.node.position.set(off[0] * SCALE, (off[1] - 1) * SCALE, off[2] * SCALE);
+      wrap.node.rotation.y = def.yawOffset || 0;
+      this._setVisible(wrap.node, true);
+      this.shownPet = wrap;
       this.petDef = def;
-      // アニメーション (fly クリップ) のためのボーン索引
+      // アニメーション (fly クリップ) のためのボーン索引 + rest pose
       const clips = (window.PET_ANIMS || {});
       const flyName = (def.clips && def.clips.fly) || ('animation.cosmetic.' + def.model + '_fly');
       this.petClip = clips[flyName] || null;
       if (this.petClip) {
         this._petNodes = {};
-        for (const n of res.transformNodes) if (n.name) this._petNodes[n.name] = n;
         this._petRest = {};
         for (const b of Object.keys(this.petClip.bones)) {
-          const n = this._petNodes[b];
-          if (n) this._petRest[b] = { p: n.position.clone(), r: n.rotation.clone() };
+          const n = wrap.nodesByName.get(b);
+          if (n) {
+            this._petNodes[b] = n;
+            this._petRest[b] = { p: n.position.clone(), r: n.rotation.clone(), s: n.scaling.clone() };
+          }
         }
       }
     }
@@ -461,22 +602,27 @@
     _animTick() {
       const t = performance.now() / 1000;
       // ペット: 本家 writePose (bob + fly クリップ)
-      if (this.petRoot && this.petDef) {
+      if (this.shownPet && this.petDef) {
         const cfg = this.petDef;
         const bob = (cfg.bobAmplitude || 0) * Math.sin(2 * Math.PI * (cfg.bobHz || 0) * t);
         const off = cfg.followOffset || [0.9, 1.7, -0.2];
-        this.petRoot.position.set(off[0] * SCALE, (off[1] + bob - 1) * SCALE, off[2] * SCALE);
+        this.shownPet.node.position.set(off[0] * SCALE, (off[1] + bob - 1) * SCALE, off[2] * SCALE);
         if (this.petClip) this._applyPetClip(t);
       }
       // ネームタグ: カメラに応じて毎フレーム更新 (本家は render loop 内で update)
       if (this.nametagPlane && this._ntW) this._updateNametagPlane();
     }
 
+    // 本家 module 40425 ZU.pose() と同一: Blockbench の delta 適用
+    //   rotation = rest + delta(度) → オイラー合成
+    //   position = rest + delta/16 (MU = 1/16: Bedrock の 16px = 1ブロック)
+    //   scale    = rest × delta
     _applyPetClip(t) {
       const clip = this.petClip;
       const len = clip.animation_length || 2;
       const tt = ((t % len) + len) % len;
       const rad = (d) => d * Math.PI / 180;
+      const BONE_SCALE = 1 / 16;
       for (const bone in clip.bones) {
         const node = this._petNodes[bone];
         const rest = this._petRest[bone];
@@ -488,7 +634,11 @@
         }
         if (ch.position) {
           const v = sampleChannel(ch.position, tt);
-          node.position.set(rest.p.x + v[0], rest.p.y + v[1], rest.p.z + v[2]);
+          node.position.set(rest.p.x + v[0] * BONE_SCALE, rest.p.y + v[1] * BONE_SCALE, rest.p.z + v[2] * BONE_SCALE);
+        }
+        if (ch.scale) {
+          const v = sampleChannel(ch.scale, tt);
+          node.scaling.set(rest.s.x * v[0], rest.s.y * v[1], rest.s.z * v[2]);
         }
       }
     }
@@ -625,22 +775,15 @@
       await this.init();
       this.state = state;
       this.mat.diffuseTexture = this.compositeTexture(state, atlasMap);
-      this.clearAttachments();
       // 全スロットのアタッチメント (hat/back/hands に加え head/body/legs/shoes の
-      // GLBオーバーレイ型コスメ (スノーマンやセット衣装等) にも対応)
-      for (const slot of ['hat', 'back', 'hands', 'head', 'body', 'legs', 'shoes']) {
-        const name = state[slot] || slot + '_none';
-        const def = cosmetics[slot] && cosmetics[slot][name];
-        if (!def || !def.attachments) continue;
-        for (const a of def.attachments) {
-          try {
-            const att = await this.loadAttachment(a.modelGlb, a.texture, a.overlayColour);
-            this.attachNode(att, a.modelNode, a.destNode);
-          } catch (e) { console.warn('[char3d] attach fail', slot, name, e); }
-        }
+      // GLBオーバーレイ型コスメ (スノーマンやセット衣装等) にも対応)。
+      // スロット単位でレースガード付き更新するため、連続 setState が交差しても
+      // ゴースト (旧装備が残る) は発生しない (本家と同一方式)。
+      for (const slot of ATTACH_SLOTS) {
+        this.updateAttachments(slot, state[slot] || slot + '_none', cosmetics);
       }
-      try { await this.setCape(state.cape); } catch (e) { console.warn('[char3d] cape fail', e); }
-      try { await this.setPet(state.pet, petDefs); } catch (e) { console.warn('[char3d] pet fail', e); }
+      this.setCape(state.cape);
+      this.setPet(state.pet || 'pet_none', petDefs);
       // ---- カメラ rise (本家 iU カメラコントローラと同一式) ----
       try {
         let worn = 0;
