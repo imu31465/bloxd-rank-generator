@@ -1,670 +1,701 @@
-// Bloxd Rank Generator - app logic
-'use strict';
-const $ = (id) => document.getElementById(id);
+// app.js — HyperRank ランクページ・ジェネレーター (本家DOMベース)
+/* global BloxdCharPreview */
+(function () {
+  'use strict';
 
-// ---------- state ----------
-const state = {
-  rankName: 'HyperRank',
-  skin: { skin: 'skin_0_6', eyes: 'eyes_0_1', eyebrows: 'eyebrows_2_2', head: 'head_2_4', hat: 'hat_none', body: 'body_0_4', legs: 'legs_0_1', shoes: 'shoes_0_1' },
-  limitsTitle: 'Bigger limits',
-  groups: [
-    { title: 'Survival & Classic', sub: '', perks: [
-      { icon: 'house', text: 'Homes', sub: '', free: '3', hyper: '7' },
-      { icon: 'shield', text: 'Protectors', sub: '', free: '8', hyper: '16' },
-      { icon: 'moon', text: 'Protector time', sub: 'Days while offline', free: '30', hyper: '90' }
-    ]},
-    { title: 'SMP', sub: 'also Skyblock & Worlds', perks: [
-      { icon: 'market', text: 'Market listings', sub: '', free: '50', hyper: '120' },
-      { icon: 'cart', text: 'Buy orders', sub: '', free: '30', hyper: '70' }
-    ]},
-    { title: '', sub: '', perks: [
-      { icon: 'flag', text: 'Map vote power', sub: 'Session-based games, e.g. Bedwars', free: '×1', hyper: '×2' },
-      { icon: 'grid', text: 'Plots', sub: '', free: '5', hyper: '12' },
-      { icon: 'users', text: 'Friends', sub: '', free: '100', hyper: '200' }
-    ]}
-  ],
-  tinyTiles: [
-    { icon: 'palette', title: 'Colourful names', sub: "Pick your name's colour" },
-    { icon: 'shirt', title: 'Unlock capes', sub: 'Wear any cape' },
-    { icon: 'user', title: 'HyperRank nametag', sub: 'The logo by your name' },
-    { icon: 'eyeslash', title: 'No adverts', sub: 'Play without breaks' }
-  ],
-  bpTitle: 'Block Pass · 🎅 Christmas: Hyper track',
-  bpSub: '20 tiers · ends January 1',
-  bpCount: '6 Hyper cosmetics',
-  rewards: [
-    { name: 'Reindeer Pet', url: PREV + 'pet_brown_reindeer_preview.png' },
-    { name: 'Aurora Borealis Profile Effect', url: '', aurora: true },
-    { name: 'Skis', url: PREV + 'shoes_21_preview.png' },
-    { name: 'Chill Bill 4/4: Snow', url: PREV + 'character_snowman_preview.png' }
-  ],
-  rewardsMore: '+2',
-  subPrice: '$11.99/month',
-  save: 'Save 32%',
-  buyLabel: 'Buy 30 days',
-  buyPrice: '1,600',
-  wallet: '1,600',
-  rankTag: 'HyperRank',
-  colors: { ...PRESETS.blue }
-};
-
-// ---------- svg helpers ----------
-function iconSvg(name, size) {
-  const p = ICONS[name] || ICONS.star;
-  return '<svg viewBox="0 0 512 512" style="width:' + size + 'px;height:' + size + 'px"><path fill="currentColor" d="' + p + '"/></svg>';
-}
-
-// ---------- render preview ----------
-function render() {
-  // texts
-  $('rankName').textContent = state.rankName;
-  $('rankTag').textContent = state.rankTag;
-  $('tabPass').textContent = '🎁 Block Pass';
-  $('subLabel').textContent = 'Subscribe · ' + state.subPrice;
-  $('saveBadge').textContent = state.save;
-  $('buyLabel').textContent = state.buyLabel;
-  $('buyPrice').textContent = state.buyPrice;
-  $('walletVal').textContent = state.wallet;
-  $('walletVal2').textContent = state.wallet;
-  $('bpTitle').textContent = state.bpTitle;
-  $('bpSub').textContent = state.bpSub;
-  $('bpCount').textContent = state.bpCount;
-  $('limitsTitle').textContent = state.limitsTitle;
-
-  // colors
-  const c = state.colors;
-  const rp = $('rankPage');
-  rp.style.setProperty('--grad0', c.grad0);
-  rp.style.setProperty('--grad1', c.grad1);
-  rp.style.setProperty('--grad2', c.grad2);
-  rp.style.setProperty('--grad3', c.grad3);
-  rp.style.setProperty('--hyper', c.hyper);
-  rp.style.setProperty('--icon', c.icon);
-  rp.style.setProperty('--tile', c.tile);
-  // rank tag uses hyper color
-  $('rankTag').style.color = c.hyper;
-
-  // 3D stage repaint (falls back to 2D flat image if 3D fails)
-  window.__getSkinState = () => ({ ...state.skin });
-  if (window.__repaint3d) window.__repaint3d(state.skin);
-
-  // benefit groups
-  const bg = $('benefitGroups');
-  bg.innerHTML = '';
-  state.groups.forEach((g, gi) => {
-    if (!g.title && !g.perks.length) return;
-    const sec = document.createElement('section');
-    sec.className = 'benefit-group';
-    let html = '';
-    if (g.title) html += '<h4>' + esc(g.title) + (g.sub ? ' <small>' + esc(g.sub) + '</small>' : '') + '</h4>';
-    const ul = document.createElement('ul');
-    ul.style.cssText = 'display:flex;flex-direction:column;gap:2.8px;list-style:none';
-    g.perks.forEach((p, pi) => {
-      ul.innerHTML += '<li class="benefit">' +
-        '<span class="ic">' + iconSvg(p.icon, 22) + '</span>' +
-        '<span class="tx"><b>' + esc(p.text) + '</b>' + (p.sub ? '<small>' + esc(p.sub) + '</small>' : '') + '</span>' +
-        '<span class="fr">' + esc(p.free) + '</span>' +
-        '<span class="ar">➜</span>' +
-        '<span class="hy">' + esc(p.hyper) + '</span>' +
-        '</li>';
-    });
-    sec.innerHTML = html;
-    sec.appendChild(ul);
-    bg.appendChild(sec);
-  });
-
-  // tiny tiles
-  const tt = $('tinyTiles');
-  tt.innerHTML = '';
-  state.tinyTiles.forEach(t => {
-    const d = document.createElement('div');
-    d.className = 'perk-tile';
-    d.innerHTML = '<span class="ic">' + iconSvg(t.icon, 26) + '</span><span><b>' + esc(t.title) + '</b><small>' + esc(t.sub) + '</small></span>';
-    tt.appendChild(d);
-  });
-
-  // rewards
-  const rw = $('bpRewards');
-  rw.innerHTML = '';
-  state.rewards.forEach(r => {
-    const s = document.createElement('span');
-    s.className = 'reward' + (r.aurora ? ' aurora' : '');
-    s.title = r.name;
-    if (r.aurora) {
-      s.innerHTML = '<div class="aurora-bk"></div><div class="aurora-layers"><div class="curtain c1"></div><div class="curtain c2"></div><div class="curtain c3"></div></div><span class="aurora-sil">' + iconSvg('star', 26) + '</span>';
-    } else if (r.url) {
-      s.innerHTML = '<img src="' + esc(r.url) + '" alt="">';
+  // ============================= 状態 =============================
+  const DEFAULT_STATE = {
+    title: 'HyperRank',
+    subscribe: 'Subscribe · $11.99/month',
+    saveBadge: 'Save 32%',
+    buyLabel: 'Buy 30 days',
+    buyPrice: '1,600',
+    wallet: '1,600',
+    plus: true,
+    // ネームタグ (本家表示はゲストランダム名; デフォルトは任意のデモ名)
+    nametag: 'UnrulyPenguin77',
+    nameColour: 'default',
+    bpTitle: 'Block Pass · 🎅 Christmas: Hyper track',
+    bpSub: '20 tiers · ends January 1',
+    colors: {
+      grad0: '#1a1f2e', grad1: '#222a9f', grad2: '#2e80ee', grad3: '#2671d7',
+      hyper: '#3fd2f2', tile: '#3c4b68', icon: '#85baff', free: '#cfcfcf'
+    },
+    groups: [
+      { title: 'Survival & Classic', sub: '', wide: false, items: [
+        { icon: 'house', label: 'Homes', sub: '', free: '3', hyper: '7' },
+        { icon: 'shield-halved', label: 'Protectors', sub: '', free: '8', hyper: '16' },
+        { icon: 'moon', label: 'Protector time', sub: 'Days while offline', free: '30', hyper: '90' }
+      ] },
+      { title: 'SMP', sub: 'also Skyblock & Worlds', wide: false, items: [
+        { icon: 'hand-holding-box', label: 'Market listings', sub: '', free: '50', hyper: '120' },
+        { icon: 'cart-shopping', label: 'Buy orders', sub: '', free: '30', hyper: '70' }
+      ] },
+      { title: '', sub: '', wide: true, items: [
+        { icon: 'flag', label: 'Map vote power', sub: 'Session-based games, e.g.\u00a0Bedwars', free: '×1', hyper: '×2' },
+        { icon: 'grid-2', label: 'Plots', sub: '', free: '5', hyper: '12' },
+        { icon: 'user-group', label: 'Friends', sub: '', free: '100', hyper: '200' }
+      ] }
+    ],
+    bpRewards: [
+      { name: 'Reindeer Pet', img: 'pet_brown_reindeer_preview', aurora: false, hyper: true },
+      { name: 'Aurora Borealis Profile Effect', img: '', aurora: true, hyper: true },
+      { name: 'Skis', img: 'shoes_21_preview', aurora: false, hyper: true },
+      { name: 'Chill Bill 4/4: Snow', img: 'character_snowman_preview', aurora: false, hyper: true }
+    ],
+    bpMore: '+2',
+    tiles: [
+      { icon: 'palette', title: 'Colourful names', sub: "Pick your name's colour", rainbow: true },
+      { icon: 'shirt', title: 'Unlock capes', sub: 'Wear any cape' },
+      { icon: 'user', title: 'HyperRank nametag', sub: 'The logo by your name' },
+      { icon: 'eye-slash', title: 'No adverts', sub: 'Play without breaks' }
+    ],
+    skin: {
+      // 本家ストア表示中のキャラ (seasonPass1 Snowman セット) と同一
+      skin: 'skin_7', head: 'head_22', eyebrows: 'eyebrows_0', eyes: 'eyes_11',
+      hat: 'hat_37', back: 'back_none', body: 'body_48', legs: 'legs_32', shoes: 'shoes_21',
+      hands: 'hands_0', cape: 'cape_none', pet: 'pet_brown_reindeer' // 本家ストアは Block Pass 報酬のトナカイペットを同伴表示
     }
-    rw.appendChild(s);
-  });
-  if (state.rewardsMore) {
-    const m = document.createElement('span');
-    m.className = 'reward more';
-    m.textContent = state.rewardsMore;
-    rw.appendChild(m);
-  }
-}
-
-function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
-
-// ---------- fit preview to pane width ----------
-function fitPreview() {
-  const frame = document.querySelector('.preview-frame');
-  const pw = frame.clientWidth;
-  const scale = Math.min(1, pw / 1280);
-  const rp = $('rankPage');
-  rp.style.transform = 'scale(' + scale + ')';
-  rp.style.height = (900 * scale) + 900 * (1 - scale) * 0 + 'px'; // placeholder, actual below
-  frame.style.height = (900 * scale) + 'px';
-}
-
-// ---------- PNG export ----------
-// Rebuilds the rank page as a canvas at 1:1 (1280 x H), mirroring the DOM layout.
-// All skin textures are local (same-origin), so drawImage() keeps the canvas untainted.
-async function exportPng() {
-  const c = state.colors;
-  const W = 1280;
-  const totalH = $('rankPage').scrollHeight || 900;
-  const H = Math.max(900, totalH);
-  const canvas = document.createElement('canvas');
-  canvas.width = W * 2; canvas.height = H * 2; // 2x for sharpness
-  const x = canvas.getContext('2d');
-  x.scale(2, 2);
-  const FONT = '"Segoe UI", Verdana, "Trebuchet MS", "Helvetica Neue", sans-serif';
-  x.textBaseline = 'middle';
-  const imgCache = {};
-  const loadImg = src => imgCache[src] || (imgCache[src] = new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('img ' + src)); i.src = src; }));
-  const grad = (gx0, gy0, gx1, gy1, stops) => { const g = x.createLinearGradient(gx0, gy0, gx1, gy1); stops.forEach(s => g.addColorStop(s[0], s[1])); return g; };
-
-  let y = 0;
-  // --- tab bar (h 54) ---
-  x.fillStyle = '#22283b'; x.fillRect(0, 0, W, 54);
-  x.font = '600 18.2px ' + FONT;
-  let tx = 10;
-  x.fillStyle = '#fff';
-  x.fillText('0', tx, 27); tx += 34;
-  x.fillText('Settings', tx, 27); tx += 80;
-  x.fillStyle = '#fff'; x.fillText('O', tx + 2, 27); tx += 24;
-  x.fillText('Player', tx, 27); tx += 70;
-  x.fillText('N', tx + 2, 27); tx += 24;
-  x.fillText('Social', tx, 27); tx += 62;
-  x.fillText('🎁 Block Pass', tx, 27); tx += 120;
-  x.fillStyle = '#3c4b68'; x.fillRect(tx - 8, 0, 76, 54);
-  x.fillStyle = '#ffb914'; x.fillText('Store', tx, 27); tx += 84;
-  // wallet right
-  try { const gem = await loadImg(GEM); x.drawImage(gem, W - 150, 16, 22, 22); } catch(e){}
-  x.fillStyle = '#fff'; x.font = '600 16px ' + FONT;
-  x.fillText(state.wallet, W - 124, 27);
-
-  y = 54;
-  // --- detail header (h 43.7) ---
-  x.fillStyle = 'rgba(48,58,89,.35)'; x.fillRect(0, y, W, 43.7);
-  x.fillStyle = '#f2f2f2'; x.font = '400 28px ' + FONT;
-  x.fillText('←', 20, y + 22);
-  x.fillStyle = '#fff'; x.font = '900 33.6px ' + FONT;
-  x.fillText(state.rankName, 140, y + 22);
-  try { const gem = await loadImg(GEM); x.drawImage(gem, W - 140, y + 12, 20, 20); } catch(e){}
-  x.fillStyle = '#fff'; x.font = '600 16px ' + FONT;
-  x.fillText(state.wallet, W - 114, y + 22);
-  y += 43.7;
-
-  // --- body background gradient over remaining height ---
-  const bh = H - y;
-  x.fillStyle = grad(0, y, W, H, [[0, c.grad0], [.58, c.grad1], [1, c.grad3]]);
-  x.fillRect(0, y, W, bh);
-  // radial gloss at 78% 42% of full page
-  const cxp = W * .78, cyp = y + bh * .42;
-  const rad = x.createRadialGradient(cxp, cyp, 0, cxp, cyp, W * .5);
-  rad.addColorStop(0, c.grad2); rad.addColorStop(1, 'rgba(0,0,0,0)');
-  x.fillStyle = rad; x.fillRect(0, y, W, bh);
-
-  // --- skin stage (left 485 x bh): draw the live 3D render snapshot if available ---
-  const stageX = 22.4, stageY = y + 16.8, stageW = 485, stageH = 750;
-  let drawn = false;
-  if (window.__snap3d) {
-    try {
-      const dataUrl = window.__snap3d();
-      if (dataUrl && dataUrl.length > 100) {
-        const im = await loadImg(dataUrl);
-        x.drawImage(im, stageX, stageY, stageW, stageH);
-        drawn = true;
-      }
-    } catch (e) {}
-  }
-  if (!drawn) {
-    // fallback: 2D layered pfp previews
-    const layers = [state.skin.skin, state.skin.eyes, state.skin.eyebrows, state.skin.head, state.skin.hat];
-    for (const name of layers) {
-      try {
-        const im = await loadImg(PFP + name + '_preview.png');
-        x.drawImage(im, stageX, stageY, stageW, stageH);
-      } catch(e) {}
-    }
-  }
-  // rank tag
-  x.font = '900 24px ' + FONT;
-  const tagW = x.measureText(state.rankTag).width + 36;
-  x.fillStyle = 'rgba(0,0,0,.45)';
-  x.fillRect(stageX + stageW / 2 - tagW / 2, stageY + stageH - 54, tagW, 40);
-  x.fillStyle = c.hyper;
-  x.fillText(state.rankTag, stageX + stageW / 2 - tagW / 2 + 18, stageY + stageH - 34);
-
-  // --- right column ---
-  const rx0 = 22.4 + 485 + 16.8; // 524
-  const rw = W - rx0 - 22.4; // 733
-  let ry = stageY;
-  const tileH = 9.8; // padding
-
-  // 1) Bigger limits tile
-  const groupsH = (heightOfGroups => {
-    // measure: each group = title 19 + rows(each 35.6 or 37 if sub) + gaps
-    let h = 0;
-    const rows = [];
-    state.groups.forEach((g, gi) => {
-      if (g.title) h += 19 + 6;
-      g.perks.forEach(p => { h += (p.sub ? 47 : 35.6); });
-    });
-    return h + 28;
-  })();
-  const bigTileH = tileH * 2 + 33 + groupsH; // approx: title 21 + groups
-  x.fillStyle = c.tile;
-  x.fillRect(rx0, ry, rw, bigTileH);
-  x.fillStyle = '#fff'; x.font = '900 21px ' + FONT;
-  x.fillText(state.limitsTitle, rx0 + tileH + 4.2, ry + tileH + 14);
-  let gy = ry + tileH + 33;
-  // two columns
-  const colW = (rw - tileH * 2 - 16.8) / 2;
-  const cols = [[], []];
-  let colHeights = [0, 0];
-  state.groups.forEach(g => {
-    const gh = (g.title ? 25 : 0) + g.perks.reduce((s, p) => s + (p.sub ? 47 : 35.6) + 2.8, 0);
-    const ci = colHeights[0] <= colHeights[1] ? 0 : 1;
-    cols[ci].push(g);
-    colHeights[ci] += gh;
-  });
-  for (let ci = 0; ci < 2; ci++) {
-    let cyy = gy;
-    const cxx = rx0 + tileH + ci * (colW + 16.8);
-    cols[ci].forEach(g => {
-      if (g.title) {
-        x.fillStyle = '#fff'; x.font = '900 16.1px ' + FONT;
-        x.fillText(g.title, cxx + 4.2, cyy + 10);
-        if (g.sub) { x.fillStyle = '#cfcfcf'; x.font = '800 14px ' + FONT; x.fillText(g.sub, cxx + 4.2 + x.measureText(g.title).width + 10, cyy + 10); }
-        cyy += 25;
-      }
-      g.perks.forEach(p => {
-        // icon
-        x.fillStyle = c.icon;
-        drawIcon(x, p.icon, cxx + 4, cyy + 8, 22);
-        // text
-        x.fillStyle = '#fff'; x.font = '900 18.2px ' + FONT;
-        x.fillText(p.text, cxx + 45, cyy + 12);
-        if (p.sub) { x.fillStyle = '#cfcfcf'; x.font = '800 14.7px ' + FONT; x.fillText(p.sub, cxx + 45, cyy + 34); }
-        // free value right-aligned before arrow
-        const hyTxt = p.hyper, frTxt = p.free;
-        x.font = '900 22.4px ' + FONT;
-        const hyW = x.measureText(hyTxt).width;
-        x.font = '800 16.8px ' + FONT;
-        const frW = x.measureText(frTxt).width;
-        const right = cxx + colW - 4;
-        x.fillStyle = '#cfcfcf';
-        x.fillText(frTxt, right - hyW - frW - 34, cyy + 12);
-        x.fillStyle = '#cfcfcf'; x.font = '600 12.6px ' + FONT;
-        x.fillText('➜', right - hyW - 20, cyy + 12);
-        x.fillStyle = c.hyper; x.font = '900 22.4px ' + FONT;
-        x.fillText(hyTxt, right - hyW, cyy + 12);
-        cyy += (p.sub ? 47 : 35.6) + 2.8;
-      });
-    });
-  }
-  ry += bigTileH + 8.4;
-
-  // 2) Battle Pass tile (h 123.6)
-  const bpH = 123.6;
-  x.fillStyle = '#463bd9';
-  x.fillRect(rx0, ry, rw, bpH);
-  x.fillStyle = c.icon;
-  drawIcon(x, 'crown', rx0 + 12, ry + 24, 28);
-  x.fillStyle = '#fff'; x.font = '900 21px ' + FONT;
-  x.fillText(state.bpTitle, rx0 + 60, ry + 36);
-  x.fillStyle = '#cfcfcf'; x.font = '600 16.8px ' + FONT;
-  x.fillText(state.bpSub, rx0 + 60, ry + 58);
-  x.fillStyle = c.icon; x.font = '900 16.8px ' + FONT;
-  x.fillText(state.bpCount, rx0 + rw - x.measureText(state.bpCount).width - 10, ry + 36);
-  // rewards row
-  let rxx = rx0 + 12;
-  const ryy = ry + bpH - 54;
-  for (const r of state.rewards) {
-    if (r.aurora) {
-      x.fillStyle = '#0a0a1e'; x.fillRect(rxx, ryy, 44.8, 44.8);
-      const au = x.createLinearGradient(rxx, ryy, rxx, ryy + 44.8);
-      au.addColorStop(0, 'rgba(196,92,255,0)'); au.addColorStop(1, 'rgba(196,92,255,.75)');
-      x.fillStyle = au; x.fillRect(rxx, ryy + 10, 44.8, 24);
-      const au2 = x.createLinearGradient(rxx, ryy, rxx, ryy + 44.8);
-      au2.addColorStop(0, 'rgba(43,255,160,0)'); au2.addColorStop(1, 'rgba(43,255,160,.7)');
-      x.fillStyle = au2; x.fillRect(rxx, ryy + 18, 44.8, 22);
-      const au3 = x.createLinearGradient(rxx, ryy, rxx, ryy + 44.8);
-      au3.addColorStop(0, 'rgba(31,216,255,0)'); au3.addColorStop(1, 'rgba(31,216,255,.6)');
-      x.fillStyle = au3; x.fillRect(rxx, ryy + 28, 44.8, 16);
-      x.fillStyle = '#fff';
-      drawIcon(x, 'star', rxx + 11, ryy + 11, 22);
-    } else if (r.url) {
-      x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(rxx, ryy, 44.8, 44.8);
-      try { const im = await loadImg(r.url); x.drawImage(im, rxx, ryy, 44.8, 44.8); } catch(e) {}
-    }
-    rxx += 44.8 + 8.4;
-  }
-  if (state.rewardsMore) {
-    x.fillStyle = '#1a1f2e'; x.fillRect(rxx, ryy, 44.8, 44.8);
-    x.fillStyle = '#fff'; x.font = '800 18.2px ' + FONT;
-    x.fillText(state.rewardsMore, rxx + (44.8 - x.measureText(state.rewardsMore).width) / 2, ryy + 22);
-  }
-  ry += bpH + 8.4;
-
-  // 3) tiny tiles grid 2 cols
-  const tileW2 = (rw - 8.4) / 2;
-  for (let i = 0; i < state.tinyTiles.length; i += 2) {
-    for (let j = 0; j < 2 && i + j < state.tinyTiles.length; j++) {
-      const t = state.tinyTiles[i + j];
-      const txx = rx0 + j * (tileW2 + 8.4);
-      x.fillStyle = c.tile; x.fillRect(txx, ry, tileW2, 61.6);
-      x.fillStyle = c.icon;
-      drawIcon(x, t.icon, txx + 12, ry + 18, 26);
-      x.fillStyle = '#fff'; x.font = '900 21px ' + FONT;
-      x.fillText(t.title, txx + 50, ry + 22);
-      x.fillStyle = '#cfcfcf'; x.font = '600 16.8px ' + FONT;
-      x.fillText(t.sub, txx + 50, ry + 44);
-    }
-    ry += 61.6 + 8.4;
-  }
-
-  // 4) action buttons
-  ry += 8;
-  const btnH = 43;
-  const subW = (rw - 8.4) * .53, buyW = rw - 8.4 - subW;
-  x.fillStyle = '#1a1f2e'; x.fillRect(rx0 - 2, ry - 8, rw + 4, btnH + 16);
-  const subX = rx0;
-  // subscribe button
-  x.fillStyle = c.grad2; x.fillRect(subX, ry, subW, btnH);
-  const sg = x.createLinearGradient(0, ry + btnH / 2, 0, ry + btnH);
-  sg.addColorStop(0, 'rgba(0,0,0,0)'); sg.addColorStop(1, 'rgba(70,59,217,.75)');
-  x.fillStyle = sg; x.fillRect(subX, ry, subW, btnH);
-  x.fillStyle = c.hyper; x.fillRect(subX, ry, subW, 4.4);
-  x.fillStyle = c.grad1; x.fillRect(subX, ry + btnH - 4.4, subW, 4.4);
-  x.strokeStyle = '#0f0f0f'; x.lineWidth = 1; x.strokeRect(subX + .5, ry + .5, subW - 1, btnH - 1);
-  x.fillStyle = '#fff'; x.font = '800 21px ' + FONT;
-  x.fillText('Subscribe · ' + state.subPrice, subX + (subW - x.measureText('Subscribe · ' + state.subPrice).width) / 2, ry + btnH / 2);
-  // save badge
-  x.fillStyle = '#1dd06d'; x.fillRect(subX + subW - 74, ry - 7, 70, 15);
-  x.fillStyle = '#1a1f2e'; x.font = '800 11.2px ' + FONT;
-  x.fillText(state.save, subX + subW - 70, ry + 1);
-  // buy button
-  const buyX = subX + subW + 8.4;
-  x.fillStyle = c.tile; x.fillRect(buyX, ry, buyW, btnH);
-  x.fillStyle = '#394980'; x.fillRect(buyX, ry, buyW, 4.4);
-  x.fillStyle = '#22283b'; x.fillRect(buyX, ry + btnH - 4.4, buyW, 4.4);
-  x.strokeStyle = '#0f0f0f'; x.strokeRect(buyX + .5, ry + .5, buyW - 1, btnH - 1);
-  x.fillStyle = '#fff'; x.font = '800 21px ' + FONT;
-  const buyTxt = state.buyLabel + '  ·';
-  try { const gem = await loadImg(GEM); x.drawImage(gem, buyX + (buyW - x.measureText(buyTxt + state.buyPrice).width) / 2 - 2, ry + btnH / 2 - 12, 24, 24); } catch(e) {}
-  const buyAllW = x.measureText(buyTxt).width + 30 + x.measureText(state.buyPrice).width;
-  const bx = buyX + (buyW - buyAllW) / 2 + 24;
-  x.fillText(buyTxt, bx, ry + btnH / 2);
-  x.fillText(state.buyPrice, bx + x.measureText(buyTxt).width + 30, ry + btnH / 2);
-
-  // download
-  const a = document.createElement('a');
-  a.href = canvas.toDataURL('image/png');
-  a.download = (state.rankName || 'rank').replace(/[^\w-]+/g, '_') + '_' + Date.now() + '.png';
-  a.click();
-  showToast('PNGを保存しました (' + W + '×' + H + ', 2x)');
-}
-
-function drawIcon(x, name, dx, dy, size) {
-  const p = ICONS[name] || ICONS.star;
-  x.save();
-  x.translate(dx, dy);
-  x.scale(size / 512, size / 512);
-  x.beginPath();
-  // Path2D renders SVG path data directly
-  x.fill(new Path2D(p));
-  x.restore();
-}
-
-function showToast(msg) {
-  const t = $('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2000);
-}
-
-// ---------- controls ----------
-function bind() {
-  const bindTxt = (id, key) => $(id).addEventListener('input', e => { state[key] = e.target.value; render(); });
-  bindTxt('inRankName', 'rankName');
-  bindTxt('inSubPrice', 'subPrice');
-  bindTxt('inSave', 'save');
-  bindTxt('inBuyPrice', 'buyPrice');
-  bindTxt('inBuyLabel', 'buyLabel');
-  bindTxt('inBpTitle', 'bpTitle');
-  bindTxt('inBpSub', 'bpSub');
-  bindTxt('inBpCount', 'bpCount');
-  bindTxt('inWallet', 'wallet');
-  bindTxt('inRankTag', 'rankTag');
-
-  const bindCol = (id, key) => $(id).addEventListener('input', e => { state.colors[key] = e.target.value; render(); });
-  bindCol('colGrad0', 'grad0'); bindCol('colGrad1', 'grad1'); bindCol('colGrad2', 'grad2'); bindCol('colGrad3', 'grad3');
-  bindCol('colHyper', 'hyper'); bindCol('colIcon', 'icon'); bindCol('colTile', 'tile');
-
-  document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => {
-    const p = PRESETS[b.dataset.preset];
-    state.colors = { ...p };
-    $('colGrad0').value = p.grad0; $('colGrad1').value = p.grad1; $('colGrad2').value = p.grad2; $('colGrad3').value = p.grad3;
-    $('colHyper').value = p.hyper; $('colIcon').value = p.icon; $('colTile').value = p.tile;
-    render();
-  }));
-
-  $('btnSavePng').addEventListener('click', () => exportPng().catch(err => {
-    showToast('エラー: ' + err.message);
-  }));
-
-  $('btnRandom').addEventListener('click', randomize);
-}
-
-// ---------- randomize ----------
-function randomize() {
-  state.rankName = pick(['HyperRank', 'MegaRank', 'UltraRank', 'NovaRank', 'TurboRank', 'CosmoRank', 'AquaRank']);
-  const presetNames = Object.keys(PRESETS);
-  const p = PRESETS[pick(presetNames)];
-  state.colors = { ...p };
-  $('colGrad0').value = p.grad0; $('colGrad1').value = p.grad1; $('colGrad2').value = p.grad2; $('colGrad3').value = p.grad3;
-  $('colHyper').value = p.hyper; $('colIcon').value = p.icon; $('colTile').value = p.tile;
-  state.skin.skin = pick(SKINS); state.skin.eyes = pick(EYES); state.skin.eyebrows = pick(EYEBROWS);
-  state.skin.head = pick(HEADS); state.skin.hat = pick(HATS);
-  state.subPrice = '$' + (Math.floor(Math.random() * 15) + 3) + '.99/month';
-  state.save = 'Save ' + (Math.floor(Math.random() * 40) + 10) + '%';
-  state.buyPrice = String(Math.floor(Math.random() * 2000) + 200);
-  syncInputs();
-  render();
-  buildSkinPicker();
-}
-function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
-function syncInputs() {
-  $('inRankName').value = state.rankName;
-  $('inSubPrice').value = state.subPrice;
-  $('inSave').value = state.save;
-  $('inBuyPrice').value = state.buyPrice;
-  $('inBuyLabel').value = state.buyLabel;
-  $('inBpTitle').value = state.bpTitle;
-  $('inBpSub').value = state.bpSub;
-  $('inBpCount').value = state.bpCount;
-  $('inWallet').value = state.wallet;
-  $('inRankTag').value = state.rankTag;
-}
-
-// ---------- skin picker ----------
-let skinTab = 'skin';
-function buildSkinTabs() {
-  const tabs = [['skin', 'Skin'], ['eyes', 'Eyes'], ['eyebrows', 'Eyebrows'], ['head', 'Head'], ['hat', 'Hat'], ['body', 'Body'], ['legs', 'Legs'], ['shoes', 'Shoes']];
-  const el = $('skinTabs');
-  el.innerHTML = '';
-  tabs.forEach(([k, label]) => {
-    const b = document.createElement('button');
-    b.textContent = label;
-    b.className = k === skinTab ? 'on' : '';
-    b.addEventListener('click', () => { skinTab = k; buildSkinTabs(); buildSkinPicker(); });
-    el.appendChild(b);
-  });
-}
-function listFor(tab) {
-  return tab === 'skin' ? SKINS : tab === 'eyes' ? EYES : tab === 'eyebrows' ? EYEBROWS : tab === 'head' ? HEADS : tab === 'hat' ? HATS : tab === 'body' ? BODY : tab === 'legs' ? LEGS : SHOES;
-}
-function buildSkinPicker() {
-  const el = $('skinPicker');
-  el.innerHTML = '';
-  listFor(skinTab).forEach(name => {
-    const cell = document.createElement('div');
-    cell.className = 'cell' + (state.skin[skinTab] === name ? ' sel' : '');
-    if (name === 'hat_none') {
-      cell.classList.add('none');
-      cell.addEventListener('click', () => { state.skin[skinTab] = name; buildSkinPicker(); render(); });
-    } else {
-      const img = document.createElement('img');
-      img.src = PFP + name + '_preview.png';
-      img.loading = 'lazy';
-      cell.appendChild(img);
-      cell.addEventListener('click', () => { state.skin[skinTab] = name; buildSkinPicker(); render(); });
-    }
-    el.appendChild(cell);
-  });
-}
-
-// ---------- load skin by username ----------
-// bloxd.io's player page renders the skin client-side from an authenticated API, so a
-// third-party page cannot scrape the component names. What we CAN use from the redirect:
-// /player/NAME -> /player/ID/NAME resolves the username (and the page shows the skin
-// visually in the browser). The tool opens that page next to the picker so the user can
-// copy the parts they like; direct extraction is blocked by the site's auth.
-async function loadByName() {
-  const name = $('inPlayerName').value.trim();
-  const msg = $('loadMsg');
-  if (!name) { msg.textContent = 'ユーザー名を入力してください'; return; }
-  msg.textContent = name + ' のプレイヤーページを開きます… (スキンを確認してパーツを選択してください)';
-  // Resolve the username through the public redirect: /player/NAME -> /player/ID/NAME
-  window.open('https://bloxd.io/player/' + encodeURIComponent(name), '_blank', 'width=900,height=950');
-  msg.textContent = name + ' のページを開きました。表示されたスキンを見ながら、下のパーツ選択で同じ組み合わせを選んでください。';
-  showToast(name + ' のプレイヤーページを開きました');
-}
-
-// ---------- perk editors ----------
-function buildPerkEditor() {
-  const list = $('perkList');
-  list.innerHTML = '';
-  state.groups.forEach((g, gi) => {
-    const box = document.createElement('div');
-    box.style.cssText = 'border:1px solid #2c3245;border-radius:4px;padding:8px;margin-bottom:6px';
-    const titleRow = document.createElement('div');
-    titleRow.style.cssText = 'display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-bottom:6px';
-    titleRow.innerHTML =
-      '<input type="text" value="' + esc(g.title) + '" placeholder="グループ名">' +
-      '<input type="text" value="' + esc(g.sub) + '" placeholder="補足">' +
-      '<button>削除</button>';
-    const [tIn, sIn, tBtn] = titleRow.querySelectorAll('input,button');
-    tIn.addEventListener('input', e => { state.groups[gi].title = e.target.value; render(); });
-    sIn.addEventListener('input', e => { state.groups[gi].sub = e.target.value; render(); });
-    tBtn.className = 'del'; tBtn.style.cssText = 'background:#40223a;color:#ff8dc6;border:1px solid #5c2c4f;font-size:11px;padding:6px 8px;cursor:pointer;border-radius:3px;font-family:inherit;font-weight:800';
-    tBtn.addEventListener('click', () => { state.groups.splice(gi, 1); buildPerkEditor(); render(); });
-    box.appendChild(titleRow);
-    g.perks.forEach((p, pi) => {
-      const row = document.createElement('div');
-      row.className = 'perk-item';
-      row.innerHTML =
-        '<input type="text" value="' + esc(p.text) + '" placeholder="特典名">' +
-        '<input type="text" class="num" value="' + esc(p.free) + '" placeholder="無料">' +
-        '<input type="text" class="hyp" value="' + esc(p.hyper) + '" placeholder="Hyper">' +
-        '<button>✕</button>';
-      const [txt, fr, hy, del] = row.querySelectorAll('input,button');
-      txt.addEventListener('input', e => { state.groups[gi].perks[pi].text = e.target.value; render(); });
-      fr.addEventListener('input', e => { state.groups[gi].perks[pi].free = e.target.value; render(); });
-      hy.addEventListener('input', e => { state.groups[gi].perks[pi].hyper = e.target.value; render(); });
-      del.style.cssText = 'background:#40223a;color:#ff8dc6;border:1px solid #5c2c4f;font-size:11px;padding:6px 8px;cursor:pointer;border-radius:3px;font-family:inherit;font-weight:800';
-      del.addEventListener('click', () => { state.groups[gi].perks.splice(pi, 1); buildPerkEditor(); render(); });
-      box.appendChild(row);
-    });
-    const addP = document.createElement('button');
-    addP.className = 'add-btn';
-    addP.textContent = '＋ 行を追加';
-    addP.addEventListener('click', () => { state.groups[gi].perks.push({ icon: pick(Object.keys(ICONS)), text: 'New perk', sub: '', free: '1', hyper: '2' }); buildPerkEditor(); render(); });
-    box.appendChild(addP);
-    list.appendChild(box);
-  });
-}
-function buildTTEditor() {
-  const list = $('ttList');
-  list.innerHTML = '';
-  state.tinyTiles.forEach((t, i) => {
-    const row = document.createElement('div');
-    row.className = 'tt-item';
-    row.innerHTML =
-      '<div class="row3" style="gap:5px">' +
-      '<input type="text" value="' + esc(t.title) + '" placeholder="タイトル">' +
-      '<input type="text" value="' + esc(t.sub) + '" placeholder="説明">' +
-      '<select>' + Object.keys(ICONS).map(k => '<option value="' + k + '"' + (k === t.icon ? ' selected' : '') + '>' + k + '</option>').join('') + '</select>' +
-      '</div><button>✕</button>';
-    const [ti, si, sel] = row.querySelectorAll('input');
-    const [selEl] = row.querySelectorAll('select');
-    const del = row.querySelector('button');
-    ti.addEventListener('input', e => { state.tinyTiles[i].title = e.target.value; render(); });
-    si.addEventListener('input', e => { state.tinyTiles[i].sub = e.target.value; render(); });
-    selEl.addEventListener('change', e => { state.tinyTiles[i].icon = e.target.value; render(); });
-    del.style.cssText = 'background:#40223a;color:#ff8dc6;border:1px solid #5c2c4f;font-size:11px;padding:6px 8px;cursor:pointer;border-radius:3px;font-family:inherit;font-weight:800';
-    del.addEventListener('click', () => { state.tinyTiles.splice(i, 1); buildTTEditor(); render(); });
-    list.appendChild(row);
-  });
-}
-function buildRwEditor() {
-  const list = $('rwList');
-  list.innerHTML = '';
-  state.rewards.forEach((r, i) => {
-    const row = document.createElement('div');
-    row.className = 'rw-item';
-    row.innerHTML =
-      '<input type="text" class="url-in" value="' + esc(r.url) + '" placeholder="画像URL (空=aurora)">' +
-      '<input type="text" value="' + esc(r.name) + '" placeholder="名前">' +
-      '<button>✕</button>';
-    const [url, nm] = row.querySelectorAll('input');
-    const del = row.querySelector('button');
-    url.addEventListener('input', e => { state.rewards[i].url = e.target.value; state.rewards[i].aurora = !e.target.value; render(); });
-    nm.addEventListener('input', e => { state.rewards[i].name = e.target.value; render(); });
-    del.style.cssText = 'background:#40223a;color:#ff8dc6;border:1px solid #5c2c4f;font-size:11px;padding:6px 8px;cursor:pointer;border-radius:3px;font-family:inherit;font-weight:800';
-    del.addEventListener('click', () => { state.rewards.splice(i, 1); buildRwEditor(); render(); });
-    list.appendChild(row);
-  });
-}
-
-// ---------- init ----------
-document.addEventListener('DOMContentLoaded', () => {
-  // gem icons
-  ['gemIcon', 'gemIcon2', 'gemIcon3'].forEach(id => { $(id).src = GEM; });
-  bind();
-  buildSkinTabs();
-  buildSkinPicker();
-  buildPerkEditor();
-  buildTTEditor();
-  buildRwEditor();
-  render();
-  fitPreview();
-  window.addEventListener('resize', fitPreview);
-  // 3D stage boot (module script defines window.__init3D)
-  const boot3d = () => {
-    if (window.__init3D) {
-      window.__init3D($('stage3dHost')).then(ok => { if (ok) { /* repainted by init */ } });
-    } else setTimeout(boot3d, 120);
   };
-  boot3d();
-  $('btnLoadName').addEventListener('click', loadByName);
-  $('inPlayerName').addEventListener('keydown', e => { if (e.key === 'Enter') loadByName(); });
-  $('btnAddPerk').addEventListener('click', () => { state.groups.push({ title: 'New group', sub: '', perks: [{ icon: 'star', text: 'New perk', sub: '', free: '1', hyper: '2' }] }); buildPerkEditor(); render(); });
-  $('btnAddTT').addEventListener('click', () => { state.tinyTiles.push({ icon: 'star', title: 'New perk', sub: 'Description' }); buildTTEditor(); render(); });
-  $('btnAddRw').addEventListener('click', () => { state.rewards.push({ name: 'New reward', url: PREV + 'pet_reindeer_preview.png' }); buildRwEditor(); render(); });
-});
+
+  // アイコン定義 (本家DOMから収集した FontAwesome パス)
+  let ICONS = {};
+
+  let state = null;
+  let preview = null;
+  let COSMETICS = null, ATLAS_MAP = null, PET_DEFS = null;
+
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+
+  // ============================= 初期化 =============================
+  async function boot() {
+    state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+
+    // 本家 DOM から SVG アイコンを収集 + FAアイコンセット
+    collectIcons();
+    try {
+      const fa = await fetch('assets/fa_icons.json').then(r => r.json());
+      for (const [name, def] of Object.entries(fa)) {
+        if (!ICONS[name]) ICONS[name] = { vb: def.w + ' ' + def.h, d: def.d };
+      }
+    } catch (e) { console.warn('fa icons load failed', e); }
+
+    // データ読み込み
+    const [cos, am, pets] = await Promise.all([
+      fetch('assets/cosmetics.json').then(r => r.json()),
+      fetch('assets/atlas_map.json').then(r => r.json()),
+      fetch('assets/pet_defs.json').then(r => r.json()).catch(() => ({}))
+    ]);
+    COSMETICS = cos; ATLAS_MAP = am; PET_DEFS = pets;
+
+    buildPanel();
+    wirePage();
+
+    // 3D プレビュー
+    const holder = $('#rankgenStage3d');
+    if (holder) {
+      const canvas = document.createElement('canvas');
+      holder.appendChild(canvas);
+      preview = new BloxdCharPreview(canvas, {});
+      window.__rankgenPreview = preview;
+      preview.init().then(() => applySkin()).catch(e => {
+        console.warn('3D init failed', e);
+        holder.innerHTML = '<div class="RankGen3dError">3Dプレビューを初期化できませんでした</div>';
+      });
+    }
+
+    applyAll();
+    document.title = state.title + ' - bloxd.io (Rank Generator)';
+  }
+
+  function collectIcons() {
+    const svgs = document.querySelectorAll('svg[data-icon]');
+    const seen = {};
+    for (const s of svgs) {
+      const name = s.getAttribute('data-icon');
+      if (!name || seen[name]) continue;
+      const vb = s.getAttribute('viewBox') || '0 0 512 512';
+      const path = s.querySelector('path');
+      if (!path) continue;
+      seen[name] = 1;
+      ICONS[name] = { vb, d: path.getAttribute('d') };
+    }
+  }
+
+  function svgIcon(name, extra) {
+    const ic = ICONS[name] || ICONS['star'] || { vb: '0 0 512 512', d: '' };
+    return '<svg data-icon="' + name + '" class="svg-inline--fa ' + (extra || '') + '" role="img" viewBox="' + ic.vb + '" aria-hidden="true"><path fill="currentColor" d="' + ic.d + '"></path></svg>';
+  }
+
+  // ============================= ページ要素への配線 =============================
+  function wirePage() {
+    // タイトル (logo の隣のテキスト)
+    const titleEl = $('#rankgenTitle');
+    if (titleEl) titleEl.textContent = state.title;
+  }
+
+  // ============================= 適用 =============================
+  function applyAll() {
+    applyText();
+    applyColors();
+    applyBenefits();
+    applyBp();
+    applyTiles();
+    applySkin();
+  }
+
+  function applyText() {
+    document.title = (state.title || 'HyperRank') + ' - bloxd.io';
+    $('#rankgenTitle').textContent = state.title;
+    $('#rankgenSubscribe').textContent = state.subscribe;
+    $('#rankgenSave').textContent = state.saveBadge;
+    $('#rankgenBuyLabel').textContent = state.buyLabel;
+    $('#rankgenBuyPrice').textContent = state.buyPrice;
+    $('#rankgenWallet').textContent = state.wallet;
+    $('#rankgenPlus').style.display = state.plus ? '' : 'none';
+    $('#rankgenBpTitle').textContent = state.bpTitle;
+    $('#rankgenBpSub').textContent = state.bpSub;
+  }
+
+  function applyColors() {
+    const c = state.colors;
+    let css = '';
+    css += `.StoreHyperRankDetail{background:radial-gradient(circle at 78% 42%,${c.grad2},transparent 50%),linear-gradient(135deg,${c.grad0},${c.grad1} 58%,${c.grad3}) !important;}`;
+    css += `.HyperRankPerkTile{background-color:${c.tile} !important;}`;
+    css += `.HyperRankGameBenefitHyper{color:${c.hyper} !important;}`;
+    css += `.HyperRankGameBenefitFree{color:${c.free} !important;}`;
+    css += `.HyperRankGameBenefitArrow{color:${c.free} !important;}`;
+    css += `.HyperRankPerkIcon{color:${c.icon} !important;}`;
+    css += `.StoreSuperRankTitle{--hyper1:${c.hyper} !important;}`;
+    let st = $('#rankgenColors');
+    if (!st) { st = document.createElement('style'); st.id = 'rankgenColors'; document.head.appendChild(st); }
+    st.textContent = css;
+  }
+
+  function applyBenefits() {
+    const host = $('#rankgenBenefitGroups');
+    if (!host) return;
+    let html = '';
+    for (const g of state.groups) {
+      html += `<section data-group="survival" class="HyperRankGameBenefitGroup${g.wide ? ' HyperRankGameBenefitGroupWide' : ''}">`;
+      if (g.title || g.sub) {
+        html += `<h4 class="HyperRankGameBenefitGroupTitle">${esc(g.title)}`;
+        if (g.sub) html += `<small>${esc(g.sub)}</small>`;
+        html += `</h4>`;
+      }
+      html += '<ul>';
+      for (const it of g.items) {
+        html += `<li class="HyperRankGameBenefit">` +
+          `<span class="HyperRankPerkIcon">${svgIcon(it.icon)}</span>` +
+          `<span class="HyperRankGameBenefitText"><b>${esc(it.label)}</b>${it.sub ? `<small>${esc(it.sub)}</small>` : ''}</span>` +
+          `<span class="HyperRankGameBenefitFree">${esc(it.free)}</span>` +
+          `<svg data-prefix="fas" data-icon="arrow-right" class="svg-inline--fa fa-arrow-right HyperRankGameBenefitArrow" role="img" viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" d="M502.6 278.6c12.5-12.5 12.5-32.8 0-45.3l-160-160c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L402.7 224 32 224c-17.7 0-32 14.3-32 32s14.3 32 32 32l370.7 0-105.4 105.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0l160-160z"></path></svg>` +
+          `<span class="HyperRankGameBenefitHyper">${esc(it.hyper)}</span></li>`;
+      }
+      html += '</ul></section>';
+    }
+    host.innerHTML = html;
+  }
+
+  function auroraHtml() {
+    const stars = [
+      [10, 14, 9, 0, 2.2], [34, 6, 7, 0, 2.6], [72, 10, 10, 0, 3.0],
+      [86, 36, 7, 0, 3.4], [20, 56, 7, 0, 3.8], [58, 62, 8, 0, 2.2]
+    ].map(s => `<div class="AuroraStar" style="left: ${s[0]}%; top: ${s[1]}%; width: ${s[2]}cqh; height: ${s[2]}cqh; animation-delay: ${s[3]}s; animation-duration: ${s[4]}s;"></div>`).join('');
+    return `<div class="AuroraPackBackground PackBackground PackBackgroundSimple"><div class="AuroraPackBackgroundInner">${stars}` +
+      `<div class="AuroraCurtain AuroraCurtainViolet"></div><div class="AuroraCurtain AuroraCurtainGreen"></div><div class="AuroraCurtain AuroraCurtainCyan"></div>` +
+      `<div class="AuroraSparkle" style="left: 46%; top: 24%; width: 26cqh; height: 26cqh; animation-delay: 0s;"></div>` +
+      `<div class="AuroraRidge"></div></div></div>`;
+  }
+
+  function applyBp() {
+    const host = $('#rankgenBpRewards');
+    if (host) {
+      host.style.setProperty('--rewardColumns', 5); // 本家DOM: 5列固定 (報酬4個+余白)
+      let html = '';
+      for (const r of state.bpRewards) {
+        const auroraIcon = r.aurora
+          ? `<span class="SeasonPassRewardIconPreview SeasonPassRewardIconEffect">${auroraHtml()}</span>`
+          : '';
+        const img = r.img
+          ? `<img class="SeasonPassRewardIconPreview" src="textures/charSkins/previews/${esc(r.img)}.png" alt="" draggable="false">`
+          : '';
+        html += `<div class="SeasonPassRewardTile SeasonPassRewardTile-large${r.hyper ? ' SeasonPassRewardTile-needsHyper SeasonPassRewardTile-hyper' : ''}" title="${esc(r.name)}">` +
+          `<span class="SeasonPassRewardIcon SeasonPassRewardIcon-cosmetic${r.aurora ? ' SeasonPassRewardIconWithEffect' : ''}">` +
+          img + auroraIcon + `</span>` +
+          `<span class="SeasonPassRewardTileName"><span class="SeasonPassRewardTileNameText SmallTextBold">${esc(r.name)}</span></span>` +
+          `<span class="SeasonPassRewardTileConfetti"></span></div>`;
+      }
+      // 本家DOM構造: 報酬タイル群 + +N タイル (Featured 内)
+      if (state.bpMore) html += `<span class="HyperRankBattlePassMore" id="rankgenBpMore">${esc(state.bpMore)}</span>`;
+      host.innerHTML = html;
+    }
+  }
+
+  const RAINBOW = ['#ff66ff', '#66ff66', '#66ffb3', '#66bcff', '#cc66ff', '#ff6666'];
+  function rainbowize(text) {
+    let out = '';
+    for (let i = 0; i < text.length; i++) {
+      out += `<span style="color: ${RAINBOW[i % RAINBOW.length].replace('#', 'rgb(').length ? RAINBOW[(i * 5) % RAINBOW.length] : ''};">${esc(text[i])}</span>`;
+    }
+    return out;
+  }
+
+  function applyTiles() {
+    const host = $('#rankgenTiles');
+    if (!host) return;
+    let html = '';
+    for (const t of state.tiles) {
+      html += `<div class="HyperRankPerkTile">` +
+        `<span class="HyperRankPerkIcon">${svgIcon(t.icon)}</span>` +
+        `<div class="HyperRankPerkText"><b>${t.rainbow ? `<span class="StoreRainbowText">${rainbowize(t.title)}</span>` : esc(t.title)}</b>` +
+        `${t.sub ? `<small>${esc(t.sub)}</small>` : ''}</div></div>`;
+    }
+    host.innerHTML = html;
+  }
+
+  // 本家 nameColour パレット (rnibpp.main から抽出)
+  const NAME_COLOUR_HEX = { default: '#dff8ff', yellow: '#ffff66', lime: '#b3ff66', green: '#66ff66', aqua: '#66ffb3', cyan: '#66ffff', blue: '#66bcff', purple: '#cc66ff', pink: '#ff80bb', red: '#ff6666', orange: '#ffaa66' };
+
+  async function applySkin() {
+    if (!preview || !preview.ready) return;
+    try {
+      const skinState = Object.assign({}, state.skin, {
+        nametag: state.nametag,
+        nameColour: NAME_COLOUR_HEX[state.nameColour] || state.nameColour
+      });
+      await preview.setState(skinState, COSMETICS, ATLAS_MAP, PET_DEFS);
+    } catch (e) { console.warn(e); }
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  // ============================= パネル =============================
+  function buildPanel() {
+    // 小タイルのホストを BattlePass タイルの後ろに挿入
+    const bpTile = document.querySelector('.HyperRankPerkTile.HyperRankBattlePassPerk');
+    if (bpTile && bpTile.parentElement && !$('#rankgenTiles')) {
+      const host = document.createElement('div');
+      host.id = 'rankgenTiles';
+      host.style.display = 'contents';
+      bpTile.parentElement.insertBefore(host, bpTile.nextSibling);
+    }
+
+    const panel = document.createElement('div');
+    panel.id = 'rankgenPanel';
+    panel.innerHTML = panelHtml();
+    document.body.appendChild(panel);
+
+    const toggle = document.createElement('button');
+    toggle.id = 'rankgenPanelToggle';
+    toggle.textContent = '◀';
+    toggle.title = 'パネル開閉 (パネルを隠すと本家同様の表示になります)';
+    toggle.addEventListener('click', () => {
+      const p = $('#rankgenPanel');
+      const closed = p.classList.toggle('closed');
+      toggle.textContent = closed ? '▶' : '◀';
+      toggle.style.left = closed ? '0' : '340px';
+    });
+    document.body.appendChild(toggle);
+
+    bindPanel();
+    buildSkinPicker();
+    updatePanelInputs();
+  }
+
+  function panelHtml() {
+    return `
+    <div class="rgTabs">
+      <button class="rgTab on" data-tab="basic">基本</button>
+      <button class="rgTab" data-tab="colors">配色</button>
+      <button class="rgTab" data-tab="skin">スキン</button>
+      <button class="rgTab" data-tab="perks">特典</button>
+      <button class="rgTab" data-tab="pass">BlockPass</button>
+    </div>
+    <div class="rgBody">
+      <div class="rgPage" data-page="basic">
+        <label>ランク名</label><input type="text" id="rgTitle">
+        <div class="rgRow">
+          <div><label>サブスク文言</label><input type="text" id="rgSubscribe"></div>
+          <div><label>割引バッジ</label><input type="text" id="rgSave"></div>
+        </div>
+        <div class="rgRow">
+          <div><label>購入ボタン文言</label><input type="text" id="rgBuyLabel"></div>
+          <div><label>価格 (ジェム)</label><input type="text" id="rgBuyPrice"></div>
+        </div>
+        <div class="rgRow">
+          <div><label>ウォレット残高</label><input type="text" id="rgWallet"></div>
+          <div class="rgCheck"><label>PLUS表示</label><input type="checkbox" id="rgPlus"></div>
+        </div>
+        <div class="rgRow">
+          <div><label>ネームタグ (名前)</label><input type="text" id="rgNametag" maxlength="24"></div>
+          <div><label>名前の色</label><select id="rgNameColour"></select></div>
+        </div>
+        <label>Block Pass タイトル</label><input type="text" id="rgBpTitle">
+        <label>Block Pass 期間</label><input type="text" id="rgBpSub">
+      </div>
+
+      <div class="rgPage" data-page="colors" style="display:none">
+        <div class="rgRow">
+          <div><label>グラデ左下</label><input type="color" id="rgC-grad0"></div>
+          <div><label>グラデ中間</label><input type="color" id="rgC-grad1"></div>
+        </div>
+        <div class="rgRow">
+          <div><label>右上グラデ</label><input type="color" id="rgC-grad2"></div>
+          <div><label>グラデ右下</label><input type="color" id="rgC-grad3"></div>
+        </div>
+        <div class="rgRow">
+          <div><label>特典数値色</label><input type="color" id="rgC-hyper"></div>
+          <div><label>無料枠の色</label><input type="color" id="rgC-free"></div>
+        </div>
+        <div class="rgRow">
+          <div><label>アイコン色</label><input type="color" id="rgC-icon"></div>
+          <div><label>タイル背景色</label><input type="color" id="rgC-tile"></div>
+        </div>
+        <div class="rgPresets">
+          <button class="rgMini" data-preset="default">本家(青)</button>
+          <button class="rgMini" data-preset="purple">紫</button>
+          <button class="rgMini" data-preset="red">赤</button>
+          <button class="rgMini" data-preset="green">緑</button>
+          <button class="rgMini" data-preset="gold">金</button>
+          <button class="rgMini" data-preset="pink">ピンク</button>
+        </div>
+      </div>
+
+      <div class="rgPage" data-page="skin" style="display:none">
+        <div class="rgSkinTabs" id="rgSkinTabs"></div>
+        <div class="rgSkinGrid" id="rgSkinGrid"></div>
+        <div class="rgRow rgSkinExtra">
+          <div><label>ペット</label><select id="rgPet"></select></div>
+        </div>
+      </div>
+
+      <div class="rgPage" data-page="perks" style="display:none">
+        <div id="rgGroups"></div>
+        <button class="rgAdd" id="rgAddGroup">＋ グループを追加</button>
+        <div class="rgSep"></div>
+        <label>小タイル</label>
+        <div id="rgTilesEdit"></div>
+        <button class="rgAdd" id="rgAddTile">＋ タイルを追加</button>
+      </div>
+
+      <div class="rgPage" data-page="pass" style="display:none">
+        <div id="rgBpEdit"></div>
+        <button class="rgAdd" id="rgAddBp">＋ 報酬を追加</button>
+        <div class="rgRow">
+          <div><label>+N 表示</label><input type="text" id="rgBpMore"></div>
+        </div>
+      </div>
+    </div>
+    <div class="rgActions">
+      <button class="rgBtn rgBtnGold" id="rgSavePng">画像を保存 (PNG)</button>
+      <button class="rgBtn" id="rgRandom">🎲 ランダム</button>
+      <button class="rgBtn" id="rgReset">リセット</button>
+    </div>`;
+  }
+
+  // ---------------- パネル: スキン ----------------
+  const SKIN_CATS = [
+    ['skin', 'スキン'], ['head', 'ヘア'], ['eyebrows', 'まゆげ'], ['eyes', '目'],
+    ['hat', '帽子'], ['back', '背中'], ['body', 'トップス'], ['hands', '手'],
+    ['legs', 'ボトムス'], ['shoes', '靴'], ['cape', 'ケープ']
+  ];
+  let curSkinCat = 'skin';
+
+  function cosmeticItems(cat) {
+    const m = COSMETICS[cat] || {};
+    return Object.keys(m).map(name => ({ name, def: m[name] }))
+      .filter(x => x.def.previewTex || x.name === cat + '_none')
+      .sort((a, b) => {
+        const an = a.name === cat + '_none' ? -1 : (a.def.clientIdx || 0);
+        const bn = b.name === cat + '_none' ? -1 : (b.def.clientIdx || 0);
+        return an - bn;
+      });
+  }
+
+  function buildSkinPicker() {
+    const tabs = $('#rgSkinTabs');
+    tabs.innerHTML = SKIN_CATS.map(([id, label]) =>
+      `<button class="rgSkinTab${id === curSkinCat ? ' on' : ''}" data-cat="${id}">${label}</button>`).join('');
+    $$('.rgSkinTab', tabs).forEach(b => b.addEventListener('click', () => {
+      curSkinCat = b.dataset.cat;
+      $$('.rgSkinTab', tabs).forEach(x => x.classList.toggle('on', x === b));
+      renderSkinGrid();
+    }));
+    // pets
+    const petSel = $('#rgPet');
+    const pets = Object.keys(PET_DEFS || {});
+    petSel.innerHTML = '<option value="pet_none">なし</option>' + pets.map(p => `<option value="${p}">${esc(p)}</option>`).join('');
+    petSel.value = state.skin.pet || 'pet_none';
+    petSel.addEventListener('change', () => { state.skin.pet = petSel.value; applySkin(); });
+    renderSkinGrid();
+  }
+
+  function renderSkinGrid() {
+    const grid = $('#rgSkinGrid');
+    const items = cosmeticItems(curSkinCat);
+    const sel = state.skin[curSkinCat];
+    let html = '';
+    for (const it of items) {
+      const isSel = it.name === sel;
+      const img = it.name === curSkinCat + '_none' ? '' : `<img loading="lazy" src="textures/charSkins/previews/${it.def.previewTex}.png" alt="">`;
+      html += `<button class="rgSkinCell${isSel ? ' on' : ''}${it.name === curSkinCat + '_none' ? ' none' : ''}" data-name="${it.name}" title="${it.name}">${img || '<span>なし</span>'}</button>`;
+    }
+    grid.innerHTML = html;
+    $$('.rgSkinCell', grid).forEach(b => b.addEventListener('click', () => {
+      state.skin[curSkinCat] = b.dataset.name;
+      $$('.rgSkinCell', grid).forEach(x => x.classList.toggle('on', x === b));
+      applySkin();
+    }));
+  }
+
+  // ---------------- パネル: 特典 ----------------
+  const GROUP_PRESETS = []; // placeholder
+
+  function iconSelect(selected) {
+    const names = Object.keys(ICONS).sort();
+    return `<select class="rgIconSel">${names.map(n => `<option value="${n}"${n === selected ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
+  }
+
+  function renderGroupsEdit() {
+    const host = $('#rgGroups');
+    let html = '';
+    state.groups.forEach((g, gi) => {
+      html += `<div class="rgGroup">`;
+      html += `<div class="rgGroupHead"><input class="rgGTitle" data-gi="${gi}" value="${esc(g.title)}" placeholder="グループ名">` +
+        `<input class="rgGSub" data-gi="${gi}" value="${esc(g.sub)}" placeholder="補足">` +
+        `<label class="rgWide"><input type="checkbox" data-gwide="${gi}"${g.wide ? ' checked' : ''}>横幅</label>` +
+        `<button class="rgDel" data-gdel="${gi}">✕</button></div>`;
+      g.items.forEach((it, ii) => {
+        html += `<div class="rgItem">` +
+          `<div class="rgIconWrap">${svgIcon(it.icon)}<select class="rgIIcon" data-gi="${gi}" data-ii="${ii}">${Object.keys(ICONS).sort().map(n => `<option value="${n}"${n === it.icon ? ' selected' : ''}>${n}</option>`).join('')}</select></div>` +
+          `<input class="rgILabel" data-gi="${gi}" data-ii="${ii}" value="${esc(it.label)}" placeholder="項目名">` +
+          `<input class="rgISub" data-gi="${gi}" data-ii="${ii}" value="${esc(it.sub)}" placeholder="補足">` +
+          `<input class="rgIFree rgNum" data-gi="${gi}" data-ii="${ii}" value="${esc(it.free)}" placeholder="Free">` +
+          `<input class="rgIHyper rgNum" data-gi="${gi}" data-ii="${ii}" value="${esc(it.hyper)}" placeholder="Hyper">` +
+          `<button class="rgDel" data-idel="${gi}:${ii}">✕</button></div>`;
+      });
+      html += `<button class="rgAdd rgAddItem" data-gadd="${gi}">＋ 項目</button></div>`;
+    });
+    host.innerHTML = html;
+
+    $$('.rgGTitle', host).forEach(el => el.addEventListener('input', e => { state.groups[+el.dataset.gi].title = el.value; applyBenefits(); }));
+    $$('.rgGSub', host).forEach(el => el.addEventListener('input', e => { state.groups[+el.dataset.gi].sub = el.value; applyBenefits(); }));
+    $$('[data-gwide]', host).forEach(el => el.addEventListener('change', e => { state.groups[+el.dataset.gwide].wide = el.checked; applyBenefits(); }));
+    $$('[data-gdel]', host).forEach(el => el.addEventListener('click', () => { state.groups.splice(+el.dataset.gdel, 1); renderGroupsEdit(); applyBenefits(); }));
+    $$('.rgIIcon', host).forEach(el => el.addEventListener('change', () => { state.groups[+el.dataset.gi].items[+el.dataset.ii].icon = el.value; applyBenefits(); }));
+    $$('.rgILabel', host).forEach(el => el.addEventListener('input', () => { state.groups[+el.dataset.gi].items[+el.dataset.ii].label = el.value; applyBenefits(); }));
+    $$('.rgISub', host).forEach(el => el.addEventListener('input', () => { state.groups[+el.dataset.gi].items[+el.dataset.ii].sub = el.value; applyBenefits(); }));
+    $$('.rgIFree', host).forEach(el => el.addEventListener('input', () => { state.groups[+el.dataset.gi].items[+el.dataset.ii].free = el.value; applyBenefits(); }));
+    $$('.rgIHyper', host).forEach(el => el.addEventListener('input', () => { state.groups[+el.dataset.gi].items[+el.dataset.ii].hyper = el.value; applyBenefits(); }));
+    $$('[data-idel]', host).forEach(el => el.addEventListener('click', () => {
+      const [gi, ii] = el.dataset.idel.split(':').map(Number);
+      state.groups[gi].items.splice(ii, 1); renderGroupsEdit(); applyBenefits();
+    }));
+    $$('[data-gadd]', host).forEach(el => el.addEventListener('click', () => {
+      state.groups[+el.dataset.gadd].items.push({ icon: 'star', label: 'New perk', sub: '', free: '0', hyper: '0' });
+      renderGroupsEdit(); applyBenefits();
+    }));
+  }
+
+  function renderTilesEdit() {
+    const host = $('#rgTilesEdit');
+    let html = '';
+    state.tiles.forEach((t, i) => {
+      html += `<div class="rgTileEdit">` +
+        `<div class="rgIconWrap">${svgIcon(t.icon)}<select class="rgTIcon" data-ti="${i}">${Object.keys(ICONS).sort().map(n => `<option value="${n}"${n === t.icon ? ' selected' : ''}>${n}</option>`).join('')}</select></div>` +
+        `<input class="rgTTitle" data-ti="${i}" value="${esc(t.title)}" placeholder="タイトル">` +
+        `<input class="rgTSub" data-ti="${i}" value="${esc(t.sub)}" placeholder="補足">` +
+        `<label class="rgCheck"><input type="checkbox" data-train="${i}"${t.rainbow ? ' checked' : ''}>虹色</label>` +
+        `<button class="rgDel" data-tdel="${i}">✕</button></div>`;
+    });
+    host.innerHTML = html;
+    $$('.rgTIcon', host).forEach(el => el.addEventListener('change', () => { state.tiles[+el.dataset.ti].icon = el.value; applyTiles(); renderTilesEdit(); }));
+    $$('.rgTTitle', host).forEach(el => el.addEventListener('input', () => { state.tiles[+el.dataset.ti].title = el.value; applyTiles(); }));
+    $$('.rgTSub', host).forEach(el => el.addEventListener('input', () => { state.tiles[+el.dataset.ti].sub = el.value; applyTiles(); }));
+    $$('[data-train]', host).forEach(el => el.addEventListener('change', () => { state.tiles[+el.dataset.train].rainbow = el.checked; applyTiles(); }));
+    $$('[data-tdel]', host).forEach(el => el.addEventListener('click', () => { state.tiles.splice(+el.dataset.tdel, 1); renderTilesEdit(); applyTiles(); }));
+  }
+
+  function renderBpEdit() {
+    const host = $('#rgBpEdit');
+    const previewImgs = collectPreviewImages();
+    let html = '';
+    state.bpRewards.forEach((r, i) => {
+      html += `<div class="rgBpEdit">` +
+        `<input class="rgBName" data-bi="${i}" value="${esc(r.name)}" placeholder="報酬名">` +
+        `<select class="rgBImg" data-bi="${i}">${previewImgs.map(p => `<option value="${p}"${p === r.img ? ' selected' : ''}>${p.replace('_preview', '')}</option>`).join('')}</select>` +
+        `<label class="rgCheck"><input type="checkbox" data-baur="${i}"${r.aurora ? ' checked' : ''}>オーロラ</label>` +
+        `<label class="rgCheck"><input type="checkbox" data-bhyp="${i}"${r.hyper ? ' checked' : ''}>Hyper枠</label>` +
+        `<button class="rgDel" data-bdel="${i}">✕</button></div>`;
+    });
+    host.innerHTML = html;
+    $$('.rgBName', host).forEach(el => el.addEventListener('input', () => { state.bpRewards[+el.dataset.bi].name = el.value; applyBp(); }));
+    $$('.rgBImg', host).forEach(el => el.addEventListener('change', () => { state.bpRewards[+el.dataset.bi].img = el.value; applyBp(); }));
+    $$('[data-baur]', host).forEach(el => el.addEventListener('change', () => { state.bpRewards[+el.dataset.baur].aurora = el.checked; applyBp(); }));
+    $$('[data-bhyp]', host).forEach(el => el.addEventListener('change', () => { state.bpRewards[+el.dataset.bhyp].hyper = el.checked; applyBp(); }));
+    $$('[data-bdel]', host).forEach(el => el.addEventListener('click', () => { state.bpRewards.splice(+el.dataset.bdel, 1); renderBpEdit(); applyBp(); }));
+  }
+
+  let _previewImgCache = null;
+  function collectPreviewImages() {
+    if (_previewImgCache) return _previewImgCache;
+    _previewImgCache = [];
+    for (const cat of Object.keys(COSMETICS)) {
+      for (const [name, def] of Object.entries(COSMETICS[cat])) {
+        if (def.previewTex) _previewImgCache.push(def.previewTex);
+      }
+    }
+    _previewImgCache.sort();
+    return _previewImgCache;
+  }
+
+  // ---------------- パネル配線 ----------------
+  function bindPanel() {
+    // タブ
+    $$('.rgTab').forEach(b => b.addEventListener('click', () => {
+      $$('.rgTab').forEach(x => x.classList.toggle('on', x === b));
+      $$('.rgPage').forEach(p => p.style.display = p.dataset.page === b.dataset.tab ? '' : 'none');
+      if (b.dataset.tab === 'perks') renderGroupsEdit();
+      if (b.dataset.tab === 'pass') renderBpEdit();
+    }));
+
+    const bindTxt = (id, fn) => $(id).addEventListener('input', e => { fn(e.target.value); });
+    bindTxt('#rgTitle', v => { state.title = v; applyText(); });
+    bindTxt('#rgSubscribe', v => { state.subscribe = v; applyText(); });
+    bindTxt('#rgSave', v => { state.saveBadge = v; applyText(); });
+    bindTxt('#rgBuyLabel', v => { state.buyLabel = v; applyText(); });
+    bindTxt('#rgBuyPrice', v => { state.buyPrice = v; applyText(); });
+    bindTxt('#rgWallet', v => { state.wallet = v; applyText(); });
+    $('#rgPlus').addEventListener('change', e => { state.plus = e.target.checked; applyText(); });
+    // ネームタグ
+    const NAME_COLOURS = { default: '#dff8ff', yellow: '#ffff66', lime: '#b3ff66', green: '#66ff66', aqua: '#66ffb3', cyan: '#66ffff', blue: '#66bcff', purple: '#cc66ff', pink: '#ff80bb', red: '#ff6666', orange: '#ffaa66' };
+    const ncSel = $('#rgNameColour');
+    ncSel.innerHTML = Object.keys(NAME_COLOURS).map(k => `<option value="${k}"${k === state.nameColour ? ' selected' : ''}>${k}</option>`).join('');
+    ncSel.addEventListener('change', () => { state.nameColour = ncSel.value; applySkin(); });
+    $('#rgNametag').addEventListener('input', e => { state.nametag = e.target.value; applySkin(); });
+    bindTxt('#rgBpTitle', v => { state.bpTitle = v; applyText(); });
+    bindTxt('#rgBpSub', v => { state.bpSub = v; applyText(); });
+    bindTxt('#rgBpMore', v => { state.bpMore = v; applyBp(); });
+
+    for (const k of ['grad0', 'grad1', 'grad2', 'grad3', 'hyper', 'free', 'icon', 'tile']) {
+      $('#rgC-' + k).addEventListener('input', e => { state.colors[k] = e.target.value; applyColors(); });
+    }
+
+    $$('.rgPresets .rgMini').forEach(b => b.addEventListener('click', () => {
+      const p = PRESETS[b.dataset.preset];
+      state.colors = { ...state.colors, ...p };
+      updatePanelInputs(); applyColors();
+    }));
+
+    $('#rgAddGroup').addEventListener('click', () => {
+      state.groups.push({ title: 'New group', sub: '', wide: false, items: [{ icon: 'star', label: 'New perk', sub: '', free: '0', hyper: '0' }] });
+      renderGroupsEdit(); applyBenefits();
+    });
+    $('#rgAddTile').addEventListener('click', () => {
+      state.tiles.push({ icon: 'star', title: 'New perk', sub: '' });
+      renderTilesEdit(); applyTiles();
+    });
+    $('#rgAddBp').addEventListener('click', () => {
+      state.bpRewards.push({ name: 'New reward', img: collectPreviewImages()[0] || 'pet_brown_reindeer_preview', aurora: false, hyper: true });
+      renderBpEdit(); applyBp();
+    });
+
+    $('#rgRandom').addEventListener('click', randomize);
+    $('#rgReset').addEventListener('click', () => {
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      updatePanelInputs(); applyAll(); buildSkinPicker();
+    });
+    $('#rgSavePng').addEventListener('click', exportPng);
+  }
+
+  function updatePanelInputs() {
+    $('#rgTitle').value = state.title;
+    $('#rgSubscribe').value = state.subscribe;
+    $('#rgSave').value = state.saveBadge;
+    $('#rgBuyLabel').value = state.buyLabel;
+    $('#rgBuyPrice').value = state.buyPrice;
+    $('#rgWallet').value = state.wallet;
+    $('#rgPlus').checked = !!state.plus;
+    const _nc = $('#rgNametag'); if (_nc) _nc.value = state.nametag || '';
+    const _ncs = $('#rgNameColour'); if (_ncs) _ncs.value = state.nameColour || 'default';
+    $('#rgBpTitle').value = state.bpTitle;
+    $('#rgBpSub').value = state.bpSub;
+    $('#rgBpMore').value = state.bpMore;
+    for (const k of ['grad0', 'grad1', 'grad2', 'grad3', 'hyper', 'free', 'icon', 'tile']) {
+      const el = $('#rgC-' + k);
+      if (el) el.value = state.colors[k];
+    }
+  }
+
+  // ---------------- ランダム ----------------
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function randomize() {
+    const r = () => Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0');
+    state.title = pick(['HyperRank', 'MegaRank', 'UltraRank', 'NetherRank', 'AquaRank', 'TurboRank', 'CrownRank', 'CosmicRank']);
+    state.subscribe = pick(['Subscribe', 'Subscribe · $9.99/month', 'Subscribe · $14.99/month', 'Subscribe · $19.99/month']);
+    state.saveBadge = pick(['Save 10%', 'Save 20%', 'Save 32%', 'Save 45%', 'Save 50%', 'Best value']);
+    state.buyPrice = pick(['800', '1,200', '1,600', '2,000', '2,400']);
+    state.wallet = pick(['0', '500', '1,600', '9,999', '100,000']);
+    state.nametag = pick(['UnrulyPenguin77', 'SneakyLlama42', 'CrazyWaffle9', 'TurboMelon21', 'FunkyNoodle8', 'SpicyPickle13', 'WobblyBadge55', 'JollyCarrot3']) + (Math.random() < 0.5 ? Math.floor(Math.random() * 100) : '');
+    state.nameColour = pick(Object.keys(NAME_COLOUR_HEX));
+    state.plus = Math.random() < 0.7;
+    state.colors = { grad0: '#1a1f2e', grad1: r(), grad2: r(), grad3: r(), hyper: pick(['#3fd2f2', '#ffd700', '#ff66cc', '#7dff9e', '#ff9c54']), tile: '#3c4b68', icon: '#85baff', free: '#cfcfcf' };
+    for (const g of state.groups) {
+      for (const it of g.items) {
+        if (Math.random() < 0.4) it.icon = pick(Object.keys(ICONS));
+        it.free = pick(['0', '1', '3', '5', '8', '10', '30', '50', '100']);
+        it.hyper = pick(['2', '7', '16', '12', '90', '120', '200', '500']);
+      }
+    }
+    const cats = ['skin', 'head', 'eyebrows', 'eyes', 'hat', 'back', 'body', 'legs', 'shoes'];
+    for (const cat of cats) {
+      const items = cosmeticItems(cat);
+      state.skin[cat] = pick(items).name;
+    }
+    updatePanelInputs(); applyAll(); buildSkinPicker();
+  }
+
+  // ---------------- PNG 書き出し ----------------
+  async function exportPng() {
+    const btn = $('#rgSavePng');
+    btn.disabled = true; btn.textContent = '生成中...';
+    try {
+      const target = document.querySelector('.EverythingMenu');
+      const canvas = await html2canvas(target, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: null,
+        windowWidth: 1280,
+        windowHeight: 900,
+        width: 1280,
+        height: 900,
+        logging: false
+      });
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = (state.title || 'rank').replace(/[^\w-]+/g, '_') + '_' + Date.now() + '.png';
+      a.click();
+    } catch (e) {
+      console.error(e);
+      alert('保存に失敗しました: ' + e.message);
+    } finally {
+      btn.disabled = false; btn.textContent = '画像を保存 (PNG)';
+    }
+  }
+
+  // ============================= パレット =============================
+  const PRESETS = {
+    default: {},
+    purple: { grad1: '#5a1e9f', grad2: '#a04df0', grad3: '#7a2fd7', hyper: '#d98fff' },
+    red: { grad1: '#9f1e2e', grad2: '#f05a4d', grad3: '#d72f3f', hyper: '#ff9c8f' },
+    green: { grad1: '#1e7f3f', grad2: '#4df07d', grad3: '#2fd75f', hyper: '#8fff9e' },
+    gold: { grad1: '#8f6a1e', grad2: '#f0c44d', grad3: '#d7a52f', hyper: '#ffd700' },
+    pink: { grad1: '#9f1e6e', grad2: '#f04da4', grad3: '#d72f8f', hyper: '#ff9cd9' }
+  };
+
+  document.addEventListener('DOMContentLoaded', boot);
+})();

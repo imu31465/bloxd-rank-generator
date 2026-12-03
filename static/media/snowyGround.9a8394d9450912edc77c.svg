@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="196" viewBox="0 0 640 196" shape-rendering="crispEdges">
+	<defs>
+		<g id="pine">
+			<rect x="4" y="11" width="2" height="3" fill="#5b3a22"/>
+			<rect x="0" y="8" width="10" height="3" fill="#14532d"/>
+			<rect x="1" y="5" width="8" height="3" fill="#166534"/>
+			<rect x="2" y="2" width="6" height="3" fill="#15803d"/>
+			<rect x="4" y="0" width="2" height="2" fill="#15803d"/>
+			<rect x="0" y="8" width="10" height="1" fill="#f2f2f2"/>
+			<rect x="1" y="5" width="8" height="1" fill="#f2f2f2"/>
+			<rect x="2" y="2" width="6" height="1" fill="#f2f2f2"/>
+		</g>
+	</defs>
+	<polygon fill="#c9d8f2" points="0,112 80,112 80,96 160,96 160,82 240,82 240,104 330,104 330,88 420,88 420,72 500,72 500,98 580,98 580,112 640,112 640,196 0,196"/>
+	<use xlink:href="#pine" transform="translate(96 30) scale(5)"/>
+	<use xlink:href="#pine" transform="translate(270 52) scale(4)"/>
+	<use xlink:href="#pine" transform="translate(440 6) scale(5)"/>
+	<use xlink:href="#pine" transform="translate(560 46) scale(4)"/>
+	<polygon fill="#f2f2f2" points="0,150 120,150 120,132 260,132 260,156 380,156 380,140 520,140 520,150 640,150 640,196 0,196"/>
+</svg>

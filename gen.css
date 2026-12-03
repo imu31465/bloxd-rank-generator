@@ -1,0 +1,137 @@
+/* gen.css — Rank Generator パネル (本家UIに合わせたデザイン) */
+
+#rankgenPanel {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 340px;
+  z-index: 100000;
+  background: #171a26;
+  border-right: 2px solid #0f0f0f;
+  display: flex;
+  flex-direction: column;
+  font-family: 'Rubik', -apple-system, BlinkMacSystemFont, 'Segoe UI', Verdana, sans-serif;
+  color: #eef;
+  box-shadow: 4px 0 24px rgba(0, 0, 0, .5);
+}
+#rankgenPanel * { box-sizing: border-box; }
+
+.rgTabs { display: flex; border-bottom: 2px solid #0f0f0f; flex: none; }
+.rgTab {
+  flex: 1; padding: 11px 4px; background: #22283b; color: #9fb5e8; border: 0;
+  border-right: 1px solid #0f0f0f; font-family: inherit; font-weight: 800; font-size: 12px;
+  cursor: pointer; text-transform: uppercase; letter-spacing: .04em;
+}
+.rgTab:last-child { border-right: 0; }
+.rgTab.on { background: #3c4b68; color: #fff; }
+
+.rgBody { flex: 1; overflow-y: auto; padding: 12px; }
+.rgPage { display: flex; flex-direction: column; gap: 6px; }
+.rgPage label { font-size: 11px; color: #8fa3d9; font-weight: 700; margin-top: 4px; display: block; }
+.rgPage input[type=text] {
+  width: 100%; background: #10141f; border: 1px solid #333d59; color: #fff;
+  padding: 7px 9px; font-size: 13px; font-family: inherit; border-radius: 2px;
+}
+.rgPage input:focus { outline: 1px solid #2e80ee; }
+.rgRow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rgCheck { display: flex; align-items: center; gap: 6px; }
+.rgCheck label { margin: 0; }
+.rgCheck input { accent-color: #2e80ee; }
+
+input[type=color] {
+  width: 100%; height: 34px; border: 1px solid #333d59; background: #10141f; padding: 2px; cursor: pointer;
+}
+
+.rgPresets { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
+.rgMini {
+  font-family: inherit; font-size: 11px; font-weight: 800; padding: 6px 9px; cursor: pointer;
+  background: #3c4b68; color: #fff; border: 1px solid #0f0f0f; border-radius: 2px;
+}
+.rgMini:hover { filter: brightness(1.15); }
+
+.rgActions { flex: none; border-top: 2px solid #0f0f0f; padding: 10px; display: flex; gap: 8px; }
+.rgBtn {
+  flex: 1; font-family: inherit; font-weight: 800; font-size: 13px; padding: 10px 6px;
+  background: #2e80ee; color: #fff; border: 1px solid #0f0f0f; border-radius: 2px; cursor: pointer;
+}
+.rgBtn:hover { filter: brightness(1.12); }
+.rgBtn:disabled { opacity: .5; cursor: wait; }
+.rgBtnGold { background: linear-gradient(#fcd373, #b6830e); color: #2a1d04; }
+
+/* ---- スキン ---- */
+.rgSkinTabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.rgSkinTab {
+  font-family: inherit; font-size: 11px; font-weight: 800; padding: 5px 8px; cursor: pointer;
+  background: #10141f; color: #8fa3d9; border: 1px solid #333d59; border-radius: 2px;
+}
+.rgSkinTab.on { background: #2e80ee; color: #fff; border-color: #2e80ee; }
+.rgSkinGrid {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; max-height: 380px; overflow-y: auto;
+  padding: 2px;
+}
+.rgSkinCell {
+  position: relative; aspect-ratio: 1; background: #10141f; border: 1px solid #333d59;
+  border-radius: 2px; overflow: hidden; cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center;
+}
+.rgSkinCell img { max-width: 100%; max-height: 100%; image-rendering: pixelated; }
+.rgSkinCell span { font-size: 11px; color: #667; font-weight: 800; font-family: inherit; }
+.rgSkinCell.on { border: 2px solid #3fd2f2; box-shadow: 0 0 8px rgba(63, 210, 242, .55); }
+.rgSkinCell.none { aspect-ratio: auto; padding: 10px 4px; }
+.rgSkinExtra { margin-top: 8px; }
+.rgSkinExtra select {
+  width: 100%; background: #10141f; border: 1px solid #333d59; color: #fff; padding: 6px; font-family: inherit; font-size: 12px;
+}
+
+/* ---- 特典編集 ---- */
+.rgGroup { border: 1px solid #333d59; border-radius: 3px; padding: 8px; margin-bottom: 8px; background: #131722; }
+.rgGroupHead { display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 5px; margin-bottom: 6px; align-items: center; }
+.rgGroupHead input { background: #10141f; border: 1px solid #333d59; color: #fff; padding: 5px 7px; font-size: 12px; font-family: inherit; }
+.rgWide { font-size: 11px; color: #8fa3d9; white-space: nowrap; }
+.rgItem { display: grid; grid-template-columns: 76px 1fr 1fr 52px 56px auto; gap: 5px; margin-bottom: 5px; align-items: center; }
+.rgItem input, .rgTileEdit input, .rgBpEdit input, .rgBpEdit select {
+  background: #10141f; border: 1px solid #333d59; color: #fff; padding: 5px 6px; font-size: 12px; font-family: inherit; min-width: 0;
+}
+.rgIconWrap { position: relative; display: flex; align-items: center; gap: 4px; }
+.rgIconWrap svg { width: 20px; height: 20px; fill: #85baff; flex: none; }
+.rgIconWrap select {
+  width: 100%; background: #10141f; border: 1px solid #333d59; color: #fff;
+  padding: 4px; font-size: 10.5px; font-family: inherit; min-width: 0;
+}
+.rgNum { text-align: center; }
+.rgDel {
+  background: #40223a; color: #ff8dc6; border: 1px solid #5c2c4f; font-size: 12px;
+  padding: 5px 8px; cursor: pointer; border-radius: 2px; font-family: inherit; font-weight: 800;
+}
+.rgDel:hover { filter: brightness(1.2); }
+.rgAdd {
+  width: 100%; background: #2c3a5c; color: #9fb5e8; border: 1px dashed #4a5c8a;
+  font-family: inherit; font-size: 12px; font-weight: 800; padding: 7px; cursor: pointer; border-radius: 2px;
+}
+.rgAdd:hover { background: #35466f; }
+.rgSep { border-top: 1px dashed #333d59; margin: 10px 0; }
+.rgTileEdit { display: grid; grid-template-columns: 76px 1fr 1fr auto auto; gap: 5px; margin-bottom: 5px; align-items: center; }
+.rgBpEdit { display: grid; grid-template-columns: 1fr 1.2fr auto auto auto; gap: 5px; margin-bottom: 5px; align-items: center; }
+
+/* ---- 3D ステージ ---- */
+.RankGen3dError {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: #8fa3d9; font-size: 13px; font-weight: 700;
+}
+
+/* ---- パネル開閉 ---- */
+#rankgenPanelToggle {
+  position: fixed; left: 0; top: 50%; transform: translateY(-50%); z-index: 100001;
+  writing-mode: vertical-rl; text-orientation: mixed;
+  background: #2e80ee; color: #fff; border: 1px solid #0f0f0f; border-left: 0;
+  font-family: 'Rubik', sans-serif; font-weight: 800; font-size: 12px;
+  padding: 14px 6px; cursor: pointer; border-radius: 0 6px 6px 0;
+}
+#rankgenPanelToggle:hover { filter: brightness(1.15); }
+
+@media (max-width: 900px) {
+  #rankgenPanel { width: 100%; }
+}
+
+#rankgenPanel.closed { display: none; }
+#rankgenPanelToggle.closed { left: 0 !important; }
