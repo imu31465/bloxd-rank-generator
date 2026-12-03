@@ -523,8 +523,15 @@
         const nodesByName = new Map();
         for (const n of res.transformNodes) if (n.name && n.name !== '__root__') nodesByName.set(n.name, n);
         for (const m of res.meshes) if (m.name && m.name !== '__root__' && !nodesByName.has(m.name)) nodesByName.set(m.name, m);
+        // ★ rest pose はロード時に 1 回だけ記録する。
+        //   (再装着のたびに現在値から rest を取り直すと、fly アニメーションの
+        //    delta が rest に混入してドリフト=描画崩れの原因になる)
+        const rest = {};
+        for (const [name, node] of nodesByName) {
+          rest[name] = { p: node.position.clone(), r: node.rotation.clone(), s: node.scaling.clone() };
+        }
         this._setVisible(root, false);   // ロード直後は非表示
-        return { node: root, nodesByName };
+        return { node: root, nodesByName, rest };
       })();
       this.petWraps.set(model, p);
       return p;
@@ -591,9 +598,10 @@
         this._petRest = {};
         for (const b of Object.keys(this.petClip.bones)) {
           const n = wrap.nodesByName.get(b);
+          // rest はロード時に記録したものを使う (現在値から再取得しない)
           if (n) {
             this._petNodes[b] = n;
-            this._petRest[b] = { p: n.position.clone(), r: n.rotation.clone(), s: n.scaling.clone() };
+            this._petRest[b] = wrap.rest[b] || { p: n.position.clone(), r: n.rotation.clone(), s: n.scaling.clone() };
           }
         }
       }
@@ -644,9 +652,17 @@
     }
 
     // ---- ネームタグ (本家 38696 buildNameTag + XU クラスと同一構成) ----
-    async setNametag(name, colour) {
+    async setNametag(name, colour, opts) {
       await ensureNametagFont();
-      this._ntSpec = { name: String(name || ''), colour: colour || '#dff8ff' };
+      const prev = this._ntSpec || {};
+      this._ntSpec = Object.assign({
+        name: String(name || ''),
+        colour: colour || '#dff8ff',
+        badge: true,                       // HyperRank バッジ (稲妻ロゴ)
+        badgeTop: HYPER.top,               // バッジ グラデ上
+        badgeBottom: HYPER.bottom,         // バッジ グラデ下
+        bg: NT.BG                          // ネームタグ背景色
+      }, prev, opts || {}, { name: String(name || ''), colour: colour || '#dff8ff' });
       if (!this.nametagPlane) {
         const plane = BABYLON.MeshBuilder.CreatePlane('previewNametag', { size: 1 }, this.scene);
         const mat = new BABYLON.StandardMaterial('previewNametag', this.scene);
@@ -668,16 +684,22 @@
 
     _drawNametagTexture() {
       // ---- 本家レイアウト: parts = [rank(hyper), text(name)] ----
-      const name = (this._ntSpec && this._ntSpec.name) || 'Player';
-      const colour = (this._ntSpec && this._ntSpec.colour) || '#dff8ff';
+      const spec = this._ntSpec || {};
+      const name = spec.name || 'Player';
+      const colour = spec.colour || '#dff8ff';
+      const showBadge = spec.badge !== false;
+      const badgeTop = spec.badgeTop || HYPER.top;
+      const badgeBottom = spec.badgeBottom || HYPER.bottom;
+      const bgCol = spec.bg || NT.BG;
       const font = 'bolder ' + NT.FONT_SIZE + "px 'Jetbrains Mono'";
       const meas = document.createElement('canvas').getContext('2d');
       meas.font = font;
       const textW = meas.measureText(name).width;
       const gap = 0.5 * NT.H_PADDING;                     // rank→text 間 15px
       const rowH = NT.FONT_SIZE + NT.V_PADDING;           // 69
-      const leading = 0, trailing = gap;                  // 先頭 rank の前 0 / 末尾 text の後 15
-      const contentW = HYPER.badgeW + gap + textW + trailing;
+      const leading = showBadge ? 0 : gap;                 // バッジ無しのとき左パッド
+      const trailing = gap;                               // 末尾 text の後 15
+      const contentW = (showBadge ? HYPER.badgeW + gap : 0) + textW + trailing;
       const canvasW = contentW, canvasH = rowH;
 
       const c = document.createElement('canvas');
@@ -686,39 +708,43 @@
       cx.scale(2, 2);
 
       // 背景ボックス: 本家は fillRect(-15, 0, contentW+30, 69) → 可視域で全面を覆う
-      cx.fillStyle = NT.BG;
+      cx.fillStyle = bgCol;
       cx.fillRect(0, 0, canvasW, canvasH);
 
-      // HyperRank バッジ (本家モジュール 2516 mU): グラデ + 上下エッジ + 稲妻×スパークル
-      const bx = leading, by = 0, bw = HYPER.badgeW, bh = rowH;
-      const grad = cx.createLinearGradient(0, by, 0, by + bh);
-      grad.addColorStop(0, HYPER.top);
-      grad.addColorStop(1, HYPER.bottom);
-      cx.fillStyle = grad;
-      cx.fillRect(bx, by, bw, bh);
-      cx.fillStyle = HYPER.edgeLight;
-      cx.fillRect(bx, by, bw, HYPER.edgeW);
-      cx.fillStyle = HYPER.edgeDark;
-      cx.fillRect(bx, by + bh - HYPER.edgeW, bw, HYPER.edgeW);
+      let textX = leading;
+      if (showBadge) {
+        // HyperRank バッジ (本家モジュール 2516 mU): グラデ + 上下エッジ + 稲妻×スパークル
+        const bx = leading, by = 0, bw = HYPER.badgeW, bh = rowH;
+        const grad = cx.createLinearGradient(0, by, 0, by + bh);
+        grad.addColorStop(0, badgeTop);
+        grad.addColorStop(1, badgeBottom);
+        cx.fillStyle = grad;
+        cx.fillRect(bx, by, bw, bh);
+        cx.fillStyle = HYPER.edgeLight;
+        cx.fillRect(bx, by, bw, HYPER.edgeW);
+        cx.fillStyle = HYPER.edgeDark;
+        cx.fillRect(bx, by + bh - HYPER.edgeW, bw, HYPER.edgeW);
 
-      const bolt = new Path2D(HYPER.bolt + HYPER.spark);
-      const k = HYPER.iconH / HYPER.vb.height;
-      const iconX = bx + (bw - HYPER.iconW) / 2 - HYPER.vb.x * k;
-      const iconY = by + (bh - HYPER.iconH) / 2;
-      const drawIcon = (dx, dy, fill) => {
-        cx.save();
-        cx.translate(dx, dy);
-        cx.scale(k, k);
-        cx.fillStyle = fill;
-        cx.fill(bolt);
-        cx.restore();
-      };
-      // 影 (4方向 ±2px) → 本体
-      for (const dx of [-NT.SHADOW, NT.SHADOW]) for (const dy of [-NT.SHADOW, NT.SHADOW]) drawIcon(iconX + dx, iconY + dy, HYPER.iconShadow);
-      drawIcon(iconX, iconY, HYPER.icon);
+        const bolt = new Path2D(HYPER.bolt + HYPER.spark);
+        const k = HYPER.iconH / HYPER.vb.height;
+        const iconX = bx + (bw - HYPER.iconW) / 2 - HYPER.vb.x * k;
+        const iconY = by + (bh - HYPER.iconH) / 2;
+        const drawIcon = (dx, dy, fill) => {
+          cx.save();
+          cx.translate(dx, dy);
+          cx.scale(k, k);
+          cx.fillStyle = fill;
+          cx.fill(bolt);
+          cx.restore();
+        };
+        // 影 (4方向 ±2px) → 本体
+        for (const dx of [-NT.SHADOW, NT.SHADOW]) for (const dy of [-NT.SHADOW, NT.SHADOW]) drawIcon(iconX + dx, iconY + dy, HYPER.iconShadow);
+        drawIcon(iconX, iconY, HYPER.icon);
+        textX = leading + HYPER.badgeW + gap;
+      }
 
       // 名前 (bolder 47px JetBrains Mono, 影 黒 4方向 + 本体)
-      const tx = leading + HYPER.badgeW + gap;
+      const tx = textX;
       const ty = rowH - NT.V_PADDING + 5;                 // 本家: y + 69 - 22 + 5
       cx.font = font;
       cx.textBaseline = 'alphabetic';
@@ -800,7 +826,8 @@
       try {
         await this.setNametag(
           state.nametag !== undefined ? state.nametag : 'UnrulyPenguin77',
-          state.nameColour || '#dff8ff'
+          state.nameColour || '#dff8ff',
+          state.nametagOpts || null
         );
       } catch (e) { console.warn('[char3d] nametag fail', e); }
     }

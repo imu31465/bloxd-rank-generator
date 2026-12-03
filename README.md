@@ -12,30 +12,36 @@ track — then export the result as a PNG image.
 2. The page opens on the HyperRank detail view — drag the 3D character to
    rotate it, just like the original. The editor panel sits on the left and
    the game view moves over, so the two never overlap.
-3. Tabs:
-   - **基本 (Basic)** — rank name, subscribe text, discount badge, price,
-     wallet, nametag text and name color, Store tab "NEW" badge
-   - **ランク (Ranks)** — add, duplicate, rename or delete ranks. Every rank
-     gets its own tile on the store home page; click a tile to open its
-     detail page
-   - **配色 (Colors)** — page gradient and perk number colors (6 presets)
-   - **スキン (Skin)** — all 11 cosmetic slots (skin, hair, eyebrows, eyes,
-     hat, back, top, hands, bottom, shoes, cape) plus a pet tab
-   - **特典 (Perks)** — perk groups, items, icons (225 Font Awesome icons),
-     Free / Hyper values, the small perk tiles, the perk list shown on the
-     store-home rank tile, and the Block Pass teaser tile on the detail page
-   - **BlockPass** — the whole Block Pass screen: title, current tier, XP
-     text and progress bar, time left, ticket names, HyperRank ownership
-     (unlocks the Hyper rail), claimed tiers, unlock-all button, every
-     tier's Hyper and Free rewards (cosmetics, layered character pieces,
-     pack effects, XP boosts, game currencies, gem bonuses), and the bottom
-     promo banner
-4. The top menu tabs work like the game: **Block Pass** opens the Block Pass
-   screen, **Store** opens the store home (gem bundles, rank tiles, packs,
-   characters). The back button on a rank detail page returns to the store
-   home.
-5. "🎲 Random" generates a random configuration; "画像を保存 (PNG)" exports
-   the currently visible screen as a 2x-resolution PNG.
+3. The panel is split into two top-level tabs that follow the game screen:
+   - **Store** — 基本 (rank name, subscribe text, discount badge, price,
+     wallet, NEW badge), ランク (add, duplicate, rename or delete ranks —
+     every rank gets its own tile on the store home page), ネームタグ
+     (name text, the original 11-colour palette plus a custom
+     H/S/L-slider colour picker, HyperRank badge on/off, badge gradient
+     colours, nametag background colour), 配色 (page gradient and perk
+     colours with H/S/L sliders + 6 presets), スキン (all 11 cosmetic
+     slots and pets), 特典 (perk groups, small perk tiles, store tile
+     perk lists, the Block Pass teaser tile)
+   - **BlockPass** — 進捗 (title, tier, XP, progress bar — all linked
+     bidirectionally: XP fills the bar, a full bar rolls into the next
+     tier up to tier 20, total XP jumps anywhere, and the XP text stays
+     in sync in the `123 / 1400 XP` format), 報酬 (every tier's Hyper and
+     Free rewards, also selectable by clicking a column in the game),
+     チケット (ticket names, HyperRank ownership, claimed tiers,
+     unlock-all price), プロモ (the bottom banner: High Society pack ad
+     or the HyperRank SuperRank ad, with editable texts)
+4. Canva-style editing: hover an editable area in the game view and it gets
+   a dashed highlight with a label; click it and the left panel jumps to
+   (and flashes) the matching input. Right-click for a quick context menu
+   (edit this / randomize / save PNG / copy to clipboard). The wheel scrolls
+   the Block Pass reward track horizontally, like the game.
+5. Saving: the bottom-right dock expands on hover with 画像を保存 (PNG) and
+   画像をクリップボードにコピー. Exports are rendered from an offscreen copy
+   of the game view, so the page never jumps or rescales while saving.
+   Ctrl/Cmd+S also saves.
+6. Every edit is auto-saved to localStorage and restored on reload — close
+   the tab mid-edit and nothing is lost. リセット clears it and restores
+   the defaults.
 
 ## Rendering details
 
