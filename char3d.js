@@ -70,15 +70,25 @@
   let _jbFontPromise = null;
   function ensureNametagFont() {
     if (_jbFontPromise) return _jbFontPromise;
-    _jbFontPromise = new Promise((res) => {
-      const done = () => res();
-      if (document.fonts && document.fonts.check('47px "Jetbrains Mono"')) return done();
-      const f = new FontFace('Jetbrains Mono', 'url(static/media/JetBrainsMonoNL-ExtraBold-latin.68689f5c710b4650e4b8.woff2)', { weight: '800' });
-      f.load().then((ff) => { document.fonts.add(ff); done(); }).catch(done);
-      // 安全弁: フォールバックと共に続行
-      setTimeout(done, 3000);
-    });
-    return _jbFontPromise;
+    _jbFontPromise = (async () => {
+      const FAMILY = 'Jetbrains Mono';
+      const FONT = "bolder 47px '" + FAMILY + "'";
+      // 登録済み FontFace があるか (document.fonts.check は未登録ファミリで
+      // 偽陽性を返すため信用しない — serif フォールバック描画の原因)
+      const registered = [...document.fonts].some(f => f.family === FAMILY);
+      if (!registered) {
+        try {
+          const f = new FontFace(FAMILY, 'url(static/media/JetBrainsMonoNL-ExtraBold-latin.68689f5c710b4650e4b8.woff2)', { weight: '800' });
+          const ff = await f.load();
+          document.fonts.add(ff);
+        } catch (e) { /* フォールバックと共に続行 */ }
+      }
+      // 実際に使える状態 (loaded) になるまで待つ
+      try { await document.fonts.load(FONT, 'HyperRank 0123'); } catch (e) { /* ignore */ }
+      try { await document.fonts.ready; } catch (e) { /* ignore */ }
+    })();
+    // 安全弁: 3秒経っても解決しなければ描画に進む
+    return Promise.race([_jbFontPromise, new Promise(res => setTimeout(res, 3000))]);
   }
 
   // ---- ペットアニメーション (assets/pet_anims.js: window.PET_ANIMS) ----
@@ -685,12 +695,20 @@
     _drawNametagTexture() {
       // ---- 本家レイアウト: parts = [rank(hyper), text(name)] ----
       const spec = this._ntSpec || {};
+      // 色は必ず #rrggbb 形式に正規化 ('#' 抜き等の不良データで addColorStop が
+      // 例外を投げてネームタグごと消えるのを防ぐ)
+      const normColor = (v, fallback) => {
+        if (typeof v !== 'string') return fallback;
+        const s = v.trim().replace(/^#/, '');
+        if (/^[0-9a-fA-F]{6}$/.test(s)) return '#' + s.toLowerCase();
+        return fallback;
+      };
       const name = spec.name || 'Player';
-      const colour = spec.colour || '#dff8ff';
+      const colour = normColor(spec.colour, '#dff8ff');
       const showBadge = spec.badge !== false;
-      const badgeTop = spec.badgeTop || HYPER.top;
-      const badgeBottom = spec.badgeBottom || HYPER.bottom;
-      const bgCol = spec.bg || NT.BG;
+      const badgeTop = normColor(spec.badgeTop, HYPER.top);
+      const badgeBottom = normColor(spec.badgeBottom, HYPER.bottom);
+      const bgCol = normColor(spec.bg, NT.BG);
       const font = 'bolder ' + NT.FONT_SIZE + "px 'Jetbrains Mono'";
       const meas = document.createElement('canvas').getContext('2d');
       meas.font = font;

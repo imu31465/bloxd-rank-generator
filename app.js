@@ -26,6 +26,7 @@
   // ============================= デフォルトState =============================
   function defaultRank() {
     return {
+      kind: 'hyper',   // 'hyper' | 'super' (詳細ページ/タイルのスタイル)
       title: 'HyperRank',
       subscribe: 'Subscribe · $11.99/month',
       saveBadge: 'Save 32%',
@@ -33,7 +34,7 @@
       buyPrice: '1,600',
       colors: {
         grad0: '#1a1f2e', grad1: '#222a9f', grad2: '#2e80ee', grad3: '#2671d7',
-        hyper: '#3fd2f2', tile: '#3c4b68', icon: '#85baff', free: '#cfcfcf'
+        hyper: '#3fd2f2', tile: '#3c4b68', icon: '#85baff', free: '#cfcfcf', border: '#4f94f1'
       },
       // ストアトップのランクタイルに並ぶ特典リスト (本家ストアDOMと同一)
       tilePerks: [
@@ -68,7 +69,7 @@
       ],
       // 詳細ページ内の Block Pass 紹介タイル
       bp: {
-        title: 'Block Pass · 🎅 Christmas: Hyper track',
+        title: 'Block Pass · Christmas: Hyper track',
         sub: '20 tiers · ends January 1',
         rewards: [
           { name: 'Reindeer Pet', img: 'pet_brown_reindeer_preview', aurora: false, hyper: true },
@@ -85,6 +86,45 @@
     };
   }
 
+  // SuperRank 既定値 — 本家バンドルCSS (rnibpp.98 .StoreSuperRankTile / .StoreSuperRankTitle) 準拠の金色
+  function defaultSuperRank() {
+    const r = defaultRank();
+    r.kind = 'super';
+    r.title = 'SuperRank';
+    r.subscribe = 'Subscribe · $4.99/month';
+    r.saveBadge = 'Save 17%';
+    r.buyPrice = '800';
+    r.colors = {
+      grad0: '#3d2a00', grad1: '#6e4800', grad2: '#e6b84d', grad3: '#745309',
+      hyper: '#fcd373', tile: '#3c4b68', icon: '#ffd666', free: '#cfcfcf', border: '#b6830e'
+    };
+    r.tilePerks = [
+      { icon: 'house', label: 'More homes & protectors', rainbow: false },
+      { icon: 'bolt', label: 'Block Pass extra rewards', rainbow: false },
+      { icon: 'palette', label: 'Colourful names', rainbow: true },
+      { icon: 'shirt', label: 'Unlock capes', rainbow: false },
+      { icon: 'user', label: 'SuperRank nametag', rainbow: false },
+      { icon: 'plus', label: 'No adverts & 6 more', rainbow: false }
+    ];
+    r.tiles = [
+      { icon: 'palette', title: 'Colourful names', sub: "Pick your name's colour", rainbow: true },
+      { icon: 'shirt', title: 'Unlock capes', sub: 'Wear any cape' },
+      { icon: 'user', title: 'SuperRank nametag', sub: 'The logo by your name' },
+      { icon: 'eye-slash', title: 'No adverts', sub: 'Play without breaks' }
+    ];
+    r.bp.title = 'Block Pass · Christmas: extra rewards';
+    r.bp.rewards = [
+      { name: 'Gold Gem Bonus', img: '', aurora: false, hyper: true },
+      { name: '2× XP boosts', img: '', aurora: false, hyper: true },
+      { name: 'Super cape', img: 'cape_super_preview', aurora: false, hyper: true }
+    ];
+    r.bp.facts = [
+      { icon: 'angles-up', text: '2× XP boosts' },
+      { icon: 'lock-open', text: "Extra rewards from tiers you've already reached unlock at once" }
+    ];
+    return r;
+  }
+
   function defaultState() {
     return {
       wallet: '1,600',
@@ -96,7 +136,7 @@
       screen: 'store',        // 'store' | 'blockpass'
       storeView: 'detail',    // 'home' | 'detail'
       activeRank: 0,
-      ranks: [defaultRank()],
+      ranks: [defaultRank(), defaultSuperRank()],
       skin: {
         // 本家ストア表示中のキャラ (seasonPass1 Snowman セット) と同一
         skin: 'skin_7', head: 'head_22', eyebrows: 'eyebrows_0', eyes: 'eyes_11',
@@ -121,6 +161,46 @@
     } catch (e) { return null; }
   }
 
+  // ---- 保存データのサニタイズ (旧バグで '#'-無しHEXが保存されている場合の修復) ----
+  function normHex(v, fallback) {
+    if (typeof v !== 'string') return fallback;
+    const s = v.trim().replace(/^#/, '');
+    if (/^[0-9a-fA-F]{6}$/.test(s)) return '#' + s.toLowerCase();
+    if (/^[0-9a-fA-F]{3}$/.test(s)) return '#' + s.replace(/./g, c => c + c).toLowerCase();
+    return /^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : fallback;
+  }
+
+  function sanitizeState() {
+    if (!state) return;
+    // ネームタグ色
+    if (state.nametagOpts) {
+      state.nametagOpts.badgeTop = normHex(state.nametagOpts.badgeTop, '#62a8ff');
+      state.nametagOpts.badgeBottom = normHex(state.nametagOpts.badgeBottom, '#3550e6');
+      state.nametagOpts.bg = normHex(state.nametagOpts.bg, '#22283b');
+    }
+    if (typeof state.nameColour === 'string' && /^[0-9a-fA-F]{6}$/.test(state.nameColour)) {
+      state.nameColour = '#' + state.nameColour.toLowerCase();
+    }
+    // ランク
+    for (const r of (state.ranks || [])) {
+      if (!r) continue;
+      if (r.kind !== 'super') r.kind = 'hyper';
+      const fb = r.kind === 'super' ? defaultSuperRank().colors : defaultRank().colors;
+      if (!r.colors) r.colors = Object.assign({}, fb);
+      for (const k of Object.keys(fb)) {
+        if (k === 'tile') { if (!/^#/.test(r.colors[k] || '')) r.colors[k] = fb[k]; continue; }
+        r.colors[k] = normHex(r.colors[k], fb[k]);
+      }
+    }
+    // 旧バージョン保存データへの SuperRank 既定追加 (一度だけ)
+    if (!state.superMigrated) {
+      state.superMigrated = true;
+      if (!(state.ranks || []).some(r => r && r.kind === 'super')) {
+        state.ranks.push(defaultSuperRank());
+      }
+    }
+  }
+
   function persistState() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
@@ -136,7 +216,7 @@
   function flashSaveState() {
     const el = $('#rgSaveState');
     if (!el) return;
-    el.textContent = '✓ 保存済み';
+    el.textContent = '保存済み';
     el.classList.add('rgSavedFlash');
     setTimeout(() => { el.classList.remove('rgSavedFlash'); el.textContent = '自動保存 ON'; }, 1200);
   }
@@ -249,11 +329,14 @@
       delete state.v;
       bpMigrateHeader(state.bp && state.bp.header);
       bpXpSync();
+      sanitizeState();
       state.activeRank = Math.min(state.activeRank || 0, state.ranks.length - 1);
       bpEditTier = Math.min(bpEditTier, state.bp.columns.length - 1);
       if (scr === 'blockpass' || scr === 'store') state.screen = scr;
       if (view === 'home' || view === 'detail') state.storeView = view;
       if (!state.nametagOpts) state.nametagOpts = defaultState().nametagOpts;
+    } else {
+      sanitizeState();   // 既定値も常に正規化
     }
 
     // プロモバナーのホスト (本家DOM位置: EverythingMenuBody の直後)
@@ -293,7 +376,7 @@
   function fallbackBp() {
     // bp_default.json が取れない場合の最小フォールバック
     return {
-      header: { title: 'Block Pass · 🎅 Christmas', tier: 0, barPct: 0, xpText: '0 / 1400 XP', nextTier: '1', timeLeft: 'Ends in 28d 21h', hint: 'Play any game to earn XP', guest: 'Log in to keep your pass progress', ticketHyper: 'Hyper', ticketFree: 'Free', unlockPrice: '5,500' },
+      header: { title: 'Block Pass · Christmas', tier: 0, barPct: 0, xpText: '0 / 1400 XP', nextTier: '1', timeLeft: 'Ends in 28d 21h', hint: 'Play any game to earn XP', guest: 'Log in to keep your pass progress', ticketHyper: 'Hyper', ticketFree: 'Free', unlockPrice: '5,500' },
       hyperOwned: false, claimedUpTo: 0, upsell: true, unlockAll: true,
       columns: [], promo: { show: true, name: 'High Society', count: '16 Items', cta: 'View in Store', chars: ['character_jean_preview', 'character_jane_preview', 'character_john_preview', 'character_joe_preview'] }
     };
@@ -471,15 +554,25 @@
   }
 
   function applyColors() {
-    const c = activeRank().colors;
+    const r = activeRank();
+    const gradCss = (c) =>
+      `radial-gradient(circle at 78% 42%,${c.grad2},transparent 50%),linear-gradient(135deg,${c.grad0},${c.grad1} 58%,${c.grad3})`;
     let css = '';
-    css += `.StoreHyperRankDetail{background:radial-gradient(circle at 78% 42%,${c.grad2},transparent 50%),linear-gradient(135deg,${c.grad0},${c.grad1} 58%,${c.grad3}) !important;}`;
-    css += `.HyperRankPerkTile{background-color:${c.tile} !important;}`;
-    css += `.HyperRankGameBenefitHyper{color:${c.hyper} !important;}`;
-    css += `.HyperRankGameBenefitFree{color:${c.free} !important;}`;
-    css += `.HyperRankGameBenefitArrow{color:${c.free} !important;}`;
-    css += `.HyperRankPerkIcon{color:${c.icon} !important;}`;
-    css += `.StoreSuperRankTitle{--hyper1:${c.hyper} !important;}`;
+    css += `.StoreHyperRankDetail,.StoreSuperRankDetail{background:${gradCss(r.colors)} !important;}`;
+    css += `.HyperRankPerkTile{background-color:${r.colors.tile} !important;}`;
+    css += `.HyperRankGameBenefitHyper{color:${r.colors.hyper} !important;}`;
+    css += `.HyperRankGameBenefitFree{color:${r.colors.free} !important;}`;
+    css += `.HyperRankGameBenefitArrow{color:${r.colors.free} !important;}`;
+    css += `.HyperRankPerkIcon{color:${r.colors.icon} !important;}`;
+    css += `.StoreSuperRankTitle{--hyper1:${r.colors.hyper} !important;}`;
+    // ランク種別ごとの詳細ページスタイル (super は本家の金色バリアント)
+    const detail = document.querySelector('.Store.StoreDetailView .StoreSuperRankDetail');
+    if (detail) detail.classList.toggle('StoreHyperRankDetail', r.kind !== 'super');
+    // 各ランクタイルも固有のグラデ・枠線に
+    state.ranks.forEach((rk, i) => {
+      const c = rk.colors || r.colors;
+      css += `[data-ranktile="${i}"]{background:${gradCss(c)} !important;border-color:${c.border || c.grad2} !important;}`;
+    });
     let st = $('#rankgenColors');
     if (!st) { st = document.createElement('style'); st.id = 'rankgenColors'; document.head.appendChild(st); }
     st.textContent = css;
@@ -642,7 +735,10 @@
     const perks = rank.tilePerks.map(p =>
       `<li><span class="HyperRankPerkIcon">${svgIcon(p.icon)}</span>${p.rainbow ? `<span class="StoreRainbowText">${rainbowize(p.label)}</span>` : esc(p.label)}</li>`
     ).join('');
-    return `<div class="StoreTile StoreSuperRankTile StoreHyperRankTile" data-ranktile="${i}" aria-label="${esc(rank.title)}">` +
+    const tileCls = rank.kind === 'super'
+      ? 'StoreTile StoreSuperRankTile'
+      : 'StoreTile StoreSuperRankTile StoreHyperRankTile';
+    return `<div class="${tileCls}" data-ranktile="${i}" aria-label="${esc(rank.title)}">` +
       `<div class="HyperRankStage StoreHyperRankTileStage">` +
       `<div class="HyperRankStageGlow"></div>` +
       `<img class="HyperRankLogo HyperRankStageStandIn" src="${logoSrc}" alt="">` +
@@ -700,7 +796,8 @@
       case 'effect':
         return `<span class="SeasonPassRewardIcon SeasonPassRewardIcon-cosmetic SeasonPassRewardIconWithEffect"><span class="SeasonPassRewardIconPreview SeasonPassRewardIconEffect">${PACK_EFFECTS[r.effect] || PACK_EFFECTS.aurora}</span></span>`;
       case 'char': {
-        const imgs = (Array.isArray(r.imgs) && r.imgs.length ? r.imgs : [r.img, r.img2, r.img3]).filter(Boolean);
+        bpNormalizeCharReward(r);
+        const imgs = r.imgs;
         return `<span class="SeasonPassRewardIcon SeasonPassRewardIcon-cosmetic"><span class="SeasonPassRewardIconPreview SeasonPassRewardIconCharacter">${imgs.map(n => `<img src="textures/charSkins/previews/${esc(n)}.png" alt="" draggable="false">`).join('')}</span></span>`;
       }
       default: // cosmetic (単一画像) — 本家DOM: img自体に SeasonPassRewardIconPreview クラス
@@ -940,7 +1037,7 @@
             <div class="rgBox">
               <div class="rgBoxTitle">ランク一覧 — ストアトップに並びます</div>
               <div id="rgRankList"></div>
-              <button class="rgAdd" id="rgAddRank">＋ ランクを追加</button>
+              <button class="rgAdd" id="rgAddRank">+ ランクを追加</button>
               <div class="rgNote">選択中のランクが「基本 / 配色 / 特典」タブの編集対象です。ストアトップのランクタイルをクリックすると詳細ページが開きます (戻るボタンでトップへ)。</div>
             </div>
           </div>
@@ -990,33 +1087,43 @@
           </div>
 
           <div class="rgPage" data-page="perks" style="display:none">
-            <div class="rgBox">
-              <div class="rgBoxTitle">ゲーム特典 (詳細ページ)</div>
-              <div id="rgGroups"></div>
-              <button class="rgAdd" id="rgAddGroup">＋ グループを追加</button>
-            </div>
-            <div class="rgBox">
-              <div class="rgBoxTitle">小タイル (詳細ページ)</div>
-              <div id="rgTilesEdit"></div>
-              <button class="rgAdd" id="rgAddTile">＋ タイルを追加</button>
-            </div>
-            <div class="rgBox">
-              <div class="rgBoxTitle">特典リスト (ストアトップのタイル)</div>
-              <div id="rgTilePerks"></div>
-              <button class="rgAdd" id="rgAddTilePerk">＋ 項目を追加</button>
-            </div>
-            <div class="rgBox">
-              <div class="rgBoxTitle">Block Pass 紹介タイル (詳細ページ)</div>
-              <label>タイトル</label><input type="text" id="rgBpTitle">
-              <label>期間</label><input type="text" id="rgBpSub">
-              <div id="rgFactsEdit"></div>
-              <button class="rgAdd" id="rgAddFact">＋ 注記を追加</button>
-              <div id="rgBpEdit"></div>
-              <button class="rgAdd" id="rgAddBp">＋ 報酬を追加</button>
-              <div class="rgRow" style="margin-top:.4rem">
-                <div><label>+N 表示</label><input type="text" id="rgBpMore"></div>
+            <details class="rgSec" open>
+              <summary><b>ゲーム特典</b><small>詳細ページ下部の Free / ランク値 比較リスト</small></summary>
+              <div class="rgSecBody">
+                <div id="rgGroups"></div>
+                <button class="rgAdd" id="rgAddGroup">+ グループを追加</button>
               </div>
-            </div>
+            </details>
+            <details class="rgSec">
+              <summary><b>小タイル</b><small>詳細ページ中央の特典タイル</small></summary>
+              <div class="rgSecBody">
+                <div id="rgTilesEdit"></div>
+                <button class="rgAdd" id="rgAddTile">+ タイルを追加</button>
+              </div>
+            </details>
+            <details class="rgSec">
+              <summary><b>ランクタイルの特典リスト</b><small>ストアトップのタイル内リスト</small></summary>
+              <div class="rgSecBody">
+                <div id="rgTilePerks"></div>
+                <button class="rgAdd" id="rgAddTilePerk">+ 項目を追加</button>
+              </div>
+            </details>
+            <details class="rgSec">
+              <summary><b>Block Pass 紹介</b><small>詳細ページの Block Pass タイル</small></summary>
+              <div class="rgSecBody">
+                <div class="rgRow">
+                  <div><label>タイトル</label><input type="text" id="rgBpTitle"></div>
+                  <div><label>期間</label><input type="text" id="rgBpSub"></div>
+                </div>
+                <div id="rgFactsEdit"></div>
+                <button class="rgAdd" id="rgAddFact">+ 注記を追加</button>
+                <div id="rgBpEdit"></div>
+                <button class="rgAdd" id="rgAddBp">+ 報酬を追加</button>
+                <div class="rgRow" style="margin-top:.4rem">
+                  <div><label>+N 表示</label><input type="text" id="rgBpMore"></div>
+                </div>
+              </div>
+            </details>
           </div>
         </div>
       </div>
@@ -1074,7 +1181,7 @@
                 <div class="rgBpRFields" id="rgBpRFields-f"></div>
               </div>
               <div class="rgRow">
-                <button class="rgAdd" id="rgAddBpTier">＋ ティアを追加</button>
+                <button class="rgAdd" id="rgAddBpTier">+ ティアを追加</button>
                 <button class="rgDelTier" id="rgDelBpTier">－ 最後のティアを削除</button>
               </div>
             </div>
@@ -1127,8 +1234,8 @@
       </div>
     </div>
     <div class="rgActions">
-      <div class="NewButton GoldButton rgBtn" id="rgSavePng"><div class="ButtonBottomBorder"></div><div class="ButtonTopBorder"></div><div class="ButtonBody">💾 画像を保存</div></div>
-      <div class="NewButton BlueButton rgBtn" id="rgRandom"><div class="ButtonBottomBorder"></div><div class="ButtonTopBorder"></div><div class="ButtonBody">🎲 ランダム</div></div>
+      <div class="NewButton GoldButton rgBtn" id="rgSavePng"><div class="ButtonBottomBorder"></div><div class="ButtonTopBorder"></div><div class="ButtonBody">画像を保存</div></div>
+      <div class="NewButton BlueButton rgBtn" id="rgRandom"><div class="ButtonBottomBorder"></div><div class="ButtonTopBorder"></div><div class="ButtonBody">ランダム</div></div>
       <div class="NewButton DarkBlueButton rgBtn" id="rgReset"><div class="ButtonBottomBorder"></div><div class="ButtonTopBorder"></div><div class="ButtonBody">リセット</div></div>
     </div>`;
   }
@@ -1192,6 +1299,13 @@
       html += `<button class="rgSkinCell${isSel ? ' on' : ''}${isNone ? ' none' : ''}" data-name="${esc(it.name)}" title="${esc(it.name)}">${img || '<span>なし</span>'}</button>`;
     }
     grid.innerHTML = html;
+    // 小さい画像 (ドット絵) はセルいっぱいに拡大表示 (本家コスメショップと同様)
+    const markPx = (el) => {
+      if (!el || el.tagName !== 'IMG') return;
+      const apply = () => { if (el.naturalWidth > 0 && el.naturalWidth <= 64) el.classList.add('px'); };
+      if (el.complete) apply(); else el.addEventListener('load', apply, { once: true });
+    };
+    $$('img', grid).forEach(markPx);
     $$('.rgSkinCell', grid).forEach(b => b.addEventListener('click', () => {
       if (curSkinCat === 'pet') state.skin.pet = b.dataset.name;
       else state.skin[curSkinCat] = b.dataset.name;
@@ -1207,12 +1321,15 @@
     host.innerHTML = state.ranks.map((r, i) =>
       `<div class="rgRankRow${i === state.activeRank ? ' on' : ''}" data-i="${i}">` +
       `<span class="rgRankNo">${i + 1}</span>` +
-      `<input class="rgRankName" data-i="${i}" value="${esc(r.title)}" placeholder="ランク名">` +
-      `<button class="rgMiniBtn" data-dup="${i}" title="複製">⧉</button>` +
-      `<button class="rgDel" data-rdel="${i}" title="削除">✕</button></div>`
+      `<input type="text" class="rgRankName" data-i="${i}" value="${esc(r.title)}" placeholder="ランク名">` +
+      `<select class="rgRankKind" data-k="${i}" title="スタイル">` +
+      `<option value="hyper"${r.kind !== 'super' ? ' selected' : ''}>青 (Hyper)</option>` +
+      `<option value="super"${r.kind === 'super' ? ' selected' : ''}>金 (Super)</option></select>` +
+      `<button class="rgMiniBtn" data-dup="${i}" title="複製">${svgIcon('copy')}</button>` +
+      `<button class="rgDel" data-rdel="${i}" title="削除">${svgIcon('xmark')}</button></div>`
     ).join('');
     $$('.rgRankRow', host).forEach(row => row.addEventListener('click', e => {
-      if (e.target.closest('input,button')) return;
+      if (e.target.closest('input,button,select')) return;
       state.activeRank = +row.dataset.i;
       renderRanksEdit();
       applyAll();
@@ -1221,6 +1338,10 @@
       state.ranks[+el.dataset.i].title = el.value;
       if (+el.dataset.i === state.activeRank) { applyText(); renderRankTiles(); }
       else renderRankTiles();
+    }));
+    $$('.rgRankKind', host).forEach(el => el.addEventListener('change', () => {
+      state.ranks[+el.dataset.k].kind = el.value;
+      applyColors(); renderRankTiles();
     }));
     $$('[data-dup]', host).forEach(el => el.addEventListener('click', () => {
       const i = +el.dataset.dup;
@@ -1231,7 +1352,7 @@
       renderRanksEdit(); applyAll();
     }));
     $$('[data-rdel]', host).forEach(el => el.addEventListener('click', () => {
-      if (state.ranks.length <= 1) { alert('最後のランクは削除できません'); return; }
+      if (state.ranks.length <= 1) { showToast('最後のランクは削除できません', false); return; }
       const i = +el.dataset.rdel;
       state.ranks.splice(i, 1);
       if (state.activeRank >= state.ranks.length) state.activeRank = state.ranks.length - 1;
@@ -1257,20 +1378,20 @@
     let html = '';
     rank.groups.forEach((g, gi) => {
       html += `<div class="rgGroup">`;
-      html += `<div class="rgGroupHead"><input class="rgGTitle" data-gi="${gi}" value="${esc(g.title)}" placeholder="グループ名">` +
-        `<input class="rgGSub" data-gi="${gi}" value="${esc(g.sub)}" placeholder="補足">` +
+      html += `<div class="rgGroupHead"><input type="text" class="rgGTitle" data-gi="${gi}" value="${esc(g.title)}" placeholder="グループ名">` +
+        `<input type="text" class="rgGSub" data-gi="${gi}" value="${esc(g.sub)}" placeholder="補足">` +
         `<label class="rgCheck rgWide"><input type="checkbox" data-gwide="${gi}"${g.wide ? ' checked' : ''}>横幅</label>` +
-        `<button class="rgDel" data-gdel="${gi}">✕</button></div>`;
+        `<button class="rgDel" data-gdel="${gi}" title="グループを削除">${svgIcon('xmark')}</button></div>`;
       g.items.forEach((it, ii) => {
         html += `<div class="rgItem">` +
-          `<div class="rgIconWrap">${svgIcon(it.icon)}<select class="rgIIcon" data-gi="${gi}" data-ii="${ii}">${iconOptions(it.icon)}</select></div>` +
-          `<input class="rgILabel" data-gi="${gi}" data-ii="${ii}" value="${esc(it.label)}" placeholder="項目名">` +
-          `<input class="rgISub" data-gi="${gi}" data-ii="${ii}" value="${esc(it.sub)}" placeholder="補足">` +
-          `<input class="rgIFree rgNum" data-gi="${gi}" data-ii="${ii}" value="${esc(it.free)}" placeholder="Free">` +
-          `<input class="rgIHyper rgNum" data-gi="${gi}" data-ii="${ii}" value="${esc(it.hyper)}" placeholder="Hyper">` +
-          `<button class="rgDel" data-idel="${gi}:${ii}">✕</button></div>`;
+          `<div class="rgIconWrap cIcon">${svgIcon(it.icon)}<select class="rgIIcon" data-gi="${gi}" data-ii="${ii}" title="${esc(it.icon)}">${iconOptions(it.icon)}</select></div>` +
+          `<input type="text" class="rgILabel cLabel" data-gi="${gi}" data-ii="${ii}" value="${esc(it.label)}" placeholder="項目名">` +
+          `<input type="text" class="rgISub cSub" data-gi="${gi}" data-ii="${ii}" value="${esc(it.sub)}" placeholder="補足 (空欄可)">` +
+          `<input type="text" class="rgIFree rgNum cFree" data-gi="${gi}" data-ii="${ii}" value="${esc(it.free)}" placeholder="Free" title="Free値">` +
+          `<input type="text" class="rgIHyper rgNum cHyper" data-gi="${gi}" data-ii="${ii}" value="${esc(it.hyper)}" placeholder="Hyper" title="ランク値">` +
+          `<button class="rgDel cDel" data-idel="${gi}:${ii}" title="削除">${svgIcon('xmark')}</button></div>`;
       });
-      html += `<button class="rgAdd rgAddItem" data-gadd="${gi}">＋ 項目</button></div>`;
+      html += `<button class="rgAdd rgAddItem" data-gadd="${gi}">+ 項目</button></div>`;
     });
     host.innerHTML = html;
 
@@ -1278,7 +1399,7 @@
     $$('.rgGSub', host).forEach(el => el.addEventListener('input', () => { rank.groups[+el.dataset.gi].sub = el.value; applyBenefits(); }));
     $$('[data-gwide]', host).forEach(el => el.addEventListener('change', () => { rank.groups[+el.dataset.gwide].wide = el.checked; applyBenefits(); }));
     $$('[data-gdel]', host).forEach(el => el.addEventListener('click', () => { rank.groups.splice(+el.dataset.gdel, 1); renderGroupsEdit(); applyBenefits(); }));
-    $$('.rgIIcon', host).forEach(el => el.addEventListener('change', () => { rank.groups[+el.dataset.gi].items[+el.dataset.ii].icon = el.value; applyBenefits(); }));
+    $$('.rgIIcon', host).forEach(el => el.addEventListener('change', () => { rank.groups[+el.dataset.gi].items[+el.dataset.ii].icon = el.value; applyBenefits(); renderGroupsEdit(); }));
     $$('.rgILabel', host).forEach(el => el.addEventListener('input', () => { rank.groups[+el.dataset.gi].items[+el.dataset.ii].label = el.value; applyBenefits(); }));
     $$('.rgISub', host).forEach(el => el.addEventListener('input', () => { rank.groups[+el.dataset.gi].items[+el.dataset.ii].sub = el.value; applyBenefits(); }));
     $$('.rgIFree', host).forEach(el => el.addEventListener('input', () => { rank.groups[+el.dataset.gi].items[+el.dataset.ii].free = el.value; applyBenefits(); }));
@@ -1299,12 +1420,12 @@
     const rank = activeRank();
     let html = '';
     rank.tiles.forEach((t, i) => {
-      html += `<div class="rgTileEdit">` +
-        `<div class="rgIconWrap">${svgIcon(t.icon)}<select class="rgTIcon" data-ti="${i}">${iconOptions(t.icon)}</select></div>` +
-        `<input class="rgTTitle" data-ti="${i}" value="${esc(t.title)}" placeholder="タイトル">` +
-        `<input class="rgTSub" data-ti="${i}" value="${esc(t.sub)}" placeholder="補足">` +
-        `<label class="rgCheck"><input type="checkbox" data-train="${i}"${t.rainbow ? ' checked' : ''}>虹色</label>` +
-        `<button class="rgDel" data-tdel="${i}">✕</button></div>`;
+      html += `<div class="rgItem">` +
+        `<div class="rgIconWrap cIcon">${svgIcon(t.icon)}<select class="rgTIcon" data-ti="${i}" title="${esc(t.icon)}">${iconOptions(t.icon)}</select></div>` +
+        `<input type="text" class="rgTTitle cTitle" data-ti="${i}" value="${esc(t.title)}" placeholder="タイトル">` +
+        `<input type="text" class="rgTSub cSub" data-ti="${i}" value="${esc(t.sub)}" placeholder="補足 (空欄可)">` +
+        `<label class="rgCheck cRain"><input type="checkbox" data-train="${i}"${t.rainbow ? ' checked' : ''}>虹色</label>` +
+        `<button class="rgDel cDel" data-tdel="${i}" title="削除">${svgIcon('xmark')}</button></div>`;
     });
     host.innerHTML = html;
     $$('.rgTIcon', host).forEach(el => el.addEventListener('change', () => { rank.tiles[+el.dataset.ti].icon = el.value; applyTiles(); renderTilesEdit(); }));
@@ -1320,11 +1441,11 @@
     const rank = activeRank();
     let html = '';
     rank.tilePerks.forEach((p, i) => {
-      html += `<div class="rgTileEdit rgPerkEdit">` +
-        `<div class="rgIconWrap">${svgIcon(p.icon)}<select class="rgPIcon" data-pi="${i}">${iconOptions(p.icon)}</select></div>` +
-        `<input class="rgPLabel" data-pi="${i}" value="${esc(p.label)}" placeholder="項目名">` +
-        `<label class="rgCheck"><input type="checkbox" data-prain="${i}"${p.rainbow ? ' checked' : ''}>虹色</label>` +
-        `<button class="rgDel" data-pdel="${i}">✕</button></div>`;
+      html += `<div class="rgItem">` +
+        `<div class="rgIconWrap cIcon">${svgIcon(p.icon)}<select class="rgPIcon" data-pi="${i}" title="${esc(p.icon)}">${iconOptions(p.icon)}</select></div>` +
+        `<input type="text" class="rgPLabel cLabel" data-pi="${i}" value="${esc(p.label)}" placeholder="項目名">` +
+        `<label class="rgCheck cRain"><input type="checkbox" data-prain="${i}"${p.rainbow ? ' checked' : ''}>虹色</label>` +
+        `<button class="rgDel cDel" data-pdel="${i}" title="削除">${svgIcon('xmark')}</button></div>`;
     });
     host.innerHTML = html;
     $$('.rgPIcon', host).forEach(el => el.addEventListener('change', () => { rank.tilePerks[+el.dataset.pi].icon = el.value; renderRankTiles(); renderTilePerksEdit(); }));
@@ -1340,12 +1461,12 @@
     const previewImgs = collectPreviewImages();
     let html = '';
     rank.bp.rewards.forEach((r, i) => {
-      html += `<div class="rgBpEdit">` +
-        `<input class="rgBName" data-bi="${i}" value="${esc(r.name)}" placeholder="報酬名">` +
-        `<select class="rgBImg" data-bi="${i}"><option value="">(画像なし)</option>${previewImgs.map(p => `<option value="${p}"${p === r.img ? ' selected' : ''}>${p.replace('_preview', '')}</option>`).join('')}</select>` +
-        `<label class="rgCheck"><input type="checkbox" data-baur="${i}"${r.aurora ? ' checked' : ''}>オーロラ</label>` +
-        `<label class="rgCheck"><input type="checkbox" data-bhyp="${i}"${r.hyper ? ' checked' : ''}>Hyper枠</label>` +
-        `<button class="rgDel" data-bdel="${i}">✕</button></div>`;
+      html += `<div class="rgItem">` +
+        `<input type="text" class="rgBName cName" data-bi="${i}" value="${esc(r.name)}" placeholder="報酬名">` +
+        `<select class="rgBImg cImg" data-bi="${i}" title="画像"><option value="">(画像なし)</option>${previewImgs.map(p => `<option value="${p}"${p === r.img ? ' selected' : ''}>${p.replace('_preview', '')}</option>`).join('')}</select>` +
+        `<span class="rgMiniChecks cChecks"><label class="rgCheck"><input type="checkbox" data-baur="${i}"${r.aurora ? ' checked' : ''}>オーロラ</label>` +
+        `<label class="rgCheck"><input type="checkbox" data-bhyp="${i}"${r.hyper ? ' checked' : ''}>Hyper枠</label></span>` +
+        `<button class="rgDel cDel" data-bdel="${i}" title="削除">${svgIcon('xmark')}</button></div>`;
     });
     host.innerHTML = html;
     $$('.rgBName', host).forEach(el => el.addEventListener('input', () => { rank.bp.rewards[+el.dataset.bi].name = el.value; applyBpFeatured(); }));
@@ -1361,10 +1482,10 @@
     const rank = activeRank();
     let html = '';
     rank.bp.facts.forEach((f, i) => {
-      html += `<div class="rgItem rgFactEdit">` +
-        `<div class="rgIconWrap">${svgIcon(f.icon)}<select class="rgFactIcon" data-fi="${i}">${iconOptions(f.icon)}</select></div>` +
-        `<input class="rgFactText" data-fi="${i}" value="${esc(f.text)}" placeholder="注記">` +
-        `<button class="rgDel" data-fdel="${i}">✕</button></div>`;
+      html += `<div class="rgItem">` +
+        `<div class="rgIconWrap cIcon">${svgIcon(f.icon)}<select class="rgFactIcon" data-fi="${i}" title="${esc(f.icon)}">${iconOptions(f.icon)}</select></div>` +
+        `<input type="text" class="rgFactText cLabel" data-fi="${i}" value="${esc(f.text)}" placeholder="注記テキスト">` +
+        `<button class="rgDel cDel" data-fdel="${i}" title="削除">${svgIcon('xmark')}</button></div>`;
     });
     host.innerHTML = html;
     $$('.rgFactIcon', host).forEach(el => el.addEventListener('change', () => { rank.bp.facts[+el.dataset.fi].icon = el.value; applyBpFeatured(); renderFactsEdit(); }));
@@ -1387,26 +1508,72 @@
 
   // ---------------- パネル: Block Pass ----------------
   const BP_REWARD_TYPES = [
-    ['cosmetic', 'コスメ画像'], ['char', 'キャラ重ね (ベース+パーツ)'], ['effect', 'エフェクト背景'],
+    ['cosmetic', 'コスメ画像'], ['char', 'キャラ重ね (セット+パーツ)'], ['effect', 'エフェクト背景'],
     ['xp', 'XPブースト'], ['gems', 'ゲーム通貨'], ['bonus', 'SuperGemsボーナス']
   ];
   const BP_EFFECTS = [['candyCane', 'Candy Cane'], ['snowflakes', 'Snowflakes'], ['jingleBells', 'Jingle Bells'], ['aurora', 'Aurora']];
-  const PIECE_IMGS = ['character_snowman_piece_base', 'character_snowman_piece_seasonPass1SnowmanFace', 'character_snowman_piece_seasonPass1SnowmanBody', 'character_snowman_piece_seasonPass1SnowmanHat', 'character_jolly_piece_base', 'character_jolly_piece_seasonPass1JollyTrousers', 'character_jolly_piece_seasonPass1JollyShoes', 'character_jolly_piece_seasonPass1JollyHat'];
+  // キャラ重ね: セット毎にベース + パーツ (同一セット内のみ組み合わせ可能)
+  const PIECE_SETS = {
+    snowman: {
+      label: 'Chill Bill (スノーマン)',
+      base: 'character_snowman_piece_base',
+      parts: [
+        ['seasonPass1SnowmanFace', '顔'],
+        ['seasonPass1SnowmanBody', '体'],
+        ['seasonPass1SnowmanHat', '帽子']
+      ]
+    },
+    jolly: {
+      label: 'Jolly (ジョリー)',
+      base: 'character_jolly_piece_base',
+      parts: [
+        ['seasonPass1JollyTrousers', 'ズボン'],
+        ['seasonPass1JollyShoes', '靴'],
+        ['seasonPass1JollyHat', '帽子']
+      ]
+    }
+  };
+  function bpCharSetName(img) {
+    const m = /^character_(snowman|jolly)_piece_/.exec(String(img || ''));
+    return m ? m[1] : null;
+  }
+  // char報酬の正規化: r.set / r.pieces から imgs (ベース→パーツ順) を生成
+  function bpNormalizeCharReward(r) {
+    if (!r) return;
+    if (!r.set && (r.imgs && r.imgs.length)) r.set = bpCharSetName(r.imgs[0]) || 'snowman';
+    if (!r.set && r.img) r.set = bpCharSetName(r.img) || 'snowman';
+    if (!PIECE_SETS[r.set]) r.set = 'snowman';
+    const set = PIECE_SETS[r.set];
+    let pieces = Array.isArray(r.pieces) ? r.pieces.slice() : null;
+    if (!pieces) {
+      // 旧データ (img2/img3 / imgs 配列) からの移行
+      const old = (r.imgs && r.imgs.length ? r.imgs : [r.img, r.img2, r.img3]).filter(Boolean);
+      pieces = old.slice(1).map(n => { const m = /^character_\w+_piece_(\w+)$/.exec(n); return m ? m[1] : null; }).filter(Boolean)
+        .filter(p => set.parts.some(pp => pp[0] === p));
+    }
+    pieces = pieces.filter(p => set.parts.some(pp => pp[0] === p));
+    r.pieces = pieces;
+    r.imgs = [set.base, ...pieces.map(p => 'character_' + r.set + '_piece_' + p)];
+    delete r.img; delete r.img2; delete r.img3;
+  }
 
   function bpImgOptions(selected, withEmpty) {
-    const imgs = collectPreviewImages().concat(PIECE_IMGS.filter(p => !collectPreviewImages().includes(p)));
+    const imgs = collectPreviewImages();
     return (withEmpty ? '<option value="">(なし)</option>' : '') + imgs.map(p => `<option value="${p}"${p === selected ? ' selected' : ''}>${p.replace('_preview', '')}</option>`).join('');
   }
 
   function bpRewardFields(r, rail) {
     let html = '';
     if (!r) return '';
-    if (r.type === 'cosmetic' || r.type === 'char' || r.type === 'bonus') {
-      html += `<label>画像</label><select class="rgBpRImg" data-rail="${rail}">${bpImgOptions(r.img || (r.type === 'bonus' ? 'tier2' : ''), true)}</select>`;
-    }
     if (r.type === 'char') {
-      html += `<label>パーツ画像 1</label><select class="rgBpRImg2" data-rail="${rail}">${bpImgOptions(r.img2, true)}</select>`;
-      html += `<label>パーツ画像 2</label><select class="rgBpRImg3" data-rail="${rail}">${bpImgOptions(r.img3, true)}</select>`;
+      bpNormalizeCharReward(r);
+      const set = PIECE_SETS[r.set];
+      html += `<label>キャラセット (パーツは同じセット内だけ選べます)</label>` +
+        `<select class="rgBpRSet" data-rail="${rail}">${Object.keys(PIECE_SETS).map(k => `<option value="${k}"${k === r.set ? ' selected' : ''}>${PIECE_SETS[k].label}</option>`).join('')}</select>`;
+      html += `<div class="rgPieceChecks">` + set.parts.map(([id, lbl]) =>
+        `<label class="rgCheck"><input type="checkbox" class="rgBpRPiece" data-rail="${rail}" data-piece="${id}"${(r.pieces || []).includes(id) ? ' checked' : ''}>${lbl}</label>`).join('') + `</div>`;
+    } else if (r.type === 'cosmetic' || r.type === 'bonus') {
+      html += `<label>画像</label><select class="rgBpRImg" data-rail="${rail}">${bpImgOptions(r.img || (r.type === 'bonus' ? 'tier2' : ''), true)}</select>`;
     }
     if (r.type === 'effect') {
       html += `<label>エフェクト</label><select class="rgBpREff" data-rail="${rail}">${BP_EFFECTS.map(([v, l]) => `<option value="${v}"${v === r.effect ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
@@ -1479,6 +1646,7 @@
     const sel = $('#rgBpTierSel');
     sel.innerHTML = bp.columns.map((c, i) => `<option value="${i}"${i === bpEditTier ? ' selected' : ''}>ティア ${i + 1}${c.hyper ? ' · ' + c.hyper.name : ''}</option>`).join('');
     renderBpRewardEditor();
+    syncAllRangeFills();
   }
 
   function renderBpRewardEditor() {
@@ -1487,26 +1655,46 @@
     if (!col) return;
     [['h', 'hyper'], ['f', 'free']].forEach(([sfx, rail]) => {
       const r = col[rail] || (col[rail] = { type: 'xp', name: 'New reward', mult: '2×' });
+      if (r.type === 'char') bpNormalizeCharReward(r);
       $('#rgBpRType-' + sfx).innerHTML = BP_REWARD_TYPES.map(([v, l]) => `<option value="${v}"${v === r.type ? ' selected' : ''}>${l}</option>`).join('');
       $('#rgBpRName-' + sfx).value = r.name || '';
       $('#rgBpRFields-' + sfx).innerHTML = bpRewardFields(r, rail);
     });
     // fields listeners (rendered fresh each time)
-    $$('.rgBpRImg,.rgBpRImg2,.rgBpRImg3,.rgBpREff,.rgBpRMult').forEach(el => {
-      el.addEventListener('change', () => {
+    $$('.rgBpRImg,.rgBpREff,.rgBpRMult,.rgBpRSet,.rgBpRPiece').forEach(el => {
+      const handler = () => {
         const r = state.bp.columns[bpEditTier][el.dataset.rail];
         if (el.classList.contains('rgBpRImg')) r.img = el.value;
-        if (el.classList.contains('rgBpRImg2')) r.img2 = el.value;
-        if (el.classList.contains('rgBpRImg3')) r.img3 = el.value;
         if (el.classList.contains('rgBpREff')) r.effect = el.value;
         if (el.classList.contains('rgBpRMult')) r.mult = el.value;
+        if (el.classList.contains('rgBpRSet')) {
+          r.set = el.value;
+          r.pieces = [];                       // セット変更時はパーツをリセット
+          bpNormalizeCharReward(r);
+        }
+        if (el.classList.contains('rgBpRPiece')) {
+          const piece = el.dataset.piece;
+          const cur = new Set(r.pieces || []);
+          if (el.checked) cur.add(piece); else cur.delete(piece);
+          const set = PIECE_SETS[r.set || 'snowman'];
+          r.pieces = set.parts.map(p => p[0]).filter(p => cur.has(p));   // 正規の順序に並べ替え
+          bpNormalizeCharReward(r);
+        }
+        renderBpRewardEditor();
         renderBpScreen();
-      });
+      };
+      el.addEventListener('change', handler);
     });
   }
 
   // ---------------- パネル配線 ----------------
   function bindPanel() {
+    // 全レンジスライダー: 操作中に塗りも追従
+    const panelEl = $('#rankgenPanel');
+    panelEl.addEventListener('input', (e) => {
+      if (e.target && e.target.type === 'range') syncRangeFill(e.target);
+    });
+
     // 最上位タブ (Store / BlockPass) — ゲーム画面も切り替わる
     $$('.rgTopTab').forEach(b => b.addEventListener('click', () => {
       syncPanelTop(b.dataset.top);
@@ -1640,7 +1828,7 @@
       renderBpEdit(); renderBpScreen();
     });
     $('#rgDelBpTier').addEventListener('click', () => {
-      if (state.bp.columns.length <= 1) { alert('最後のティアは削除できません'); return; }
+      if (state.bp.columns.length <= 1) { showToast('最後のティアは削除できません', false); return; }
       state.bp.columns.pop();
       if (state.bp.header.tier >= state.bp.columns.length) state.bp.header.tier = state.bp.columns.length - 1;
       if (state.bp.claimedUpTo >= state.bp.columns.length) state.bp.claimedUpTo = state.bp.columns.length - 1;
@@ -1649,8 +1837,9 @@
     });
 
     $('#rgRandom').addEventListener('click', randomize);
-    $('#rgReset').addEventListener('click', () => {
-      if (!confirm('編集内容をすべてリセットしますか？ (自動保存も消去されます)')) return;
+    $('#rgReset').addEventListener('click', async () => {
+      const ok = await rgDialog({ title: 'リセット', body: '編集内容をすべて初期値に戻します。<br>自動保存された内容も消去されます。', ok: 'リセットする', cancel: 'キャンセル' });
+      if (!ok) return;
       try { localStorage.removeItem(LS_KEY); } catch (e) { /* ignore */ }
       state = defaultState();
       state.bp = BP_DEFAULT ? JSON.parse(JSON.stringify(BP_DEFAULT)) : fallbackBp();
@@ -1660,11 +1849,13 @@
         state.bp.promo || {});
       bpMigrateHeader(state.bp.header);
       bpXpSync();
+      sanitizeState();
       bpEditTier = 0;
       updatePanelInputs(); applyAll();
       setScreen('store');
       setStoreView('detail');
       refreshColorControls();
+      showToast('初期値に戻しました');
     });
     $('#rgSavePng').addEventListener('click', exportPng);
   }
@@ -1687,13 +1878,14 @@
     renderSkinGrid();
     refreshColorControls();
     renderNamePalette();
+    syncAllRangeFills();
     if (state.bp) renderBpEdit();
   }
 
   // ---------------- ランダム ----------------
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
   function randomize() {
-    const r = () => Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0');
+    const r = () => '#' + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0');
     const rank = activeRank();
     rank.title = pick(['HyperRank', 'MegaRank', 'UltraRank', 'NetherRank', 'AquaRank', 'TurboRank', 'CrownRank', 'CosmicRank']);
     rank.subscribe = pick(['Subscribe', 'Subscribe · $9.99/month', 'Subscribe · $14.99/month', 'Subscribe · $19.99/month']);
@@ -1703,7 +1895,7 @@
     state.nametag = pick(['UnrulyPenguin77', 'SneakyLlama42', 'CrazyWaffle9', 'TurboMelon21', 'FunkyNoodle8', 'SpicyPickle13', 'WobblyBadge55', 'JollyCarrot3']) + (Math.random() < 0.5 ? Math.floor(Math.random() * 100) : '');
     state.nameColour = pick(Object.keys(NAME_COLOUR_HEX));
     state.plus = Math.random() < 0.7;
-    rank.colors = { grad0: '#1a1f2e', grad1: r(), grad2: r(), grad3: r(), hyper: pick(['#3fd2f2', '#ffd700', '#ff66cc', '#7dff9e', '#ff9c54']), tile: '#3c4b68', icon: '#85baff', free: '#cfcfcf' };
+    rank.colors = { grad0: '#1a1f2e', grad1: r(), grad2: r(), grad3: r(), hyper: pick(['#3fd2f2', '#ffd700', '#ff66cc', '#7dff9e', '#ff9c54']), tile: '#3c4b68', icon: '#85baff', free: '#cfcfcf', border: pick(['#4f94f1', '#b6830e', '#3fd2f2']) };
     for (const g of rank.groups) {
       for (const it of g.items) {
         if (Math.random() < 0.4) it.icon = pick(Object.keys(ICONS));
@@ -1711,12 +1903,13 @@
         it.hyper = pick(['2', '7', '16', '12', '90', '120', '200', '500']);
       }
     }
-    const cats = ['skin', 'head', 'eyebrows', 'eyes', 'hat', 'back', 'body', 'legs', 'shoes'];
+    // スキン / ケープ / ペット — 「なし」は選ばない
+    const cats = ['skin', 'head', 'eyebrows', 'eyes', 'hat', 'back', 'body', 'legs', 'shoes', 'cape'];
     for (const cat of cats) {
-      const items = cosmeticItems(cat);
+      const items = cosmeticItems(cat).filter(x => x.name !== cat + '_none');
       if (items.length) state.skin[cat] = pick(items).name;
     }
-    const pets = cosmeticItems('pet');
+    const pets = cosmeticItems('pet').filter(x => x.name !== 'pet_none');
     if (pets.length) state.skin.pet = pick(pets).name;
     // ネームタグ (バッジ色 / 背景色)
     state.nametagOpts = state.nametagOpts || { badge: true, badgeTop: '#62a8ff', badgeBottom: '#3550e6', bg: '#22283b' };
@@ -1784,7 +1977,7 @@
       _ccRegistry[key] = defs[key];
       el.classList.add('built');
       el.innerHTML =
-        `<div class="rgCcRow"><span class="rgCcSwatch"></span><input class="rgCcHex" type="text" spellcheck="false" maxlength="7"><button class="rgCcToggle" title="スライダーを開閉">▾</button></div>` +
+        `<div class="rgCcRow"><span class="rgCcSwatch"></span><input class="rgCcHex" type="text" spellcheck="false" maxlength="7"><button class="rgCcToggle" title="スライダーを開閉">${svgIcon('angle-down', 'rgCaret')}</button></div>` +
         `<div class="rgCcSliders" style="display:none">` +
         `<div class="rgCcSlider" data-ch="h"><span>H</span><input type="range" min="0" max="360" step="1"><b></b></div>` +
         `<div class="rgCcSlider" data-ch="s"><span>S</span><input type="range" min="0" max="100" step="1"><b></b></div>` +
@@ -1866,13 +2059,15 @@
     { id: 'subscribe', sel: '#rankgenSubscribe', label: 'サブスク文言', tab: ['store', 'basic'], focus: '#rgSubscribe' },
     { id: 'buy', sel: '.StoreDetailView .StoreCtaLabelFirst', label: '購入ボタン', tab: ['store', 'basic'], focus: '#rgBuyLabel' },
     { id: 'wallet', sel: '#rankgenWallet', label: 'ウォレット', tab: ['store', 'basic'], focus: '#rgWallet' },
-    { id: 'stage', sel: '#rankgenStage3d', label: 'ネームタグ / スキン', tab: ['store', 'nametag'], focus: '#rgNametag' },
+    // ランクタイル (ストアトップ) はステージ領域より先に判定する
+    // (タイル内のキャラプレビューをクリックしても「ランクタイル」として扱う)
+    { id: 'ranktile', sel: '[data-ranktile]', label: 'ランクタイル', tab: ['store', 'ranks'] },
+    { id: 'stage', sel: '.HyperRankStageLive, #rankgenStage3d', label: 'ネームタグ / スキン', tab: ['store', 'nametag'], focus: '#rgNametag' },
     { id: 'benefits', sel: '#rankgenBenefitGroups', label: 'ゲーム特典', tab: ['store', 'perks'] },
     { id: 'tiles', sel: '#rankgenTiles', label: '特典タイル', tab: ['store', 'perks'] },
     { id: 'bpteaser', sel: '.HyperRankBattlePassPerk', label: 'Block Pass 紹介タイル', tab: ['store', 'perks'], focus: '#rgBpTitle' },
     { id: 'bpfeat', sel: '#rankgenBpRewards', label: 'Block Pass 紹介報酬', tab: ['store', 'perks'], focus: '#rgBpTitle' },
     // ストアトップ
-    { id: 'ranktile', sel: '[data-ranktile]', label: 'ランクタイル', tab: ['store', 'ranks'] },
     { id: 'promo', sel: '#rankgenBanner', label: 'プロモバナー', tab: ['blockpass', 'bpPromo'] },
     // Block Pass 画面
     { id: 'bpTitle', sel: '.SeasonPassHeaderTitle', label: 'Block Pass タイトル', tab: ['blockpass', 'bpProgress'], focus: '#rgBpHTitle' },
@@ -1904,13 +2099,13 @@
       document.body.appendChild(ov);
     }
     const r = el.getBoundingClientRect();
-    ov.style.display = '';
+    ov.style.display = 'block';
     ov.style.left = (r.left - 3) + 'px';
     ov.style.top = (r.top - 3) + 'px';
     ov.style.width = (r.width + 6) + 'px';
     ov.style.height = (r.height + 6) + 'px';
     const lbl = $('.rgRegionLabel', ov);
-    if (lbl) lbl.textContent = '✏ ' + label;
+    if (lbl) lbl.textContent = label;
   }
 
   function hideRegionOverlay() {
@@ -1954,6 +2149,8 @@
     }, { passive: true });
 
     // クリックで左パネルの該当項目へ
+    // (捕捉フェーズで先に判定: ランクタイル等はクリック自身が DOM を
+    //  再構築するため、バブル時に要素が detach されて領域判定が失敗する)
     document.addEventListener('click', (e) => {
       const modeEl = $('#rgEditMode');
       if (!modeEl || !modeEl.checked) return;
@@ -1979,7 +2176,7 @@
         return;
       }
       openPanelTab(hit.def.tab[0], hit.def.tab[1], hit.def.focus);
-    });
+    }, true);
 
     // 右クリックメニュー
     document.addEventListener('contextmenu', (e) => {
@@ -2008,10 +2205,10 @@
     const m = document.createElement('div');
     m.id = 'rgContextMenu';
     m.innerHTML =
-      (hit ? `<button class="rgCmItem rgCmMain" data-act="edit">✏ ${esc(hit.def.label)} を編集</button>` : '') +
-      `<button class="rgCmItem" data-act="random">🎲 ランダム生成</button>` +
-      `<button class="rgCmItem" data-act="png">💾 画像を保存 (PNG)</button>` +
-      `<button class="rgCmItem" data-act="copy">📋 画像をクリップボードにコピー</button>`;
+      (hit ? `<button class="rgCmItem rgCmMain" data-act="edit">${esc(hit.def.label)} を編集</button>` : '') +
+      `<button class="rgCmItem" data-act="random">ランダム生成</button>` +
+      `<button class="rgCmItem" data-act="png">画像を保存 (PNG)</button>` +
+      `<button class="rgCmItem" data-act="copy">画像をクリップボードにコピー</button>`;
     document.body.appendChild(m);
     const mw = m.offsetWidth || 230, mh = m.offsetHeight || 120;
     m.style.left = Math.min(x, window.innerWidth - mw - 8) + 'px';
@@ -2057,28 +2254,88 @@
     t._tm = setTimeout(() => t.classList.remove('rgToastShow'), 2200);
   }
 
+  // ---------------- 確認ダイアログ (ブラウザ標準ダイアログの代わり) ----------------
+  function rgDialog(opts) {
+    opts = opts || {};
+    return new Promise((res) => {
+      closeRgDialog();
+      const wrap = document.createElement('div');
+      wrap.id = 'rgDialog';
+      wrap.innerHTML =
+        `<div class="rgDialogBox">` +
+        `<div class="rgDialogTitle">${esc(opts.title || '確認')}</div>` +
+        `<div class="rgDialogBody">${opts.body || ''}</div>` +
+        `<div class="rgDialogBtns">` +
+        `<button class="rgDialogBtn rgDialogCancel">${esc(opts.cancel || 'キャンセル')}</button>` +
+        `<button class="rgDialogBtn rgDialogOk">${esc(opts.ok || 'OK')}</button>` +
+        `</div></div>`;
+      document.body.appendChild(wrap);
+      const done = (v) => { closeRgDialog(); res(v); };
+      wrap.addEventListener('click', (e) => { if (e.target === wrap) done(false); });
+      wrap.querySelector('.rgDialogCancel').addEventListener('click', () => done(false));
+      wrap.querySelector('.rgDialogOk').addEventListener('click', () => done(true));
+      document.addEventListener('keydown', function escKey(ev) {
+        if (ev.key === 'Escape') { document.removeEventListener('keydown', escKey); done(false); }
+      });
+    });
+  }
+  function closeRgDialog() {
+    const d = document.getElementById('rgDialog');
+    if (d) d.remove();
+  }
+
+  // ---------------- レンジスライダーの塗り (--rgPct) ----------------
+  function syncRangeFill(inp) {
+    if (!inp || inp.type !== 'range') return;
+    const min = parseFloat(inp.min) || 0;
+    const max = parseFloat(inp.max);
+    const v = parseFloat(inp.value);
+    if (!(max > min)) { inp.style.setProperty('--rgPct', '0%'); return; }
+    const pct = Math.max(0, Math.min(100, (v - min) / (max - min) * 100));
+    inp.style.setProperty('--rgPct', pct.toFixed(1) + '%');
+  }
+  function syncAllRangeFills() {
+    $$('#rankgenPanel input[type=range]').forEach(syncRangeFill);
+  }
+
   function buildSaveDock() {
     if (document.getElementById('rgSaveDock')) return;
     const dock = document.createElement('div');
     dock.id = 'rgSaveDock';
     dock.innerHTML =
-      `<div class="rgDockBtn rgDockMain">${'<span class="rgDockIcon">💾</span> 保存'}<small>ホバーで展開</small></div>` +
+      `<button class="rgDockBtn rgDockMain" data-act="toggle" aria-expanded="false">保存</button>` +
       `<div class="rgDockMenu">` +
-      `<button class="rgDockBtn" data-act="png">🖼 画像を保存 (PNG)</button>` +
-      `<button class="rgDockBtn" data-act="copy">📋 画像をクリップボードにコピー</button>` +
-      `<button class="rgDockBtn" data-act="random">🎲 ランダム生成</button>` +
-      `<button class="rgDockBtn" data-act="reset">♻ リセット</button>` +
+      `<button class="rgDockBtn" data-act="png">画像を保存 (PNG)</button>` +
+      `<button class="rgDockBtn" data-act="copy">画像をクリップボードにコピー</button>` +
+      `<button class="rgDockBtn" data-act="random">ランダム生成</button>` +
+      `<button class="rgDockBtn" data-act="reset">リセット</button>` +
       `</div>`;
     document.body.appendChild(dock);
+    const setDockOpen = (open) => {
+      dock.classList.toggle('open', open);
+      const main = dock.querySelector('.rgDockMain');
+      if (main) main.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
     dock.addEventListener('click', (e) => {
+      const main = e.target.closest('.rgDockMain');
       const btn = e.target.closest('.rgDockBtn[data-act]');
+      if (main && !btn) { setDockOpen(!dock.classList.contains('open')); return; }
       if (!btn) return;
       const act = btn.dataset.act;
-      if (act === 'png') exportPng();
+      if (act !== 'toggle') setDockOpen(false);
+      if (act === 'toggle') setDockOpen(!dock.classList.contains('open'));
+      else if (act === 'png') exportPng();
       else if (act === 'copy') copyPng();
       else if (act === 'random') randomize();
       else if (act === 'reset') { const r = $('#rgReset'); if (r) r.click(); }
     });
+    // メニュー外のクリックで閉じる
+    setTimeout(() => {
+      document.addEventListener('pointerdown', (e) => {
+        if (!dock.classList.contains('open')) return;
+        if (!e.target.closest('#rgSaveDock')) setDockOpen(false);
+      });
+    }, 0);
   }
 
   // ---------------- PNG 書き出し (オフスクリーン合成: 画面は一切動かない) ----------------
@@ -2149,7 +2406,7 @@
       a.download = String(exportBaseName()).replace(/[^\w-]+/g, '_') + '_' + Date.now() + '.png';
       a.click();
       showToast('PNG を保存しました');
-    }, '💾 画像を保存');
+    }, '画像を保存');
   }
 
   async function copyPng() {

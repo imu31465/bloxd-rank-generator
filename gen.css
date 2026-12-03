@@ -78,21 +78,22 @@ html.rgPanel .EverythingMenuContainer {
 .rgTopTab:hover { background: var(--rgTile); color: #fff; }
 .rgTopTab.on { background: var(--rgTile); color: var(--rgGold); border-bottom-color: var(--rgGold); }
 
-/* サブタブ */
-.rgSubTabs { display: flex; flex-wrap: wrap; flex: none; background: #232a40; border-bottom: 1px solid var(--rgBorder); }
+/* サブタブ — 常に1行・固定高 (タブ切替でレイアウトが動かないように) */
+.rgSubTabs { display: flex; flex-wrap: nowrap; justify-content: space-between; flex: none; background: #232a40; border-bottom: 1px solid var(--rgBorder); overflow: hidden; }
 .rgTab {
-  flex: 1 1 auto;
-  padding: .48rem .35rem;
+  flex: 0 1 auto;
+  padding: .48rem .3rem;
   background: transparent; color: var(--rgDim);
   border: 0; border-bottom: .18rem solid transparent;
-  font-family: inherit; font-weight: 700; font-size: .74rem;
-  cursor: pointer; white-space: nowrap;
+  font-family: inherit; font-weight: 700; font-size: .68rem;
+  cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  min-width: 0;
 }
 .rgTab:hover { background: var(--rgTile); color: #fff; }
 .rgTab.on { color: var(--rgGold); border-bottom-color: var(--rgGold); background: var(--rgTile); }
 
-/* 本体 */
-.rgBody { flex: 1; overflow-y: auto; padding: .8rem; display: flex; flex-direction: column; }
+/* 本体 — スクロールバーの有無で幅が変わらないように */
+.rgBody { flex: 1; overflow-y: auto; padding: .8rem; display: flex; flex-direction: column; scrollbar-gutter: stable; }
 .rgPages { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 .rgSubPages { display: flex; flex-direction: column; gap: .8rem; }
 .rgPage { display: flex; flex-direction: column; gap: .8rem; }
@@ -103,11 +104,13 @@ html.rgPanel .EverythingMenuContainer {
 .rgNote { font-size: .72rem; color: var(--rgDim); line-height: 1.5; }
 .rgInlineLbl { color: var(--rgGold); font-weight: 800; }
 
-/* ===================== 入力欄 (全コントロール統一デザイン) ===================== */
+/* ===================== 入力欄 (全コントロール統一デザイン・紺色) ===================== */
 #rankgenPanel label { font-size: .74rem; color: var(--rgDim); display: block; line-height: 1.3; margin: 0; font-weight: 600; }
+/* type属性の無い <input> (既定の text) も含めて統一 */
 #rankgenPanel input[type=text],
 #rankgenPanel input[type=number],
 #rankgenPanel input[type=search],
+#rankgenPanel input:not([type]),
 #rankgenPanel select,
 #rankgenPanel textarea {
   width: 100%;
@@ -136,6 +139,7 @@ html.rgPanel .EverythingMenuContainer {
 #rankgenPanel input[type=text]:focus,
 #rankgenPanel input[type=number]:focus,
 #rankgenPanel input[type=search]:focus,
+#rankgenPanel input:not([type]):focus,
 #rankgenPanel select:focus,
 #rankgenPanel textarea:focus {
   border-color: var(--rgBlue);
@@ -272,27 +276,137 @@ html.rgPanel .EverythingMenuContainer {
   cursor: pointer; aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
   padding: 2px; min-width: 0;
 }
-.rgSkinCell img { max-width: 100%; max-height: 100%; object-fit: contain; pointer-events: none; }
+.rgSkinCell img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+/* ドット絵 (縮小前提でない小画像) は、にじませず拡大 */
+.rgSkinCell img.px { image-rendering: pixelated; }
 .rgSkinCell:hover { border-color: var(--rgDim); }
 .rgSkinCell.on { border-color: var(--rgGold); }
 .rgSkinCell.none span { color: var(--rgDim); font-size: .72rem; font-weight: 700; }
 
-/* エディタ行 (特典/BlockPass) */
-.rgGroup, .rgItem, .rgTileEdit, .rgBpEdit, .rgSlotEdit {
-  background: var(--rgBgDark); border: 1px solid var(--rgBorder); border-radius: var(--rgRadius);
-  padding: .5rem; display: flex; flex-direction: column; gap: .35rem; margin-bottom: .5rem;
+/* ===================== 特典タブ: 折りたたみセクション + 整列グリッド ===================== */
+.rgSec {
+  background: var(--rgBox);
+  border: 1px solid var(--rgBorder);
+  border-radius: var(--rgRadius);
+  overflow: hidden;
 }
-.rgGroupHead, .rgItem, .rgTileEdit.rgPerkEdit, .rgBpEdit { display: flex; gap: .35rem; align-items: center; }
-.rgGroupHead input, .rgItem input, .rgTileEdit.rgPerkEdit input, .rgBpEdit input { flex: 1; min-width: 0; }
-.rgGroupHead { margin-bottom: .35rem; }
+.rgSec + .rgSec { margin-top: .8rem; }
+.rgSec > summary {
+  display: flex; align-items: baseline; gap: .5rem;
+  padding: .65rem .8rem;
+  cursor: pointer; user-select: none;
+  list-style: none;
+}
+.rgSec > summary::-webkit-details-marker { display: none; }
+.rgSec > summary::before {
+  content: '';
+  width: 0; height: 0;
+  border-left: .35rem solid var(--rgGold);
+  border-top: .28rem solid transparent;
+  border-bottom: .28rem solid transparent;
+  transition: transform .12s ease;
+  flex: none;
+  align-self: center;
+}
+.rgSec[open] > summary::before { transform: rotate(90deg); }
+.rgSec > summary b { font-size: .78rem; font-weight: 800; color: var(--rgLite); letter-spacing: .03em; }
+.rgSec > summary small { font-size: .64rem; color: var(--rgDim); font-weight: 600; }
+.rgSec > summary:hover b { color: #fff; }
+.rgSecBody { padding: .1rem .8rem .8rem; display: flex; flex-direction: column; gap: .5rem; }
+
+/* 整列グリッド: 各行はプレースホルダーで項目を示す (列ヘッダーは不要) */
+.rgItem {
+  display: grid;
+  gap: .3rem .35rem;
+  align-items: center;
+  background: var(--rgBgDark);
+  border: 1px solid var(--rgBorder);
+  border-radius: var(--rgRadius);
+  padding: .3rem;
+}
+/* ゲーム特典: 2行 (アイコン+項目名 / 補足+Free+ランク値) */
+#rgGroups .rgItem {
+  grid-template-columns: 6rem minmax(0,1fr) 2.6rem 2.6rem 1.5rem;
+  grid-template-areas:
+    "icon label label label del"
+    "sub  sub   free  hyper del";
+}
+#rgGroups .rgItem .cIcon { grid-area: icon; }
+#rgGroups .rgItem .cLabel { grid-area: label; }
+#rgGroups .rgItem .cSub { grid-area: sub; }
+#rgGroups .rgItem .cFree { grid-area: free; }
+#rgGroups .rgItem .cHyper { grid-area: hyper; }
+#rgGroups .rgItem .cDel { grid-area: del; }
+/* 小タイル: 2行 (アイコン+タイトル / 補足) */
+#rgTilesEdit .rgItem {
+  grid-template-columns: 6rem minmax(0,1fr) 3.4rem 1.5rem;
+  grid-template-areas:
+    "icon title rain del"
+    "icon sub   rain del";
+}
+#rgTilesEdit .rgItem .cIcon { grid-area: icon; }
+#rgTilesEdit .rgItem .cTitle { grid-area: title; }
+#rgTilesEdit .rgItem .cSub { grid-area: sub; }
+#rgTilesEdit .rgItem .cRain { grid-area: rain; }
+#rgTilesEdit .rgItem .cDel { grid-area: del; }
+/* ランクタイルの特典リスト: 1行 */
+#rgTilePerks .rgItem {
+  grid-template-columns: 6rem minmax(0,1fr) 3.4rem 1.5rem;
+  grid-template-areas: "icon label rain del";
+}
+#rgTilePerks .rgItem .cIcon { grid-area: icon; }
+#rgTilePerks .rgItem .cLabel { grid-area: label; }
+#rgTilePerks .rgItem .cRain { grid-area: rain; }
+#rgTilePerks .rgItem .cDel { grid-area: del; }
+/* 注記: 1行 */
+#rgFactsEdit .rgItem {
+  grid-template-columns: 6rem minmax(0,1fr) 1.5rem;
+  grid-template-areas: "icon label del";
+}
+#rgFactsEdit .rgItem .cIcon { grid-area: icon; }
+#rgFactsEdit .rgItem .cLabel { grid-area: label; }
+#rgFactsEdit .rgItem .cDel { grid-area: del; }
+/* Block Pass 紹介の報酬: 2行 (報酬名 / 画像+設定) */
+#rgBpEdit .rgItem {
+  grid-template-columns: minmax(0,1.1fr) minmax(0,1fr) 1.5rem;
+  grid-template-areas:
+    "name name del"
+    "img  checks del";
+}
+#rgBpEdit .rgItem .cName { grid-area: name; }
+#rgBpEdit .rgItem .cImg { grid-area: img; }
+#rgBpEdit .rgItem .cChecks { grid-area: checks; }
+#rgBpEdit .rgItem .cDel { grid-area: del; }
+.rgItem > input, .rgItem > select { font-size: .78rem; padding: .28rem .4rem; }
+.rgItem .rgIconWrap select { width: 100%; font-size: .7rem; padding: .2rem .3rem; }
+.rgItem .rgIconWrap svg { width: .9rem; height: .9rem; }
+.rgItem .cDel { justify-self: end; padding: .15rem !important; width: 1.5rem; display: inline-flex; align-items: center; justify-content: center; }
+.rgMiniChecks { display: flex; flex-direction: column; gap: .15rem; font-size: .66rem; }
+.rgMiniChecks .rgCheck { gap: .3rem; }
+
+/* キャラセットのパーツ選択 */
+.rgPieceChecks { display: flex; flex-wrap: wrap; gap: .3rem .7rem; padding: .15rem 0; }
+.rgPieceChecks .rgCheck { font-size: .74rem; }
+
+/* グループ (特典リスト) */
+.rgGroup {
+  background: var(--rgBgDark);
+  border: 1px solid var(--rgBorder);
+  border-left: .3rem solid var(--rgTile);
+  border-radius: var(--rgRadius);
+  padding: .5rem;
+  display: flex; flex-direction: column; gap: .35rem;
+}
+.rgGroupHead { display: flex; gap: .35rem; align-items: center; }
+.rgGroupHead input { flex: 1; min-width: 0; font-size: .8rem; padding: .3rem .45rem; }
 .rgGroup > .rgAdd { margin-top: .1rem; }
-.rgIconWrap { display: flex; align-items: center; gap: .3rem; flex: none; }
+.rgGroup .rgRowHdr { padding-left: 0; }
+.rgIconWrap { display: flex; align-items: center; gap: .3rem; flex: none; min-width: 0; }
 .rgIconWrap svg { width: 1.05rem; height: 1.05rem; color: var(--rgLite); flex: none; }
-.rgIconWrap select { max-width: 7.2rem; }
-.rgNum { max-width: 3.4rem; text-align: center; }
+.rgNum { text-align: center; }
 .rgSlotTitle { font-size: .75rem; font-weight: 800; color: var(--rgGold); text-transform: uppercase; letter-spacing: .04em; }
 .rgWide { flex: none; }
-input.rgILabel, input.rgISub { min-width: 0; }
+.rgRankKind { max-width: 6.2rem; font-size: .74rem !important; padding: .3rem .35rem !important; }
 
 /* プリセットカラー */
 .rgPresets { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .2rem; }
@@ -349,12 +463,12 @@ input.rgILabel, input.rgISub { min-width: 0; }
 .rgCmItem:hover { background: var(--rgTile); color: #fff; }
 .rgCmMain { color: var(--rgAccent); }
 
-/* ===================== 右下 保存ドック ===================== */
+/* ===================== 右下 保存ドック (クリックで開閉。ホバーでも開く) ===================== */
 #rgSaveDock {
   position: fixed;
   right: 1rem; bottom: 1rem;
   z-index: 99980;
-  display: flex; flex-direction: column; align-items: flex-end; gap: .45rem;
+  display: flex; flex-direction: column; align-items: flex-end;
 }
 #rgSaveDock .rgDockBtn {
   display: flex; align-items: center; gap: .4rem;
@@ -367,25 +481,68 @@ input.rgILabel, input.rgISub { min-width: 0; }
   cursor: pointer;
   box-shadow: 0 6px 20px rgba(0, 0, 0, .45);
   transition: background .12s ease;
+  width: 100%;
 }
 #rgSaveDock .rgDockBtn:hover { background: var(--rgTile); }
 #rgSaveDock .rgDockMain {
   background: linear-gradient(180deg, #ffce4d, #ffb914);
   border-color: #8a5a00; color: #241500;
-  padding: .6rem 1rem;
+  padding: .65rem 1.1rem;
+  width: auto; align-self: flex-end;
 }
-#rgSaveDock .rgDockMain small { display: block; font-size: .6rem; font-weight: 600; opacity: .75; }
 #rgSaveDock .rgDockMain:hover { filter: brightness(1.06); }
+#rgSaveDock .rgDockMain::after {
+  content: '';
+  width: 0; height: 0;
+  border-top: .32rem solid #241500;
+  border-left: .28rem solid transparent;
+  border-right: .28rem solid transparent;
+  margin-left: .4rem;
+}
+#rgSaveDock.open .rgDockMain::after { transform: rotate(180deg); }
 #rgSaveDock .rgDockMenu {
   position: absolute;
-  right: 0; bottom: calc(100% + .5rem);
+  right: 0; bottom: 100%;
   display: flex; flex-direction: column; gap: .3rem;
+  padding: .3rem;
   opacity: 0; transform: translateY(6px); pointer-events: none;
   transition: opacity .12s ease, transform .12s ease;
 }
-#rgSaveDock:hover .rgDockMenu, #rgSaveDock .rgDockMenu:hover {
+/* クリックで開いた状態、またはホバー中は表示 (隙間なく続けてカーソルを動かせる) */
+#rgSaveDock.open .rgDockMenu, #rgSaveDock:hover .rgDockMenu {
   opacity: 1; transform: translateY(0); pointer-events: auto;
 }
+
+/* ===================== 確認ダイアログ ===================== */
+#rgDialog {
+  position: fixed; inset: 0;
+  z-index: 100001;
+  background: rgba(8, 11, 20, .66);
+  display: flex; align-items: center; justify-content: center;
+}
+.rgDialogBox {
+  width: min(92vw, 22rem);
+  background: var(--rgBox);
+  border: 1px solid var(--rgBorder);
+  border-radius: .5rem;
+  box-shadow: 0 14px 44px rgba(0, 0, 0, .6);
+  padding: .9rem .9rem .8rem;
+}
+.rgDialogTitle { font-size: .95rem; font-weight: 800; color: var(--rgGold); letter-spacing: .02em; }
+.rgDialogBody { font-size: .8rem; color: #e8ecf5; line-height: 1.55; margin: .5rem 0 .8rem; }
+.rgDialogBtns { display: flex; gap: .5rem; }
+.rgDialogBtn {
+  flex: 1;
+  background: var(--rgBgDark); color: #fff;
+  border: 1px solid var(--rgBorder);
+  border-radius: var(--rgRadius);
+  padding: .5rem;
+  font-family: inherit; font-size: .82rem; font-weight: 700;
+  cursor: pointer;
+}
+.rgDialogBtn:hover { background: var(--rgTile); }
+.rgDialogOk { background: linear-gradient(180deg, #ffce4d, #ffb914); border-color: #8a5a00; color: #241500; }
+.rgDialogOk:hover { filter: brightness(1.06); background: linear-gradient(180deg, #ffce4d, #ffb914); }
 
 /* ===================== トースト ===================== */
 #rgToast {
@@ -411,6 +568,20 @@ input.rgILabel, input.rgISub { min-width: 0; }
 #rankgenPanel ::-webkit-scrollbar-track { background: var(--rgBgDark); }
 #rankgenPanel ::-webkit-scrollbar-thumb { background: var(--rgTile); border: 2px solid var(--rgBgDark); border-radius: .5rem; }
 #rankgenPanel ::-webkit-scrollbar-thumb:hover { background: #4d6187; }
+
+/* BP Hyper/Free 枠エディタ */
+.rgSlotEdit {
+  background: var(--rgBgDark);
+  border: 1px solid var(--rgBorder);
+  border-left: .3rem solid var(--rgTile);
+  border-radius: var(--rgRadius);
+  padding: .5rem;
+  display: flex; flex-direction: column; gap: .4rem;
+}
+.rgSlotEdit select, .rgSlotEdit input { font-size: .8rem; }
+
+/* カラーコントロールの開閉アイコン */
+.rgCcToggle .rgCaret { width: .7rem; height: .7rem; }
 
 /* 3Dプレビューのエラー表示 */
 .RankGen3dError { color: #ff9c9c; font-size: .8rem; padding: 1rem; }
