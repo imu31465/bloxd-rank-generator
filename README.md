@@ -1,36 +1,47 @@
-# bloxd-rank-generator
+# HyperRank Store Page — Recreation & Customizer
 
-https://bloxd.io/store/hyperrank の HyperRank ストアページを完全再現したランクページ・ジェネレーターです。
-文字列・配色・スキン・コスメ・ネームタグをカスタマイズして PNG 画像として保存できます。
+An unofficial, fan-made recreation of the bloxd.io HyperRank store page, with a
+customizer panel that lets you edit the rank name, perks, colors, the 3D
+character's skin, cosmetics, cape and pet — then export the result as a PNG
+image.
 
-## 使い方
+## Usage
 
-1. ページを開くと本家ストアと同じ HyperRank ページが表示されます（左の 3D キャラクターはドラッグで回転・ホイールでズーム可能）
-2. 画面左の「◀」ボタンでジェネレーターパネルを開閉
-3. 各タブでカスタマイズ:
-   - **基本**: ランク名 / 購入文言 / 価格 / ウォレット / Block Pass タイトル / **ネームタグ（名前）** / **名前の色**
-   - **配色**: ページ全体のグラデーション・特典数値色など 8 色＋プリセット 6 種
-   - **スキン**: 全 11 スロット（肌・髪・まゆげ・目・帽子・背中・トップス・手・ボトムス・靴・ケープ）＋ペット。全コスメ対応（スノーマン・ジョリー・スキー・トナカイ等）
-   - **特典**: 特典グループ・項目・アイコン（全 FontAwesome）・Free/Hyper 数値を自由に編集・追加
-   - **BlockPass**: 報酬（画像選択・オーロラ表示・Hyper 枠）と +N の編集
-4. 「🎲 ランダム」でランダム生成、「画像を保存 (PNG)」で 2 倍解像度の PNG をダウンロード
-5. パネルを閉じると本家と同じ表示になります
+1. Open `index.html` in a browser (or serve the folder with any static file
+   server).
+2. The page shows the HyperRank store layout with a 3D character on the left —
+   drag it to rotate, just like the original.
+3. Use the "◀" button to open or hide the customizer panel.
+4. Tabs:
+   - **Basic** — rank name, subscribe text, discount badge, price, wallet,
+     nametag text and name color
+   - **Colors** — page gradient and perk number colors (6 presets)
+   - **Skin** — all 11 cosmetic slots (skin, hair, eyebrows, eyes, hat, back,
+     top, hands, bottom, shoes, cape) plus pets
+   - **Perks** — edit perk groups, items, icons (225 Font Awesome icons) and
+     Free / Hyper values
+   - **Block Pass** — edit reward tiles and the "+N" badge
+5. "🎲 Random" generates a random configuration; "Save PNG" exports the page
+   as a 2x-resolution PNG.
 
-## 本家との一致要素
+## Rendering details
 
-- 本家ストアの DOM / CSS チャンクをそのまま使用（ヘッダー・特典リスト・タイル・Block Pass 報酬まで同一）
-- 3D キャラクター: 本家と同じ Babylon.js レンダリング仕様
-  - カメラ: yaw 0.61π / pitch π/2.05 / radius 33 ＋ 本家と同一の装備高さによる rise 補正
-  - モデル: 本家 Player_Model (GLB) ＋ コスメアタッチメント (85 種 GLB)
-  - スキン: 本家 Player_Atlas (2048x2048) のタイル合成を同一順序で再現
-  - ネームタグ: 本家仕様（背景 #22283b / HyperRank バッジ #4f94f1＋稲妻ロゴ / JetBrains Mono ExtraBold / #dff8ff 名前色 / 影付き文字 / 装備に応じたサイズ fit）
-  - ランダムネーム・名前色 11 色は本家の nameColour パレットと同一
-- デフォルト表示は本家のストア表示キャラクター（スノーマン＋スキー＋トナカイペット）と同一構成
+The 3D character preview reproduces the original renderer closely:
 
-## 技術
+- Babylon.js scene with the same camera framing (yaw 0.61π, pitch π/2.05,
+  radius 33) and the same worn-height-based camera rise
+- The player model with its atlas-based skin compositing, in the original
+  tile order
+- Cosmetic attachments (hats, full-body sets like the snowman, skis, capes,
+  pets) placed on the matching player nodes, using the original definitions
+  and positioning math
+- The HyperRank nametag drawn to the original spec: gradient lightning badge,
+  JetBrains Mono ExtraBold name with 4-direction text shadow, and the original
+  plane sizing formula
+- Pets bob and play their fly animation
 
-- 純静的サイト（GitHub Pages でホスト可能・ビルド不要）
-- `char3d.js`: Babylon.js キャラクターレンダラー（本家 rnibpp.184/153/303/267 チャンクから抽出した仕様）
-- `app.js`: ジェネレーター UI と状態管理
-- `worn_heights_data.js`: 本家の装備高さマップ（カメラ rise 計算用）
-- `vendor/`: Babylon.js・GLB ローダー・html2canvas-pro
+## Not affiliated
+
+This is an unofficial fan project made for fun and is not affiliated with or
+endorsed by bloxd.io. All game content, names and assets belong to their
+respective owners.

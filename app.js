@@ -77,7 +77,7 @@
     try {
       const fa = await fetch('assets/fa_icons.json').then(r => r.json());
       for (const [name, def] of Object.entries(fa)) {
-        if (!ICONS[name]) ICONS[name] = { vb: def.w + ' ' + def.h, d: def.d };
+        if (!ICONS[name]) ICONS[name] = { vb: '0 0 ' + def.w + ' ' + def.h, d: def.d };
       }
     } catch (e) { console.warn('fa icons load failed', e); }
 
@@ -293,11 +293,16 @@
     toggle.id = 'rankgenPanelToggle';
     toggle.textContent = '◀';
     toggle.title = 'パネル開閉 (パネルを隠すと本家同様の表示になります)';
-    toggle.addEventListener('click', () => {
+    const positionToggle = () => {
       const p = $('#rankgenPanel');
-      const closed = p.classList.toggle('closed');
-      toggle.textContent = closed ? '▶' : '◀';
-      toggle.style.left = closed ? '0' : '340px';
+      toggle.style.left = (p && !p.classList.contains('closed')) ? p.offsetWidth + 'px' : '0';
+    };
+    positionToggle(); // パネルは初期状態で開 = トグルも右端に
+    window.addEventListener('resize', positionToggle);
+    toggle.addEventListener('click', () => {
+      $('#rankgenPanel').classList.toggle('closed');
+      toggle.textContent = $('#rankgenPanel').classList.contains('closed') ? '▶' : '◀';
+      positionToggle();
     });
     document.body.appendChild(toggle);
 
