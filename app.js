@@ -132,7 +132,10 @@
       storeNew: false,
       nametag: 'UnrulyPenguin77',
       nameColour: 'default',           // パレットキー または #rrggbb
-      nametagOpts: { badge: true, badgeTop: '#62a8ff', badgeBottom: '#3550e6', bg: '#22283b' },
+      // ネームタグのランクリスト (本家: ranks 配列 — hyper は重複して複数付け可能)
+      ntRanks: [{ id: 'hyper' }],
+      ntSel: 0,                         // 編集中のランク行
+      nametagOpts: { bg: '#22283b' },   // ネームタグ背景色
       screen: 'store',        // 'store' | 'blockpass'
       storeView: 'detail',    // 'home' | 'detail'
       activeRank: 0,
@@ -172,11 +175,39 @@
 
   function sanitizeState() {
     if (!state) return;
-    // ネームタグ色
+    // ネームタグランク (本家モジュール 703 ZU のランク定義と同一)
+    if (!Array.isArray(state.ntRanks)) {
+      // 旧データ (nametagOpts.badge / badgeTop / badgeBottom) からの移行:
+      // badge=true → [hyper] 1個 (旧カスタムグラデも引き継ぐ)
+      const old = state.nametagOpts || {};
+      const hy = { id: 'hyper' };
+      const t = normHex(old.badgeTop, ''), b = normHex(old.badgeBottom, '');
+      if (t && t !== '#62a8ff') hy.top = t;
+      if (b && b !== '#3550e6') hy.bottom = b;
+      state.ntRanks = old.badge === false ? [] : [hy];
+    }
+    const NT_DEFS = (window.BloxdCharPreview && window.BloxdCharPreview.NT_RANKS) || {};
+    state.ntRanks = state.ntRanks.filter(r => r && NT_DEFS[r.id]).map(r => {
+      const def = NT_DEFS[r.id];
+      const e = { id: r.id };
+      if (def.hyper) {
+        e.top = normHex(r.top, undefined);
+        e.bottom = normHex(r.bottom, undefined);
+      } else {
+        e.main = normHex(r.main, undefined);
+        e.shadow = normHex(r.shadow, undefined);
+      }
+      return e;
+    });
+    if (typeof state.ntSel !== 'number' || state.ntSel < 0 || state.ntSel >= state.ntRanks.length) {
+      state.ntSel = state.ntRanks.length ? 0 : -1;
+    }
+    // ネームタグ背景色
     if (state.nametagOpts) {
-      state.nametagOpts.badgeTop = normHex(state.nametagOpts.badgeTop, '#62a8ff');
-      state.nametagOpts.badgeBottom = normHex(state.nametagOpts.badgeBottom, '#3550e6');
       state.nametagOpts.bg = normHex(state.nametagOpts.bg, '#22283b');
+      delete state.nametagOpts.badge;
+      delete state.nametagOpts.badgeTop;
+      delete state.nametagOpts.badgeBottom;
     }
     if (typeof state.nameColour === 'string' && /^[0-9a-fA-F]{6}$/.test(state.nameColour)) {
       state.nameColour = '#' + state.nameColour.toLowerCase();
@@ -326,6 +357,10 @@
     if (saved) {
       const scr = saved.screen, view = saved.storeView;
       state = Object.assign(state, saved);
+      // 旧バージョン保存データ (ntRanks 無し) は nametagOpts.badge から移行するため
+      // 既定値の ntRanks を落としてから sanitizeState で変換する
+      if (!('ntRanks' in saved)) delete state.ntRanks;
+      if (!('ntSel' in saved)) delete state.ntSel;
       delete state.v;
       bpMigrateHeader(state.bp && state.bp.header);
       bpXpSync();
@@ -363,6 +398,10 @@
         console.warn('3D init failed', e);
         holder.innerHTML = '<div class="RankGen3dError">3Dプレビューを初期化できませんでした</div>';
       });
+      // ネームタグ編集ホット領域 (ネームタグ実位置に追従)
+      ensureNtHot();
+      window.addEventListener('resize', () => updateNtHotRect());
+      setInterval(updateNtHotRect, 500);
     }
 
     setScreen(state.screen === 'blockpass' ? 'blockpass' : 'store');
@@ -668,10 +707,14 @@
       const skinState = Object.assign({}, state.skin, {
         nametag: state.nametag,
         nameColour: resolveNameColour(),
-        nametagOpts: state.nametagOpts || null
+        nametagOpts: {
+          ranks: state.ntRanks || [],
+          bg: (state.nametagOpts && state.nametagOpts.bg) || '#22283b'
+        }
       });
       await preview.setState(skinState, COSMETICS, ATLAS_MAP, PET_DEFS);
     } catch (e) { console.warn(e); }
+    updateNtHotRect();
     scheduleSnapshot();
     persistState();
   }
@@ -1044,15 +1087,27 @@
 
           <div class="rgPage" data-page="nametag" style="display:none">
             <div class="rgBox">
-              <div class="rgBoxTitle">ネームタグ (3D頭上)</div>
+              <div class="rgBoxTitle">ランク — ネームタグの左に並びます</div>
+              <div id="rgNtRankList"></div>
+              <div class="rgNtAddLbl">ランクを追加</div>
+              <div class="rgNtAddRow" id="rgNtRankAdd"></div>
+              <div id="rgNtRankColorsBox">
+                <div class="rgBoxTitle" id="rgNtColorTitle">選択中のランクの色</div>
+                <div class="rgColorCtlWrap"><label id="rgNtC0Lbl">グラデ上</label><div class="rgColorCtl" data-cc="ntC0"></div></div>
+                <div class="rgColorCtlWrap"><label id="rgNtC1Lbl">グラデ下</label><div class="rgColorCtl" data-cc="ntC1"></div></div>
+              </div>
+              <div class="rgNote">本家と同じランクを付けられます。Hyper は何個でも重ねて付けられ、左からの並び順がそのまま表示されます。行をクリックすると色を編集できます。</div>
+            </div>
+            <div class="rgBox">
+              <div class="rgBoxTitle">名前 (3D頭上)</div>
               <label>名前</label><input type="text" id="rgNametag" maxlength="24">
               <label>名前の色 (本家パレット)</label>
               <div class="rgPalette" id="rgNamePalette"></div>
               <div class="rgColorCtlWrap"><label>名前の色 (カスタム)</label><div class="rgColorCtl" data-cc="nameColour"></div></div>
-              <label class="rgCheck"><input type="checkbox" id="rgNtBadge"><span>HyperRankバッジ (稲妻ロゴ) を表示</span></label>
-              <div class="rgColorCtlWrap"><label>バッジ グラデ上</label><div class="rgColorCtl" data-cc="ntBadgeTop"></div></div>
-              <div class="rgColorCtlWrap"><label>バッジ グラデ下</label><div class="rgColorCtl" data-cc="ntBadgeBottom"></div></div>
-              <div class="rgColorCtlWrap"><label>ネームタグ背景色</label><div class="rgColorCtl" data-cc="ntBg"></div></div>
+            </div>
+            <div class="rgBox">
+              <div class="rgBoxTitle">ネームタグ背景</div>
+              <div class="rgColorCtlWrap"><label>背景色</label><div class="rgColorCtl" data-cc="ntBg"></div></div>
             </div>
           </div>
 
@@ -1710,7 +1765,7 @@
         $$('.rgPage', pages).forEach(p => p.style.display = p.dataset.page === b.dataset.tab ? '' : 'none');
         if (b.dataset.tab === 'ranks') renderRanksEdit();
         if (b.dataset.tab === 'perks') { renderGroupsEdit(); renderTilesEdit(); renderTilePerksEdit(); renderBpFeaturedEdit(); renderFactsEdit(); }
-        if (b.dataset.tab === 'nametag') { renderNamePalette(); refreshColorControls(); }
+        if (b.dataset.tab === 'nametag') { renderNtRanksEdit(); renderNamePalette(); refreshColorControls(); }
         if (b.dataset.tab === 'colors') refreshColorControls();
         if (b.dataset.tab === 'skin') renderSkinGrid();
       }));
@@ -1728,9 +1783,6 @@
 
     // ネームタグ
     $('#rgNametag').addEventListener('input', e => { state.nametag = e.target.value; applySkin(); });
-    $('#rgNtBadge').addEventListener('change', e => {
-      state.nametagOpts.badge = e.target.checked; applySkin(); refreshColorControls();
-    });
     buildColorControls();
 
     // 配色 (スライダーコンポーネント経由)
@@ -1871,7 +1923,7 @@
     $('#rgPlus').checked = !!state.plus;
     $('#rgStoreNew').checked = !!state.storeNew;
     const _nc = $('#rgNametag'); if (_nc) _nc.value = state.nametag || '';
-    const _badge = $('#rgNtBadge'); if (_badge) _badge.checked = !!(state.nametagOpts && state.nametagOpts.badge !== false);
+    renderNtRanksEdit();
     $('#rgBpTitle').value = r.bp.title;
     $('#rgBpSub').value = r.bp.sub;
     $('#rgBpMore').value = r.bp.more;
@@ -1911,11 +1963,20 @@
     }
     const pets = cosmeticItems('pet').filter(x => x.name !== 'pet_none');
     if (pets.length) state.skin.pet = pick(pets).name;
-    // ネームタグ (バッジ色 / 背景色)
-    state.nametagOpts = state.nametagOpts || { badge: true, badgeTop: '#62a8ff', badgeBottom: '#3550e6', bg: '#22283b' };
-    state.nametagOpts.badge = Math.random() < 0.85;
-    state.nametagOpts.badgeTop = r();
-    state.nametagOpts.badgeBottom = r();
+    // ネームタグ ランクリスト (ランクを 0〜3個、hyper は重複して複数)
+    const ntIds = ['hyper', 'hyper', 'hyper', 'super', 'youtuber', 'creatorLevel1', 'creatorLevel2', 'creatorLevel3', 'developer', 'admin'];
+    const nNt = pick([0, 1, 1, 1, 2, 2, 3]);
+    state.ntRanks = [];
+    for (let i = 0; i < nNt; i++) {
+      const id = pick(ntIds);
+      const e = { id };
+      if (id === 'hyper' && Math.random() < 0.6) { e.top = r(); e.bottom = r(); }
+      else if (id !== 'hyper' && Math.random() < 0.3) { e.main = r(); }
+      state.ntRanks.push(e);
+    }
+    state.ntSel = state.ntRanks.length ? 0 : -1;
+    // ネームタグ背景色
+    state.nametagOpts = state.nametagOpts || {};
     state.nametagOpts.bg = pick(['#22283b', '#1a1f2e', '#0f0f0f', '#2e2e4a', r()]);
     updatePanelInputs(); applyAll(); renderRanksEdit(); persistState();
   }
@@ -1931,9 +1992,33 @@
         set: hex => { state.nameColour = hex; renderNamePalette(); applySkin(); }
       }
     };
-    d.ntBadgeTop = { get: () => state.nametagOpts.badgeTop, set: h => { state.nametagOpts.badgeTop = h; applySkin(); } };
-    d.ntBadgeBottom = { get: () => state.nametagOpts.badgeBottom, set: h => { state.nametagOpts.badgeBottom = h; applySkin(); } };
-    d.ntBg = { get: () => state.nametagOpts.bg, set: h => { state.nametagOpts.bg = h; applySkin(); } };
+    d.ntC0 = {
+      get: () => {
+        const e = ntSelEntry(); if (!e) return '#62a8ff';
+        const def = NT_DEFS[e.id] || {};
+        return def.hyper ? normHex(e.top, '#62a8ff') : normHex(e.main, def.main || '#ffcc00');
+      },
+      set: h => {
+        const e = ntSelEntry(); if (!e) return;
+        const def = NT_DEFS[e.id] || {};
+        if (def.hyper) e.top = h; else e.main = h;
+        applySkin(); renderNtRanksEdit();
+      }
+    };
+    d.ntC1 = {
+      get: () => {
+        const e = ntSelEntry(); if (!e) return '#3550e6';
+        const def = NT_DEFS[e.id] || {};
+        return def.hyper ? normHex(e.bottom, '#3550e6') : normHex(e.shadow, def.iconShadow || '#000000');
+      },
+      set: h => {
+        const e = ntSelEntry(); if (!e) return;
+        const def = NT_DEFS[e.id] || {};
+        if (def.hyper) e.bottom = h; else e.shadow = h;
+        applySkin(); renderNtRanksEdit();
+      }
+    };
+    d.ntBg = { get: () => (state.nametagOpts && state.nametagOpts.bg) || '#22283b', set: h => { state.nametagOpts = state.nametagOpts || {}; state.nametagOpts.bg = h; applySkin(); } };
     for (const k of ['grad0', 'grad1', 'grad2', 'grad3', 'hyper', 'free', 'icon', 'tile']) {
       d[k] = { get: () => activeRank().colors[k], set: h => { activeRank().colors[k] = h; applyColors(); } };
     }
@@ -2052,7 +2137,163 @@
     }));
   }
 
+  // ============================= パネル: ネームタグ ランクリスト =============================
+  const NT_DEFS = (window.BloxdCharPreview && window.BloxdCharPreview.NT_RANKS) || {};
+  const NT_ICONS = (window.BloxdCharPreview && window.BloxdCharPreview.RANK_ICONS) || {};
+  const NT_HYPER = (window.BloxdCharPreview && window.BloxdCharPreview.HYPER) || null;
+  // 追加UIに並べる順 (hyper を先頭に = 本家ストアの主役)
+  const NT_ADD_ORDER = ['hyper', 'super', 'youtuber', 'creatorLevel1', 'creatorLevel2', 'creatorLevel3', 'developer', 'admin'];
+
+  // ランク1個のミニバッジプレビュー (ネームタグと同じ描画仕様の縮小版)
+  function drawNtBadgePreview(cv, entry) {
+    const dpr = 2, W = 44, H = 40, X = 6, Y = 4;
+    cv.width = (W + 12) * dpr; cv.height = (H + 8) * dpr;
+    cv.style.width = (W + 12) + 'px'; cv.style.height = (H + 8) + 'px';
+    const cx = cv.getContext('2d');
+    cx.scale(dpr, dpr);
+    const def = NT_DEFS[entry.id];
+    if (!def) return;
+    if (def.hyper && NT_HYPER) {
+      const g = cx.createLinearGradient(0, Y, 0, Y + H);
+      g.addColorStop(0, normHex(entry.top, NT_HYPER.top));
+      g.addColorStop(1, normHex(entry.bottom, NT_HYPER.bottom));
+      cx.fillStyle = g; cx.fillRect(X, Y, W, H);
+      const p = new Path2D(NT_HYPER.bolt + NT_HYPER.spark);
+      const ih = H * 0.72, k = ih / NT_HYPER.vb.height, iw = ih * (NT_HYPER.vb.width / NT_HYPER.vb.height);
+      const ix = X + (W - iw) / 2 - NT_HYPER.vb.x * k, iy = Y + (H - ih) / 2;
+      const draw = (dx, dy, fill) => {
+        cx.save(); cx.translate(dx, dy); cx.scale(k, k);
+        cx.fillStyle = fill; cx.fill(p); cx.restore();
+      };
+      for (const dx of [-1.5, 1.5]) for (const dy of [-1.5, 1.5]) draw(ix + dx, iy + dy, NT_HYPER.iconShadow);
+      draw(ix, iy, NT_HYPER.icon);
+    } else {
+      cx.fillStyle = normHex(entry.main, def.main); cx.fillRect(X, Y, W, H);
+      const ic = NT_ICONS[def.icon];
+      if (ic) {
+        const p = new Path2D(ic.d);
+        const ih = H * 0.62, k = ih / ic.h, iw = ih * (ic.w / ic.h);
+        const ix = X + (W - iw) / 2, iy = Y + (H - ih) / 2;
+        const draw = (dx, dy, fill) => {
+          cx.save(); cx.translate(dx, dy); cx.scale(k, k);
+          cx.fillStyle = fill; cx.fill(p); cx.restore();
+        };
+        for (const dx of [-1.5, 1.5]) for (const dy of [-1.5, 1.5]) draw(ix + dx, iy + dy, normHex(entry.shadow, def.iconShadow));
+        draw(ix, iy, '#ffffff');
+      }
+    }
+  }
+
+  function ntSelEntry() {
+    return (state.ntRanks || [])[state.ntSel] || null;
+  }
+
+  function renderNtRanksEdit() {
+    const host = $('#rgNtRankList');
+    const addRow = $('#rgNtRankAdd');
+    if (!host) return;
+    if (!Array.isArray(state.ntRanks)) state.ntRanks = [];
+    if (state.ntSel >= state.ntRanks.length) state.ntSel = state.ntRanks.length - 1;
+    if (state.ntSel < 0 && state.ntRanks.length) state.ntSel = 0;
+    host.innerHTML = state.ntRanks.length ? state.ntRanks.map((r, i) => {
+      const def = NT_DEFS[r.id] || { label: r.id };
+      return `<div class="rgNtRow${i === state.ntSel ? ' on' : ''}" data-i="${i}" title="クリックで色を編集">` +
+        `<canvas class="rgNtBadge" data-b="${i}"></canvas>` +
+        `<span class="rgNtLabel">${esc(def.label)}</span>` +
+        `<button class="rgMiniBtn" data-ntup="${i}" title="左へ">${svgIcon('angle-up')}</button>` +
+        `<button class="rgMiniBtn" data-ntdown="${i}" title="右へ">${svgIcon('angle-down')}</button>` +
+        `<button class="rgDel" data-ntdel="${i}" title="削除">${svgIcon('xmark')}</button></div>`;
+    }).join('') : '<div class="rgNote">ランクがありません。下のボタンから追加できます。</div>';
+    $$('canvas.rgNtBadge', host).forEach(cv => drawNtBadgePreview(cv, state.ntRanks[+cv.dataset.b] || { id: 'hyper' }));
+    $$('.rgNtRow', host).forEach(row => row.addEventListener('click', e => {
+      if (e.target.closest('button')) return;
+      state.ntSel = +row.dataset.i;
+      renderNtRanksEdit();
+    }));
+    $$('[data-ntup]', host).forEach(el => el.addEventListener('click', () => {
+      const i = +el.dataset.ntup;
+      if (i <= 0) return;
+      const arr = state.ntRanks;
+      [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]];
+      state.ntSel = i - 1;
+      renderNtRanksEdit(); applySkin();
+    }));
+    $$('[data-ntdown]', host).forEach(el => el.addEventListener('click', () => {
+      const i = +el.dataset.ntdown;
+      const arr = state.ntRanks;
+      if (i >= arr.length - 1) return;
+      [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]];
+      state.ntSel = i + 1;
+      renderNtRanksEdit(); applySkin();
+    }));
+    $$('[data-ntdel]', host).forEach(el => el.addEventListener('click', () => {
+      const i = +el.dataset.ntdel;
+      state.ntRanks.splice(i, 1);
+      state.ntSel = Math.min(state.ntSel, state.ntRanks.length - 1);
+      renderNtRanksEdit(); applySkin(); refreshColorControls();
+    }));
+    // 追加パレット
+    if (addRow) {
+      addRow.innerHTML = NT_ADD_ORDER.filter(id => NT_DEFS[id]).map(id => {
+        const def = NT_DEFS[id];
+        return `<button class="rgNtAdd${id === 'hyper' ? ' hyper' : ''}" data-add="${id}" title="${esc(def.label)}">` +
+          `<i class="rgNtAddSw" style="background:${def.hyper ? 'linear-gradient(180deg,#62a8ff,#3550e6)' : def.main}"></i>${esc(def.label)}</button>`;
+      }).join('');
+      $$('.rgNtAdd', addRow).forEach(b => b.addEventListener('click', () => {
+        state.ntRanks.push({ id: b.dataset.add });
+        state.ntSel = state.ntRanks.length - 1;
+        renderNtRanksEdit(); applySkin(); refreshColorControls();
+      }));
+    }
+    // 選択中ランクの色ラベル
+    const colorsBox = $('#rgNtRankColorsBox');
+    const e = ntSelEntry();
+    if (colorsBox) {
+      colorsBox.style.display = e ? '' : 'none';
+      if (e) {
+        const def = NT_DEFS[e.id] || {};
+        if (def.hyper) {
+          $('#rgNtColorTitle').textContent = 'Hyper バッジの色';
+          $('#rgNtC0Lbl').textContent = 'グラデ上';
+          $('#rgNtC1Lbl').textContent = 'グラデ下';
+        } else {
+          $('#rgNtColorTitle').textContent = (def.label || e.id) + ' の色';
+          $('#rgNtC0Lbl').textContent = 'ボックス色';
+          $('#rgNtC1Lbl').textContent = 'アイコン影色';
+        }
+      }
+    }
+  }
+
   // ============================= Canva風エディタ (領域ハイライト / 右クリック) =============================
+  // ネームタグ編集ホット領域 (3Dネームタグの実位置に追従する透明オーバーレイ)
+  function ensureNtHot() {
+    const holder = $('#rankgenStage3d');
+    if (!holder || document.getElementById('rgNtHot')) return;
+    const hot = document.createElement('div');
+    hot.id = 'rgNtHot';
+    holder.appendChild(hot);
+  }
+
+  function updateNtHotRect() {
+    const holder = $('#rankgenStage3d');
+    const hot = document.getElementById('rgNtHot');
+    const canvas = holder && holder.querySelector('canvas');
+    if (!holder || !hot) return;
+    if (!canvas || !preview || !preview.nametagScreenRect) { hot.style.display = 'none'; return; }
+    const f = preview.nametagScreenRect();
+    if (!f || !isFinite(f.x) || !isFinite(f.w) || f.w <= 0) { hot.style.display = 'none'; return; }
+    const cb = canvas.getBoundingClientRect(), hb = holder.getBoundingClientRect();
+    if (cb.width < 2 || cb.height < 2) { hot.style.display = 'none'; return; }
+    const left = cb.left - hb.left + f.x * cb.width;
+    const top = cb.top - hb.top + f.y * cb.height;
+    hot.style.display = 'block';
+    hot.style.left = Math.max(0, left - 16) + 'px';
+    hot.style.top = Math.max(0, top - 12) + 'px';
+    hot.style.width = Math.min(f.w * cb.width + 32, cb.width - left) + 'px';
+    hot.style.height = Math.min(f.h * cb.height + 24, cb.height - top) + 'px';
+  }
+
   const EDIT_REGIONS = [
     // Store 詳細ページ
     { id: 'title', sel: '#rankgenTitleBox', label: 'ランク名', tab: ['store', 'basic'], focus: '#rgTitle' },
@@ -2062,7 +2303,9 @@
     // ランクタイル (ストアトップ) はステージ領域より先に判定する
     // (タイル内のキャラプレビューをクリックしても「ランクタイル」として扱う)
     { id: 'ranktile', sel: '[data-ranktile]', label: 'ランクタイル', tab: ['store', 'ranks'] },
-    { id: 'stage', sel: '.HyperRankStageLive, #rankgenStage3d', label: 'ネームタグ / スキン', tab: ['store', 'nametag'], focus: '#rgNametag' },
+    // ネームタグ実位置のホット領域 (ランク/名前の編集) — ステージより先に判定
+    { id: 'ntHot', sel: '#rgNtHot', label: 'ネームタグ / ランク', tab: ['store', 'nametag'], focus: '#rgNametag' },
+    { id: 'stage', sel: '.HyperRankStageLive, #rankgenStage3d', label: 'スキン / コスメ', tab: ['store', 'skin'] },
     { id: 'benefits', sel: '#rankgenBenefitGroups', label: 'ゲーム特典', tab: ['store', 'perks'] },
     { id: 'tiles', sel: '#rankgenTiles', label: '特典タイル', tab: ['store', 'perks'] },
     { id: 'bpteaser', sel: '.HyperRankBattlePassPerk', label: 'Block Pass 紹介タイル', tab: ['store', 'perks'], focus: '#rgBpTitle' },

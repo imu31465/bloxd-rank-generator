@@ -43,28 +43,50 @@
   // アタッチメントを持てるスロット (本家 eo/update と同一)
   const ATTACH_SLOTS = ['hat', 'back', 'hands', 'head', 'body', 'legs', 'shoes'];
 
-  // ---- 本家ネームタグ定数 (モジュール 38686) ----
+  // ---- 本家ネームタグ定数 (モジュール 39129 nU と同一) ----
   const NT = {
     FONT_SIZE: 47,
     H_PADDING: 30,
     V_PADDING: 22,
     SHADOW: 2,
     PLANE_RATIO: 0.2 / 64,
-    RANK_ICON_H: 41,          // 通常ランクのアイコン高
+    RANK_ICON_H: 41,          // 通常ランクのアイコン高 (本家 NU=41)
     BG: '#22283b'
   };
-  // ---- HyperRank バッジ (本家モジュール 2516) ----
+  // ---- HyperRank バッジ (本家ストア版モジュール 2565 LU と同一:
+  //      グラデのみ・上下エッジ縁なし / バッジ高は行高と同一) ----
   const HYPER = {
     vb: { x: -40, width: 1570, height: 1886 },
     bolt: 'M884 71C950 10 1065 90 1030 190L800 838H1228C1290 838 1321 890 1321 943C1321 975 1310 1003 1288 1024L440 1814C400 1852 340 1850 310 1810C285 1775 280 1730 290 1696L521 1049H92C40 1049 0 1002 0 943C0 912 12 883 33 863Z',
     spark: 'M1297 258C1320 258 1340 272 1345 298L1354 350C1358 372 1373 387 1395 391L1447 399C1473 404 1487 424 1487 448C1487 472 1473 492 1447 497L1395 505C1373 509 1358 524 1354 546L1345 598C1340 624 1320 638 1297 638C1274 638 1254 624 1249 598L1240 546C1236 524 1221 509 1199 505L1147 497C1121 492 1106 472 1106 448C1106 424 1121 404 1147 399L1199 391C1221 387 1236 372 1240 350L1249 298C1254 272 1274 258 1297 258Z',
     iconH: 50,                              // バッジ内アイコン高
     top: '#62a8ff', bottom: '#3550e6',
-    edgeLight: '#a8d0ff', edgeDark: '#2a2fae', edgeW: 4,
     icon: '#ffffff', iconShadow: '#1d2386'
   };
-  HYPER.iconW = HYPER.iconH * (HYPER.vb.width / HYPER.vb.height);   // ≈41.62 (= 本家 DU.b)
+  HYPER.iconW = HYPER.iconH * (HYPER.vb.width / HYPER.vb.height);   // ≈41.62 (= 本家 KU)
   HYPER.badgeW = HYPER.iconW + NT.H_PADDING;                        // ≈71.62 (バッジ幅)
+
+  // ---- ネームタグランク定義 (本家モジュール 703 ZU と同一) ----
+  //   通常ランク: 単色ボックス + FAアイコン41px (白 + 各ランクの影色)
+  //   hyper:      青グラデバッジ (稲妻ロゴ / ストア版は縁なし)
+  const NT_RANKS = {
+    developer:     { icon: 'wrench',  main: '#a4a4a4', iconShadow: '#838383', label: 'Developer' },
+    admin:         { icon: 'soldier', main: '#556c7d', iconShadow: '#435562', label: 'Admin' },
+    super:         { icon: 'zap',     main: '#ffcc00', iconShadow: '#eea020', label: 'Super' },
+    hyper:         { hyper: true,     main: '#4f94f1', iconShadow: '#222a9f', label: 'Hyper' },
+    youtuber:      { icon: 'youtube', main: '#fe0000', iconShadow: '#000000', label: 'YouTuber' },
+    creatorLevel1: { icon: 'sparkle', main: '#ff7a30', iconShadow: '#a83c00', label: 'Creator I' },
+    creatorLevel2: { icon: 'sparkle', main: '#ff307a', iconShadow: '#52002c', label: 'Creator II' },
+    creatorLevel3: { icon: 'sparkle', main: '#ce63ff', iconShadow: '#470070', label: 'Creator III' }
+  };
+  // 通常ランクのアイコンパス (本家 faZap/faWrench/faSparkle/faYoutube/faPersonMilitaryPointing)
+  const RANK_ICONS = {
+    zap:     { d: 'M338.8-9.9c11.9 8.6 16.3 24.2 10.9 37.8L271.3 224 416 224c13.5 0 25.5 8.4 30.1 21.1s.7 26.9-9.6 35.5l-288 240c-11.3 9.4-27.4 9.9-39.3 1.3s-16.3-24.2-10.9-37.8L176.7 288 32 288c-13.5 0-25.5-8.4-30.1-21.1s-.7-26.9 9.6-35.5l288-240c11.3-9.4 27.4-9.9 39.3-1.3z', w: 448, h: 512 },
+    wrench:  { d: 'M509.4 98.6c7.6-7.6 20.3-5.7 24.1 4.3 6.8 17.7 10.5 37 10.5 57.1 0 88.4-71.6 160-160 160-17.5 0-34.4-2.8-50.2-8L146.9 498.9c-28.1 28.1-73.7 28.1-101.8 0s-28.1-73.7 0-101.8L232 210.2c-5.2-15.8-8-32.6-8-50.2 0-88.4 71.6-160 160-160 20.1 0 39.4 3.7 57.1 10.5 10 3.8 11.8 16.5 4.3 24.1l-88.7 88.7c-3 3-4.7 7.1-4.7 11.3l0 41.4c0 8.8 7.2 16 16 16l41.4 0c4.2 0 8.3-1.7 11.3-4.7l88.7-88.7z', w: 576, h: 512 },
+    sparkle: { d: 'M278.5 15.6C275 6.2 266 0 256 0s-19 6.2-22.5 15.6L174.2 174.2 15.6 233.5C6.2 237 0 246 0 256s6.2 19 15.6 22.5l158.6 59.4 59.4 158.6C237 505.8 246 512 256 512s19-6.2 22.5-15.6l59.4-158.6 158.6-59.4C505.8 275 512 266 512 256s-6.2-19-15.6-22.5L337.8 174.2 278.5 15.6z', w: 512, h: 512 },
+    youtube: { d: 'M549.7 124.1C543.5 100.4 524.9 81.8 501.4 75.5 458.9 64 288.1 64 288.1 64S117.3 64 74.7 75.5C51.2 81.8 32.7 100.4 26.4 124.1 15 167 15 256.4 15 256.4s0 89.4 11.4 132.3c6.3 23.6 24.8 41.5 48.3 47.8 42.6 11.5 213.4 11.5 213.4 11.5s170.8 0 213.4-11.5c23.5-6.3 42-24.2 48.3-47.8 11.4-42.9 11.4-132.3 11.4-132.3s0-89.4-11.4-132.3zM232.2 337.6l0-162.4 142.7 81.2-142.7 81.2z', w: 576, h: 512 },
+    soldier: { d: 'M214.9 14.1C202 15.2 192 26 192 39 192 52.8 203.2 64 217 64l151 0c8.8 0 16-7.2 16-16l0-30.6C384 8 376 .7 366.7 1.4L214.9 14.1zM208 112c0 44.2 35.8 80 80 80s80-35.8 80-80c0-5.5-.6-10.8-1.6-16L209.6 96c-1 5.2-1.6 10.5-1.6 16zM40 224c-22.1 0-40 17.9-40 40s17.9 40 40 40l152 0 0 89.4 162.8-162.8c-13.3-4.3-27.3-6.5-41.6-6.5L40 224zm345.7 20.9l-171.1 171.1 169.4 0 0-46.3 53.6 90.6c11.2 19 35.8 25.3 54.8 14.1s25.3-35.8 14.1-54.8L430.3 290.8c-11.2-19-26.6-34.5-44.6-45.9zM192 448l0 32c0 17.7 14.3 32 32 32l128 0c17.7 0 32-14.3 32-32l0-32-192 0z', w: 512, h: 512 }
+  };
 
   // ---- ネームタグフォント (本家は 'Jetbrains Mono' 家族名でロード) ----
   let _jbFontPromise = null;
@@ -668,9 +690,7 @@
       this._ntSpec = Object.assign({
         name: String(name || ''),
         colour: colour || '#dff8ff',
-        badge: true,                       // HyperRank バッジ (稲妻ロゴ)
-        badgeTop: HYPER.top,               // バッジ グラデ上
-        badgeBottom: HYPER.bottom,         // バッジ グラデ下
+        ranks: [],                         // ネームタグ ランクリスト (本家 ranks 配列)
         bg: NT.BG                          // ネームタグ背景色
       }, prev, opts || {}, { name: String(name || ''), colour: colour || '#dff8ff' });
       if (!this.nametagPlane) {
@@ -693,7 +713,9 @@
     }
 
     _drawNametagTexture() {
-      // ---- 本家レイアウト: parts = [rank(hyper), text(name)] ----
+      // ---- 本家 39137 iU (buildNameTag) + 39129 (要素測定/描画) と同一 ----
+      //   要素: [ranks...] + [name text] / rank→rank は隣接 (gap 0)
+      //   rank→text は 15px / テキスト先頭・末尾も 15px
       const spec = this._ntSpec || {};
       // 色は必ず #rrggbb 形式に正規化 ('#' 抜き等の不良データで addColorStop が
       // 例外を投げてネームタグごと消えるのを防ぐ)
@@ -705,19 +727,46 @@
       };
       const name = spec.name || 'Player';
       const colour = normColor(spec.colour, '#dff8ff');
-      const showBadge = spec.badge !== false;
-      const badgeTop = normColor(spec.badgeTop, HYPER.top);
-      const badgeBottom = normColor(spec.badgeBottom, HYPER.bottom);
       const bgCol = normColor(spec.bg, NT.BG);
       const font = 'bolder ' + NT.FONT_SIZE + "px 'Jetbrains Mono'";
       const meas = document.createElement('canvas').getContext('2d');
       meas.font = font;
       const textW = meas.measureText(name).width;
-      const gap = 0.5 * NT.H_PADDING;                     // rank→text 間 15px
+
+      // ---- ランクリスト (本家: ranks 配列をネームタグ左からこの順に並べる) ----
+      // 旧呼び出し (badge/badgeTop/badgeBottom) との互換もここで吸収
+      let rawRanks = Array.isArray(spec.ranks) ? spec.ranks : null;
+      if (!rawRanks && spec.badge !== false && 'badge' in spec) {
+        rawRanks = [{ id: 'hyper', top: spec.badgeTop, bottom: spec.badgeBottom }];
+      }
+      const rankEls = [];
+      for (const entry of (rawRanks || [])) {
+        const def = entry && NT_RANKS[entry.id];
+        if (!def) continue;
+        if (def.hyper) {
+          rankEls.push({
+            def, id: entry.id,
+            top: normColor(entry.top, HYPER.top),
+            bottom: normColor(entry.bottom, HYPER.bottom),
+            w: HYPER.iconW + NT.H_PADDING                       // ≈71.62
+          });
+        } else {
+          const ic = RANK_ICONS[def.icon] || null;
+          rankEls.push({
+            def, id: entry.id, ic,
+            main: normColor(entry.main, def.main),
+            shadow: normColor(entry.shadow, def.iconShadow),
+            iconW: ic ? NT.RANK_ICON_H * (ic.w / ic.h) : NT.RANK_ICON_H,
+            w: (ic ? NT.RANK_ICON_H * (ic.w / ic.h) : NT.RANK_ICON_H) + NT.H_PADDING
+          });
+        }
+      }
+
+      const gap = 0.5 * NT.H_PADDING;                     // rank→text 間 15px (本家 bU)
       const rowH = NT.FONT_SIZE + NT.V_PADDING;           // 69
-      const leading = showBadge ? 0 : gap;                 // バッジ無しのとき左パッド
-      const trailing = gap;                               // 末尾 text の後 15
-      const contentW = (showBadge ? HYPER.badgeW + gap : 0) + textW + trailing;
+      const leading = rankEls.length ? 0 : gap;            // ランク先頭は左端ぴったり
+      const ranksW = rankEls.reduce((s, r) => s + r.w, 0);
+      const contentW = leading + ranksW + (rankEls.length ? gap : 0) + textW + gap;
       const canvasW = contentW, canvasH = rowH;
 
       const c = document.createElement('canvas');
@@ -729,41 +778,64 @@
       cx.fillStyle = bgCol;
       cx.fillRect(0, 0, canvasW, canvasH);
 
-      let textX = leading;
-      if (showBadge) {
-        // HyperRank バッジ (本家モジュール 2516 mU): グラデ + 上下エッジ + 稲妻×スパークル
-        const bx = leading, by = 0, bw = HYPER.badgeW, bh = rowH;
-        const grad = cx.createLinearGradient(0, by, 0, by + bh);
-        grad.addColorStop(0, badgeTop);
-        grad.addColorStop(1, badgeBottom);
-        cx.fillStyle = grad;
-        cx.fillRect(bx, by, bw, bh);
-        cx.fillStyle = HYPER.edgeLight;
-        cx.fillRect(bx, by, bw, HYPER.edgeW);
-        cx.fillStyle = HYPER.edgeDark;
-        cx.fillRect(bx, by + bh - HYPER.edgeW, bw, HYPER.edgeW);
+      // ---- ランク描画 (左から隣接して並ぶ / 本家 sU "rank" 分岐) ----
+      let x = leading;
+      for (const r of rankEls) {
+        if (r.def.hyper) {
+          // HyperRankバッジ (本家モジュール 2565 LU: グラデのみ・縁なし)
+          const bx = x, by = 0, bw = r.w, bh = rowH;
+          const grad = cx.createLinearGradient(0, by, 0, by + bh);
+          grad.addColorStop(0, r.top);
+          grad.addColorStop(1, r.bottom);
+          cx.fillStyle = grad;
+          cx.fillRect(bx, by, bw, bh);
 
-        const bolt = new Path2D(HYPER.bolt + HYPER.spark);
-        const k = HYPER.iconH / HYPER.vb.height;
-        const iconX = bx + (bw - HYPER.iconW) / 2 - HYPER.vb.x * k;
-        const iconY = by + (bh - HYPER.iconH) / 2;
-        const drawIcon = (dx, dy, fill) => {
-          cx.save();
-          cx.translate(dx, dy);
-          cx.scale(k, k);
-          cx.fillStyle = fill;
-          cx.fill(bolt);
-          cx.restore();
-        };
-        // 影 (4方向 ±2px) → 本体
-        for (const dx of [-NT.SHADOW, NT.SHADOW]) for (const dy of [-NT.SHADOW, NT.SHADOW]) drawIcon(iconX + dx, iconY + dy, HYPER.iconShadow);
-        drawIcon(iconX, iconY, HYPER.icon);
-        textX = leading + HYPER.badgeW + gap;
+          const bolt = new Path2D(HYPER.bolt + HYPER.spark);
+          const k = HYPER.iconH / HYPER.vb.height;
+          const iconX = bx + (bw - HYPER.iconW) / 2 - HYPER.vb.x * k;
+          const iconY = by + (bh - HYPER.iconH) / 2;
+          const drawIcon = (dx, dy, fill) => {
+            cx.save();
+            cx.translate(dx, dy);
+            cx.scale(k, k);
+            cx.fillStyle = fill;
+            cx.fill(bolt);
+            cx.restore();
+          };
+          // 影 (4方向 ±2px) → 本体
+          for (const dx of [-NT.SHADOW, NT.SHADOW]) for (const dy of [-NT.SHADOW, NT.SHADOW]) drawIcon(iconX + dx, iconY + dy, HYPER.iconShadow);
+          drawIcon(iconX, iconY, HYPER.icon);
+        } else {
+          // 通常ランク (本家: 単色ボックス + FAアイコン 41px を中央に、影は4方向±2px)
+          cx.fillStyle = r.main;
+          cx.fillRect(x, 0, r.w, rowH);
+          if (r.ic) {
+            const path = new Path2D(r.ic.d);
+            const k = NT.RANK_ICON_H / r.ic.h;
+            const iw = NT.RANK_ICON_H * (r.ic.w / r.ic.h);
+            const iconX = x + (r.w - iw) / 2;
+            const iconY = (rowH - NT.RANK_ICON_H) / 2;
+            const drawIcon = (dx, dy, fill) => {
+              cx.save();
+              cx.translate(dx, dy);
+              cx.scale(k, k);
+              cx.fillStyle = fill;
+              cx.fill(path);
+              cx.restore();
+            };
+            for (const dx of [-NT.SHADOW, NT.SHADOW]) for (const dy of [-NT.SHADOW, NT.SHADOW]) drawIcon(iconX + dx, iconY + dy, r.shadow);
+            drawIcon(iconX, iconY, '#ffffff');
+          }
+        }
+        x += r.w;
       }
+
+      let textX = leading + ranksW + (rankEls.length ? gap : 0);
 
       // 名前 (bolder 47px JetBrains Mono, 影 黒 4方向 + 本体)
       const tx = textX;
       const ty = rowH - NT.V_PADDING + 5;                 // 本家: y + 69 - 22 + 5
+      // (rankEls 内で textX を組み立て済み)
       cx.font = font;
       cx.textBaseline = 'alphabetic';
       cx.textAlign = 'left';
@@ -812,6 +884,39 @@
       plane.scaling.set(pxToW * this._ntW, pxToW * this._ntH, 1);
       // 本家: y = -8.33 + (2.2 + rise + 0.5*planeH - 0.05) * 8.33
       plane.position.set(0, -SCALE + (anchorP + 0.5 * planeHp - 0.05) * SCALE, 0);
+    }
+
+    // ネームタグ plane のスクリーン矩形 (canvas 内割合 0..1) — 編集ホット領域用
+    nametagScreenRect() {
+      const plane = this.nametagPlane;
+      if (!plane || !plane.isEnabled() || !this.scene || !this.camera) return null;
+      try {
+        const engine = this.engine;
+        const cw = engine.getRenderWidth(), chh = engine.getRenderHeight();
+        if (!cw || !chh) return null;
+        const vp = { x: 0, y: 0, width: cw, height: chh };
+        const tm = this.scene.getTransformMatrix();
+        const cam = this.camera;
+        const fwd = cam.getForwardRay().direction;
+        const up = cam.upVector.clone().normalize();
+        const right = BABYLON.Vector3.Cross(up, fwd).normalize();
+        const c = plane.position;
+        const hw = plane.scaling.x / 2, hh = plane.scaling.y / 2;
+        const xs = [], ys = [];
+        for (const su of [-1, 1]) for (const sv of [-1, 1]) {
+          const p = BABYLON.Vector3.Project(
+            new BABYLON.Vector3(
+              c.x + right.x * su * hw + up.x * sv * hh,
+              c.y + right.y * su * hw + up.y * sv * hh,
+              c.z + right.z * su * hw + up.z * sv * hh),
+            BABYLON.Matrix.Identity(), tm, vp);
+          xs.push(p.x); ys.push(p.y);
+        }
+        const x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs);
+        const y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+        if (!isFinite(x0) || !isFinite(y0)) return null;
+        return { x: x0 / cw, y: y0 / chh, w: (x1 - x0) / cw, h: (y1 - y0) / chh };
+      } catch (e) { return null; }
     }
 
     // ---- 統合 API ----
@@ -864,4 +969,8 @@
   }
 
   window.BloxdCharPreview = CharPreview;
+  // app.js 側の UI から参照する定義 (ランク編集パネル用)
+  window.BloxdCharPreview.NT_RANKS = NT_RANKS;
+  window.BloxdCharPreview.RANK_ICONS = RANK_ICONS;
+  window.BloxdCharPreview.HYPER = HYPER;
 })();

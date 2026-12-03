@@ -261,6 +261,34 @@ html.rgPanel .EverythingMenuContainer {
 .rgRankNo { color: var(--rgGold); font-weight: 800; font-size: .82rem; width: 1.1rem; text-align: center; flex: none; }
 .rgRankName { flex: 1; min-width: 0; }
 
+/* ネームタグ ランクリスト (本家ランクの追加/並べ替え/色) */
+.rgNtRow {
+  display: flex; gap: .45rem; align-items: center;
+  background: var(--rgBgDark); border: 1px solid var(--rgBorder); border-radius: var(--rgRadius);
+  padding: .3rem .45rem; margin-bottom: .4rem; cursor: pointer;
+}
+.rgNtRow:hover { background: #262d44; }
+.rgNtRow.on { border-color: var(--rgAccent); background: rgba(79, 148, 241, .12); }
+.rgNtBadge { flex: none; border-radius: 3px; }
+.rgNtLabel { flex: 1; min-width: 0; font-weight: 700; font-size: .84rem; }
+.rgNtAddLbl { color: var(--rgDim); font-size: .74rem; font-weight: 700; margin: .5rem 0 .3rem; }
+.rgNtAddRow { display: flex; flex-wrap: wrap; gap: .3rem; }
+.rgNtAdd {
+  display: inline-flex; align-items: center; gap: .3rem;
+  background: var(--rgBgDark); color: var(--rgLite);
+  border: 1px solid var(--rgTile); border-radius: var(--rgRadius);
+  padding: .28rem .5rem; cursor: pointer;
+  font-family: inherit; font-size: .76rem; font-weight: 700;
+}
+.rgNtAdd:hover { border-color: var(--rgDim); color: #fff; }
+.rgNtAdd.hyper { border-color: #3550e6; color: #a8c8ff; }
+.rgNtAddSw { display: inline-block; width: .85rem; height: .85rem; border-radius: 2px; flex: none; }
+#rgNtRankColorsBox { margin-top: .6rem; }
+
+/* ネームタグ編集ホット領域 (3Dネームタグ位置に追従する透明オーバーレイ) */
+#rankgenStage3d { position: relative; }
+#rgNtHot { position: absolute; z-index: 4; cursor: pointer; border-radius: 10px; }
+
 /* スキン/ペット選択 */
 .rgSkinTabs { display: flex; flex-wrap: wrap; gap: 2px; margin-bottom: .5rem; }
 .rgSkinTab {
