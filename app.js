@@ -279,7 +279,7 @@
     const tabs = menuTabs();
     if (tabs.store) tabs.store.addEventListener('click', () => {
       if (state.screen !== 'store') setScreen('store');
-      else setStoreView('home');
+      setStoreView('home');
     });
     if (tabs.blockpass) tabs.blockpass.addEventListener('click', () => setScreen('blockpass'));
 
