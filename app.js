@@ -635,7 +635,24 @@
   };
 
   // ============================= 初期化 =============================
+  // 起動中ベール (#rgBoot) は bootInner が成功しても失敗しても必ず外す
   async function boot() {
+    try {
+      await bootInner();
+    } catch (e) {
+      console.error('boot failed', e);
+    } finally {
+      window.__rgBooted = true;
+      hideBootVeil();
+    }
+  }
+  function hideBootVeil() {
+    const v = document.getElementById('rgBoot');
+    if (!v) return;
+    v.classList.add('rgBootHide');
+    setTimeout(() => { if (v.parentNode) v.remove(); }, 300);
+  }
+  async function bootInner() {
     state = defaultState();
 
     // 本家 DOM から SVG アイコンを収集 + FAアイコンセット
@@ -2755,7 +2772,7 @@
       refreshColorControls();
       showToast(t('初期値に戻しました'));
     });
-    $('#rgSavePng').addEventListener('click', exportPng);
+    $('#rgSavePng').addEventListener('click', () => exportPng());
   }
 
   // ---- Block Pass タブの絵文字クイック選択 ----
@@ -3400,18 +3417,33 @@
   }
 
   // ============================= トースト / 保存ドック =============================
+  // 本家 bloxd.io の右上通知 (NotificationToast) と同じDOM構造・スタイルを使う
   function showToast(msg, ok) {
-    let t = document.getElementById('rgToast');
-    if (!t) {
-      t = document.createElement('div');
-      t.id = 'rgToast';
-      document.body.appendChild(t);
+    let host = document.getElementById('rgToastHost');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'rgToastHost';
+      host.className = 'NotificationToasts NotificationToasts-page';
+      document.body.appendChild(host);
     }
-    t.textContent = msg;
-    t.className = ok === false ? 'rgToastErr' : '';
-    t.classList.add('rgToastShow');
-    clearTimeout(t._tm);
-    t._tm = setTimeout(() => t.classList.remove('rgToastShow'), 2200);
+    // 多すぎる場合は古いものから消す (本家は右上にスタックする)
+    while (host.children.length >= 3) host.firstElementChild.remove();
+    const item = document.createElement('div');
+    item.className = 'NotificationToast NotificationToastMessage' + (ok === false ? ' rgToastErr' : '');
+    item.innerHTML =
+      `<span class="NotificationToastIcon">${svgIcon(ok === false ? 'circle-xmark' : 'circle-check')}</span>` +
+      `<span class="NotificationToastText"></span>` +
+      `<span class="NotificationToastButtons"><span class="NotificationToastClose" role="button" tabindex="0" aria-label="Close">${svgIcon('xmark')}</span></span>`;
+    item.querySelector('.NotificationToastText').textContent = msg;
+    host.appendChild(item);
+    const close = () => {
+      if (!item.parentNode) return;
+      clearTimeout(item._tm);
+      item.classList.add('rgToastOut');
+      setTimeout(() => item.remove(), 240);
+    };
+    item.querySelector('.NotificationToastClose').addEventListener('click', close);
+    item._tm = setTimeout(close, 2800);
   }
 
   // ---------------- 確認ダイアログ (ブラウザ標準ダイアログの代わり) ----------------
@@ -3421,17 +3453,25 @@
       closeRgDialog();
       const wrap = document.createElement('div');
       wrap.id = 'rgDialog';
+      // 本家 NewButton (Blue/Gold) でボタンを構成
       wrap.innerHTML =
         `<div class="rgDialogBox">` +
         `<div class="rgDialogTitle">${esc(opts.title || t('確認'))}</div>` +
         `<div class="rgDialogBody">${opts.body || ''}</div>` +
         `<div class="rgDialogBtns">` +
-        `<button class="rgDialogBtn rgDialogCancel">${esc(opts.cancel || t('キャンセル'))}</button>` +
-        `<button class="rgDialogBtn rgDialogOk">${esc(opts.ok || 'OK')}</button>` +
+        `<div class="NewButton BlueButton rgDialogCancel" role="button" tabindex="0"><div class="ButtonBottomBorder"></div><div class="ButtonTopBorder"></div><div class="ButtonBody">${esc(opts.cancel || t('キャンセル'))}</div></div>` +
+        `<div class="NewButton GoldButton rgDialogOk" role="button" tabindex="0"><div class="ButtonBottomBorder"></div><div class="ButtonTopBorder"></div><div class="ButtonBody">${esc(opts.ok || 'OK')}</div></div>` +
         `</div></div>`;
       document.body.appendChild(wrap);
       const done = (v) => { closeRgDialog(); res(v); };
       wrap.addEventListener('click', (e) => { if (e.target === wrap) done(false); });
+      wrap.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const b = e.target.closest('.rgDialogCancel,.rgDialogOk');
+        if (!b) return;
+        e.preventDefault();
+        done(b.classList.contains('rgDialogOk'));
+      });
       wrap.querySelector('.rgDialogCancel').addEventListener('click', () => done(false));
       wrap.querySelector('.rgDialogOk').addEventListener('click', () => done(true));
       document.addEventListener('keydown', function escKey(ev) {
@@ -3462,13 +3502,17 @@
     if (document.getElementById('rgSaveDock')) return;
     const dock = document.createElement('div');
     dock.id = 'rgSaveDock';
+    // 本家 NewButton (GoldButton) をメインに、メニューは本家パネル風 (#303a59 / 枠線#0f0f0f / 角丸なし)
     dock.innerHTML =
-      `<button class="rgDockBtn rgDockMain" data-act="toggle" aria-expanded="false">${t('保存')}</button>` +
       `<div class="rgDockMenu">` +
-      `<button class="rgDockBtn" data-act="png">${t('画像を保存 (PNG)')}</button>` +
-      `<button class="rgDockBtn" data-act="copy">${t('画像をクリップボードにコピー')}</button>` +
-      `<button class="rgDockBtn" data-act="random">${t('ランダム生成')}</button>` +
-      `<button class="rgDockBtn" data-act="reset">${t('リセット')}</button>` +
+      `<div class="rgDockRow" role="button" tabindex="0" data-act="png">${svgIcon('image')}<span>${t('画像を保存 (PNG)')}</span></div>` +
+      `<div class="rgDockRow" role="button" tabindex="0" data-act="copy">${svgIcon('copy')}<span>${t('画像をクリップボードにコピー')}</span></div>` +
+      `<div class="rgDockRow" role="button" tabindex="0" data-act="random">${svgIcon('dice')}<span>${t('ランダム生成')}</span></div>` +
+      `<div class="rgDockRow" role="button" tabindex="0" data-act="reset">${svgIcon('rotate-left')}<span>${t('リセット')}</span></div>` +
+      `</div>` +
+      `<div class="NewButton GoldButton rgDockMain" role="button" tabindex="0" data-act="toggle" aria-expanded="false">` +
+      `<div class="ButtonBottomBorder"></div><div class="ButtonTopBorder"></div>` +
+      `<div class="ButtonBody"><span class="rgDockLabel">${t('保存')}</span><span class="rgDockCaret">${svgIcon('caret-up')}</span></div>` +
       `</div>`;
     document.body.appendChild(dock);
     const setDockOpen = (open) => {
@@ -3477,17 +3521,23 @@
       if (main) main.setAttribute('aria-expanded', open ? 'true' : 'false');
     };
     dock.addEventListener('click', (e) => {
-      const main = e.target.closest('.rgDockMain');
-      const btn = e.target.closest('.rgDockBtn[data-act]');
-      if (main && !btn) { setDockOpen(!dock.classList.contains('open')); return; }
+      const btn = e.target.closest('[data-act]');
       if (!btn) return;
       const act = btn.dataset.act;
       if (act !== 'toggle') setDockOpen(false);
       if (act === 'toggle') setDockOpen(!dock.classList.contains('open'));
-      else if (act === 'png') exportPng();
+      else if (act === 'png') exportPng(dock.querySelector('.rgDockMain'));
       else if (act === 'copy') copyPng();
       else if (act === 'random') randomize();
       else if (act === 'reset') { const r = $('#rgReset'); if (r) r.click(); }
+    });
+    // 本家は div ロールボタンのため Enter/Space を自前処理
+    dock.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const btn = e.target.closest('[data-act]');
+      if (!btn) return;
+      e.preventDefault();
+      btn.click();
     });
     // メニュー外のクリックで閉じる
     setTimeout(() => {
@@ -3512,7 +3562,7 @@
     // 縮小/オフセットを解除して等倍レイアウトに
     clone.setAttribute('style', 'left:0;top:0;transform:none;');
     // 編集用UIを複製から除外
-    clone.querySelectorAll('#rankgenPanel,#rgRSMenu,#rgSaveDock,#rgRegionOverlay,#rgToast,#rgDialog').forEach(x => x.remove());
+    clone.querySelectorAll('#rankgenPanel,#rgRSMenu,#rgSaveDock,#rgRegionOverlay,#rgToastHost,#rgDialog').forEach(x => x.remove());
     // canvas のビットマップは cloneNode でコピーされないため手動コピー
     const srcCv = live.querySelectorAll('canvas');
     const dstCv = clone.querySelectorAll('canvas');
@@ -3558,15 +3608,16 @@
   }
   window.__rgRender = renderGameCanvas;   // デバッグ/テスト用フック
 
-  async function exportPng() {
-    runWithBusy('#rgSavePng', t('生成中...'), async () => {
+  async function exportPng(srcBtn) {
+    const doneText = srcBtn ? t('保存') : t('画像を保存');
+    runWithBusy(srcBtn || '#rgSavePng', t('生成中...'), async () => {
       const canvas = await renderGameCanvas(2);
       const a = document.createElement('a');
       a.href = canvas.toDataURL('image/png');
       a.download = String(exportBaseName()).replace(/[^\w-]+/g, '_') + '_' + Date.now() + '.png';
       a.click();
       showToast(t('PNG を保存しました'));
-    }, t('画像を保存'));
+    }, doneText);
   }
 
   async function copyPng() {
@@ -3588,17 +3639,21 @@
   }
 
   async function runWithBusy(sel, busyText, fn, doneText) {
-    const btn = $(sel);
+    const btn = typeof sel === 'string' ? $(sel) : sel;
     const label = btn ? $('.ButtonBody', btn) : null;
+    // ドック本体はキャレットアイコンも中にいるため、ラベル部分だけ差し替える
+    const lblSpan = label ? label.querySelector('.rgDockLabel') : null;
     if (btn) btn.classList.add('rgBusy');
-    if (label) label.textContent = busyText;
+    if (lblSpan) lblSpan.textContent = busyText;
+    else if (label) label.textContent = busyText;
     try { await fn(); }
     catch (e) {
       console.error(e);
       showToast(t('保存に失敗しました') + ': ' + (e && e.message ? e.message : e), false);
     } finally {
       if (btn) btn.classList.remove('rgBusy');
-      if (label) label.textContent = doneText || t('画像を保存');
+      if (lblSpan) lblSpan.textContent = doneText || t('画像を保存');
+      else if (label) label.textContent = doneText || t('画像を保存');
     }
   }
 
