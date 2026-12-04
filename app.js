@@ -867,7 +867,11 @@
     const ribbon = final ? '<span class="SeasonPassTrackFinalRibbon">Final reward</span>' : '';
     let openTagExtra = '';
     if (r.gameArt && r.type === 'gems') {
-      openTagExtra = ` SeasonPassRewardTile-gameArt" style="--tileGameArt: url('${esc(r.gameArt)}');`;
+      // CSS の url() を var() 経由で使うと CSS ファイル位置基準で解決される
+      // (→ /static/css/textures/... の 404) ので、必ず絶対URLに解決してから埋める
+      let artUrl = r.gameArt;
+      try { artUrl = new URL(r.gameArt, document.baseURI).href; } catch (e) { /* そのまま */ }
+      openTagExtra = ` SeasonPassRewardTile-gameArt" style="--tileGameArt: url('${esc(artUrl)}');`;
     }
     return `<div class="${cls}${openTagExtra}" title="${esc(r.name)}">` +
       `<button type="button" class="SeasonPassRewardTilePreview" aria-label="${esc(r.name)}"></button>` +
@@ -888,14 +892,18 @@
     bp.columns.forEach((c, i) => {
       const tier = i + 1;
       const last = i === nTiers - 1;
-      let prog = 0;
-      if (tier <= h.tier) prog = 100;
-      else if (tier === h.tier + 1) prog = Math.max(0, Math.min(100, h.barPct || 0));
+      // 本家 (バンドル c1.js) の TierNode 状態: tier<=現在 → 'reached' (道路両側 Filled)、
+      // tier==現在+1 → 'earning' (左半分に Progress)、それ以外 → 'locked' (何もなし)
       const earning = tier === h.tier + 1;
-      const nodeCls = earning ? ' SeasonPassTierNodeEarning' : (tier <= h.tier ? ' SeasonPassTierNodeReached' : '');
+      const reached = tier <= h.tier;
+      const prog = Math.max(0, Math.min(100, h.barPct || 0));
+      const nodeCls = earning ? ' SeasonPassTierNodeEarning' : (reached ? ' SeasonPassTierNodeReached' : '');
+      const filled = reached ? ' SeasonPassTrackRoadFilled' : '';
+      const leftHalf = `<span class="SeasonPassTrackRoadHalf SeasonPassTrackRoadLeft${filled}">${earning ? `<span class="SeasonPassTrackRoadProgress" style="--seasonPassRoadProgress: ${prog}%;"></span>` : ''}</span>`;
+      const rightHalf = `<span class="SeasonPassTrackRoadHalf SeasonPassTrackRoadRight${filled}"></span>`;
       cols += `<div class="SeasonPassTrackColumn${last ? ' SeasonPassTrackColumnFinal' : ''}" data-tier="${tier}">`;
       cols += `<div class="SeasonPassTrackSlot SeasonPassTrackSlot-hyper">${bpTileHtml(c.hyper, tier, 'hyper', last)}</div>`;
-      cols += `<div class="SeasonPassTrackRoad"><span class="SeasonPassTrackRoadHalf SeasonPassTrackRoadLeft"><span class="SeasonPassTrackRoadProgress" style="--seasonPassRoadProgress: ${prog}%;"></span></span><span class="SeasonPassTrackRoadHalf SeasonPassTrackRoadRight"></span><span class="SeasonPassTierNode SeasonPassTierNodeLarge${nodeCls}"><span class="SeasonPassTierNodeNumber">${tier}</span></span></div>`;
+      cols += `<div class="SeasonPassTrackRoad">${leftHalf}${rightHalf}<span class="SeasonPassTierNode SeasonPassTierNodeLarge${nodeCls}"><span class="SeasonPassTierNodeNumber">${tier}</span></span></div>`;
       cols += `<div class="SeasonPassTrackSlot SeasonPassTrackSlot-free">${bpTileHtml(c.free, tier, 'free', last)}</div>`;
       cols += '</div>';
     });
@@ -977,6 +985,19 @@
     });
   }
 
+  // SuperRank広告テーブルの特典行の既定値 (本家DOMから抽出した7行)
+  function defaultSrPerks() {
+    return [
+      { text: 'Block Pass Hyper rewards', rainbow: false },
+      { text: 'Play Bloxd', rainbow: false },
+      { text: 'Colourful Names', rainbow: true },
+      { text: 'Unlock Capes', rainbow: false },
+      { text: 'HyperRank Nametag', rainbow: false },
+      { text: 'No Adverts', rainbow: false },
+      { text: '200 Friends', rainbow: false }
+    ];
+  }
+
   function promoBannerHtml() {
     const p = state.bp.promo;
     const slotStyle = 'align-items: center; justify-content: center; --ad-banner-scale: 1; display: flex; --ad-slot-width: 970px; --ad-slot-height: 90px;';
@@ -987,7 +1008,20 @@
         .replace(/\{\{TITLE\}\}/g, esc(p.srTitle || 'HyperRank'))
         .replace(/\{\{SUBTITLE\}\}/g, esc(p.srSubTitle || 'Get perks and help support the development of Bloxd!'))
         .replace(/\{\{CTA\}\}/g, esc(p.cta || 'Get It Now!'));
-      return `<div class="AdBannerContainer" style="${slotStyle}">${bloxd}${ad}</div>`;
+      // 特典行 (Colourful Names / Unlock Capes 等) を編集内容で差し替え
+      // (テーブルは Free/Hyper の同一文言が1行に2箇所 → 行番号 = 出現順/2)
+      let ad2 = ad;
+      if (Array.isArray(p.srPerks) && p.srPerks.length) {
+        let cellIdx = -1;
+        ad2 = ad.replace(/<span class="PerkText SmallTextLight">([\s\S]*?)<\/span>/g, (m0, inner) => {
+          cellIdx++;
+          const row = p.srPerks[Math.floor(cellIdx / 2)];
+          if (!row) return m0;
+          const body = row.rainbow ? rainbowize(row.text || '') : esc(row.text || '');
+          return `<span class="PerkText SmallTextLight">${body}</span>`;
+        });
+      }
+      return `<div class="AdBannerContainer" style="${slotStyle}">${bloxd}${ad2}</div>`;
     }
     const chars = [p.chars[0], p.chars[1], p.chars[2], p.chars[3]].map(c =>
       `<img alt="character preview" class="CosmeticPackAdCharacterPreview" src="textures/charSkins/previews/${esc(c || 'character_jean_preview')}.png">`).join('');
@@ -1282,6 +1316,8 @@
                 <label>タイトル</label><input type="text" id="rgBpPromoSrTitle">
                 <label>サブタイトル</label><input type="text" id="rgBpPromoSrSub">
                 <label>ボタン文言</label><input type="text" id="rgBpPromoSrCta">
+                <label>特典行 (テーブル内の文言)</label>
+                <div id="rgBpPromoSrPerks"></div>
               </div>
             </div>
           </div>
@@ -1509,6 +1545,29 @@
     $$('[data-pdel]', host).forEach(el => el.addEventListener('click', () => { rank.tilePerks.splice(+el.dataset.pdel, 1); renderTilePerksEdit(); renderRankTiles(); }));
   }
 
+  // SuperRank広告テーブルの特典行エディタ (Colourful Names / Unlock Capes 等)
+  function renderSrPerksEdit() {
+    const host = $('#rgBpPromoSrPerks');
+    if (!host) return;
+    const p = (state.bp && state.bp.promo) || {};
+    if (!Array.isArray(p.srPerks) || !p.srPerks.length) p.srPerks = defaultSrPerks();
+    host.innerHTML = p.srPerks.map((row, i) =>
+      `<div class="rgItem">` +
+      `<input type="text" class="rgSrPerk cLabel" data-spi="${i}" value="${esc(row.text || '')}" placeholder="特典の文言">` +
+      `<label class="rgCheck cRain"><input type="checkbox" data-srain="${i}"${row.rainbow ? ' checked' : ''}>虹色</label>` +
+      `</div>`).join('');
+    $$('.rgSrPerk', host).forEach(el => el.addEventListener('input', () => {
+      p.srPerks[+el.dataset.spi].text = el.value;
+      setBanner(state.screen !== 'store' || state.storeView === 'home');
+      persistState();
+    }));
+    $$('[data-srain]', host).forEach(el => el.addEventListener('change', () => {
+      p.srPerks[+el.dataset.srain].rainbow = el.checked;
+      setBanner(state.screen !== 'store' || state.storeView === 'home');
+      persistState();
+    }));
+  }
+
   function renderBpFeaturedEdit() {
     const host = $('#rgBpEdit');
     if (!host) return;
@@ -1680,6 +1739,8 @@
     if (!p.srTitle) p.srTitle = 'HyperRank';
     if (!p.srSubTitle) p.srSubTitle = 'Get perks and help support the development of Bloxd!';
     if (!p.cta) p.cta = p.type === 'superrank' ? 'Get It Now!' : 'View in Store';
+    if (!Array.isArray(p.srPerks) || !p.srPerks.length) p.srPerks = defaultSrPerks();
+    renderSrPerksEdit();
     $('#rgBpPromoShow').checked = p.show !== false;
     $('#rgBpPromoType').value = p.type === 'superrank' ? 'superrank' : 'pack';
     $('#rgBpPromoPackBox').style.display = p.type === 'superrank' ? 'none' : '';
@@ -2300,6 +2361,9 @@
     { id: 'subscribe', sel: '#rankgenSubscribe', label: 'サブスク文言', tab: ['store', 'basic'], focus: '#rgSubscribe' },
     { id: 'buy', sel: '.StoreDetailView .StoreCtaLabelFirst', label: '購入ボタン', tab: ['store', 'basic'], focus: '#rgBuyLabel' },
     { id: 'wallet', sel: '#rankgenWallet', label: 'ウォレット', tab: ['store', 'basic'], focus: '#rgWallet' },
+    // ランクタイル内の特典リスト (Colourful names / Unlock capes 等) は
+    // タイル本体より先に判定 → 特典タブの「タイル特典リスト」エディタへ
+    { id: 'rankPerks', sel: '[data-ranktile] .HyperRankTilePerks', label: 'タイル特典リスト', tab: ['store', 'perks'], focus: '#rgTilePerks' },
     // ランクタイル (ストアトップ) はステージ領域より先に判定する
     // (タイル内のキャラプレビューをクリックしても「ランクタイル」として扱う)
     { id: 'ranktile', sel: '[data-ranktile]', label: 'ランクタイル', tab: ['store', 'ranks'] },
@@ -2307,7 +2371,9 @@
     { id: 'ntHot', sel: '#rgNtHot', label: 'ネームタグ / ランク', tab: ['store', 'nametag'], focus: '#rgNametag' },
     { id: 'stage', sel: '.HyperRankStageLive, #rankgenStage3d', label: 'スキン / コスメ', tab: ['store', 'skin'] },
     { id: 'benefits', sel: '#rankgenBenefitGroups', label: 'ゲーム特典', tab: ['store', 'perks'] },
-    { id: 'tiles', sel: '#rankgenTiles', label: '特典タイル', tab: ['store', 'perks'] },
+    // #rankgenTiles は display:contents (箱なし) だと offsetParent 判定から外れるため
+    // 実体のあるタイル要素 (.HyperRankPerkTile) を直接対象にする
+    { id: 'tiles', sel: '#rankgenTiles > *', label: '特典タイル', tab: ['store', 'perks'], focus: '#rgTilesEdit' },
     { id: 'bpteaser', sel: '.HyperRankBattlePassPerk', label: 'Block Pass 紹介タイル', tab: ['store', 'perks'], focus: '#rgBpTitle' },
     { id: 'bpfeat', sel: '#rankgenBpRewards', label: 'Block Pass 紹介報酬', tab: ['store', 'perks'], focus: '#rgBpTitle' },
     // ストアトップ
@@ -2325,10 +2391,24 @@
     { id: 'bgGrad', sel: '.Store.StoreDetailView .StoreHyperRankDetail', label: '背景グラデ (配色)', tab: ['store', 'colors'] }
   ];
 
-  function regionFor(target) {
+  function regionFor(target, x, y) {
     for (const def of EDIT_REGIONS) {
+      // ネームタグのホット領域は pointer-events:none (3Dドラッグを妨げない) ため
+      // DOM ヒットにならない → 座標で幾何判定する (クリック/ホバー両対応)
+      if (def.id === 'ntHot') {
+        const hot = document.getElementById('rgNtHot');
+        if (hot && typeof x === 'number' && isFinite(x) && isFinite(y)) {
+          const r = hot.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
+            return { el: hot, def };
+          }
+        }
+        continue;
+      }
       const el = target.closest ? target.closest(def.sel) : null;
-      if (el && el.offsetParent !== null) return { el, def };
+      // offsetParent は display:none と position:fixed / display:contents (箱なし)
+      // の区別がつかないため、箱の有無は getClientRects でも確認する
+      if (el && (el.offsetParent !== null || el.getClientRects().length > 0)) return { el, def };
     }
     return null;
   }
@@ -2386,7 +2466,7 @@
       if (!modeEl || !modeEl.checked) { hideRegionOverlay(); return; }
       if (e.target.closest('#rankgenPanel,#rgSaveDock,#rgContextMenu,.rgRegionOverlay,.rgCmItem')) { hideRegionOverlay(); return; }
       if (!e.target.closest('.EverythingMenuContainer')) { hideRegionOverlay(); return; }
-      const hit = regionFor(e.target);
+      const hit = regionFor(e.target, e.clientX, e.clientY);
       if (hit) showRegionOverlay(hit.el, hit.def.label);
       else hideRegionOverlay();
     }, { passive: true });
@@ -2400,10 +2480,21 @@
       if (e.target.closest('#rankgenPanel,#rgSaveDock,#rgContextMenu')) return;
       const inGame = e.target.closest('.EverythingMenuContainer');
       if (!inGame) return;
-      const hit = regionFor(e.target);
+      const hit = regionFor(e.target, e.clientX, e.clientY);
       if (!hit) return;
       // ドラッグ (3D回転など) の直後は無視
       if (downPos && Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 5) return;
+      if (hit.def.id === 'rankPerks') {
+        // タイル特典リスト → 対象ランクを選択して特典タブのリストエディタへ
+        const tile = hit.el.closest('[data-ranktile]');
+        const idx = tile ? +tile.dataset.ranktile : NaN;
+        if (isFinite(idx)) {
+          state.activeRank = idx;
+          renderTilePerksEdit();
+        }
+        openPanelTab('store', 'perks', '#rgTilePerks');
+        return;
+      }
       if (hit.def.id === 'ranktile') {
         // タイルのクリックは詳細ページを開く挙動を優先し、パネルはランク一覧へ
         openPanelTab('store', 'ranks');
@@ -2425,7 +2516,7 @@
     document.addEventListener('contextmenu', (e) => {
       if (!e.target.closest('.EverythingMenuContainer')) return;  // パネル等は標準メニュー
       e.preventDefault();
-      const hit = regionFor(e.target);
+      const hit = regionFor(e.target, e.clientX, e.clientY);
       openContextMenu(e.clientX, e.clientY, hit);
     });
 

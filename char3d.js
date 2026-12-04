@@ -422,6 +422,64 @@
       }
     }
 
+    // ---- 本家 HueTintMaterialPlugin (バンドル module 40520/40539) と同一の数式 ----
+    //   シェーダー: vHueColour.a > 0.5 のとき
+    //     greyHSV = rgb2hsv(baseColor); greyValue = greyHSV.z (V)
+    //     if (0.01 < greyValue < 0.99) {
+    //       t = greyValue - 0.5; abst = |t|
+    //       targetHue = t > 0 ? 0.125 : 0.625          // 明部は黄寄り / 暗部は青寄りへ
+    //       hue = shiftHue(overlayHSV.x, targetHue, abst * 0.5)   // sin 重み付き回転
+    //       sat = overlayHSV.y ± 0.5*abst   val = overlayHSV.z ∓ 0.5*abst
+    //       baseColor = hsv2rgb(hue, sat, val)
+    //     } else → 無変更 (V≈1 の白ピクセル・V≈0 の黒ピクセルは色が付かない)
+    static _rgb2hsv(r, g, b) {
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+      let h = 0;
+      if (d > 0) {
+        if (mx === r) h = ((g - b) / d) % 6;
+        else if (mx === g) h = (b - r) / d + 2;
+        else h = (r - g) / d + 4;
+        h /= 6; if (h < 0) h += 1;
+      }
+      return [h, mx === 0 ? 0 : d / mx, mx];
+    }
+    static _hsv2rgb(h, s, v) {
+      // 本家 GLSL (module 40539) をそのまま移植:
+      //   vec4 K = vec4(1, 2/3, 1/3, 3);
+      //   vec3 p = abs(fract(c.xxx + K.xyz) * 6 - K.w);
+      //   return c.z * mix(K.xxx, clamp(p - K.xxx, 0, 1), c.y);
+      //   (c.y < 0 の外挿も含め完全一致 — 最終的に 0..255 クランプ)
+      const Kx = [1, 2 / 3, 1 / 3], out = [0, 0, 0];
+      for (let j = 0; j < 3; j++) {
+        const t = h + Kx[j];
+        const fr = t - Math.floor(t);
+        const p = Math.abs(fr * 6 - 3);
+        const x = Math.min(1, Math.max(0, p - 1));
+        out[j] = v * (1 + s * (x - 1));
+      }
+      return out;
+    }
+    static _hueTintPixel(rgbc, ovc) {
+      // rgbc / ovc: 0..255 → 0..1 にして本家シェーダーどおり計算して 0..255 で返す
+      const r = rgbc[0] / 255, g = rgbc[1] / 255, b = rgbc[2] / 255;
+      const ohs = CharPreview._rgb2hsv(ovc[0] / 255, ovc[1] / 255, ovc[2] / 255);
+      const ghs = CharPreview._rgb2hsv(r, g, b);
+      const gv = ghs[2];                            // greyValue = V
+      if (gv <= 0.01 || gv >= 0.99) return [rgbc[0], rgbc[1], rgbc[2]];
+      const t = gv - 0.5, abst = Math.abs(t);
+      const targetHue = t > 0 ? 0.125 : 0.625;
+      // hueTintShiftHue(hue, targetHue, factor): delta を [-0.5,0.5] に折返し sin 重み
+      let hd = targetHue - ohs[0];
+      hd = hd - Math.floor(hd + 0.5);
+      const weight = Math.sin(Math.PI * Math.abs(hd) * 2.0);
+      const hue = ohs[0] + hd * (abst * 0.5) * weight;   // 最後に fract
+      const satSign = t > 0 ? -1 : 1;
+      const sat = ohs[1] + satSign * 0.5 * abst;
+      const val = ohs[2] - satSign * 0.5 * abst;
+      const out = CharPreview._hsv2rgb(hue, sat, val);
+      return out.map(c => Math.min(255, Math.max(0, Math.round(c * 255))));
+    }
+
     async _tintedTexture(texName, overlayColour) {
       const key = 'tex|' + texName + '|' + ((overlayColour || []).join(','));
       if (!this._texCache) this._texCache = {};
@@ -429,15 +487,19 @@
       const img = await this._loadImage('assets/textures/' + texName + '.png');
       let src = img;
       if (overlayColour) {
+        // 本家 HueTint シェーダーと同一のピクセル単位処理 (multiply ではない)
         const c = document.createElement('canvas');
         c.width = img.width; c.height = img.height;
         const cx = c.getContext('2d');
         cx.drawImage(img, 0, 0);
-        cx.globalCompositeOperation = 'multiply';
-        cx.fillStyle = 'rgb(' + overlayColour.join(',') + ')';
-        cx.fillRect(0, 0, c.width, c.height);
-        cx.globalCompositeOperation = 'destination-in';
-        cx.drawImage(img, 0, 0);
+        const id = cx.getImageData(0, 0, c.width, c.height);
+        const d = id.data;
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] === 0) continue;
+          const o = CharPreview._hueTintPixel([d[i], d[i + 1], d[i + 2]], overlayColour);
+          d[i] = o[0]; d[i + 1] = o[1]; d[i + 2] = o[2];
+        }
+        cx.putImageData(id, 0, 0);
         src = c;
       }
       const t = new BABYLON.Texture('assets/textures/' + texName + '.png', this.scene, false, false, BABYLON.Texture.NEAREST_NEAREST_MIPLINEAR);
