@@ -7,6 +7,12 @@
   const NAME_COLOUR_HEX = { default: '#dff8ff', yellow: '#ffff66', lime: '#b3ff66', green: '#66ff66', aqua: '#66ffb3', cyan: '#66ffff', blue: '#66bcff', purple: '#cc66ff', pink: '#ff80bb', red: '#ff6666', orange: '#ffaa66' };
   const RAINBOW = ['#ff66ff', '#66ff66', '#66ffb3', '#66bcff', '#cc66ff', '#ff6666'];
 
+  // ---- 上部メニュータブのタイトル (編集可能) ----
+  // key = index.html の data-rg-tab 値。ラベルは空文字だと TAB_LABELS の既定値に戻る。
+  const TAB_LABELS = { settings: 'Settings', player: 'Player', social: 'Social', blockpass: 'Block Pass', achievements: 'Achievements', store: 'Store' };
+  const TAB_KEYS = ['settings', 'player', 'social', 'blockpass', 'achievements', 'store'];
+  const BP_EMOJI_PRESETS = ['', '🎅', '🎁', '⭐', '❄️', '⛄', '🎃', '👻', '💛', '🚀', '🏆', '🎮'];
+
   // 本家 nameColour パレット (rnibpp.main から抽出) — applySkin 用
   // (上と同一)
 
@@ -96,6 +102,22 @@
     '左へ': { ja: '左へ', en: 'Move left' },
     '右へ': { ja: '右へ', en: 'Move right' },
     'なし': { ja: 'なし', en: 'None' },
+    // ---- 上部メニュータブのタイトル ----
+    'タブ名': { ja: 'タブ名', en: 'Tab names' },
+    '上部メニュータブの名前': { ja: '上部メニュータブの名前', en: 'Top menu tab names' },
+    '設定タブ (O)': { ja: '設定タブ (O)', en: 'Settings tab (O)' },
+    'プレイヤータブ (N)': { ja: 'プレイヤータブ (N)', en: 'Player tab (N)' },
+    'ソーシャルタブ': { ja: 'ソーシャルタブ', en: 'Social tab' },
+    '実績タブ': { ja: '実績タブ', en: 'Achievements tab' },
+    'ストアタブ': { ja: 'ストアタブ', en: 'Store tab' },
+    'Block Passタブ': { ja: 'Block Passタブ', en: 'Block Pass tab' },
+    '空欄で初期値に戻ります。ラベルには絵文字も使えます。': { ja: '空欄で初期値に戻ります。ラベルには絵文字も使えます。', en: 'Leave empty to reset to the default label. Emojis can be used too.' },
+    'タブ名を初期値に戻す': { ja: 'タブ名を初期値に戻す', en: 'Reset tab names' },
+    'Block Pass タブの絵文字': { ja: 'Block Pass タブの絵文字', en: 'Block Pass tab emoji' },
+    '絵文字 (自由入力)': { ja: '絵文字 (自由入力)', en: 'Emoji (free input)' },
+    '本家ではシーズンでタブの絵文字が変わります。「なし」で消せます。': { ja: '本家ではシーズンでタブの絵文字が変わります。「なし」で消せます。', en: 'In the real game this emoji changes with the season. Pick "None" to remove it.' },
+    'その他…': { ja: 'その他…', en: 'Other…' },
+    'タブ名を初期値に戻しました': { ja: 'タブ名を初期値に戻しました', en: 'Tab names reset' },
     // ---- 配色 ----
     'グラデーション (詳細ページ)': { ja: 'グラデーション (詳細ページ)', en: 'Gradient (detail page)' },
     'グラデ左下': { ja: 'グラデ左下', en: 'Gradient bottom-left' },
@@ -417,6 +439,8 @@
       ntRanks: [{ id: 'hyper' }],
       ntSel: 0,                         // 編集中のランク行
       nametagOpts: { bg: '#22283b' },   // ネームタグ背景色
+      // 上部メニュータブのタイトル (空文字 = 既定ラベル / bpEmoji 空文字 = 絵文字なし)
+      tabTitles: { settings: '', player: '', social: '', blockpass: '', achievements: '', store: '', bpEmoji: '🎅' },
       screen: 'store',        // 'store' | 'blockpass'
       storeView: 'detail',    // 'home' | 'detail'
       activeRank: 0,
@@ -456,6 +480,14 @@
 
   function sanitizeState() {
     if (!state) return;
+    // 上部メニュータブのタイトル (旧データには無い)
+    if (!state.tabTitles || typeof state.tabTitles !== 'object') state.tabTitles = {};
+    for (const k of TAB_KEYS) {
+      if (typeof state.tabTitles[k] !== 'string') state.tabTitles[k] = '';
+      state.tabTitles[k] = state.tabTitles[k].slice(0, 40);
+    }
+    if (typeof state.tabTitles.bpEmoji !== 'string') state.tabTitles.bpEmoji = '🎅';
+    state.tabTitles.bpEmoji = Array.from(state.tabTitles.bpEmoji.trim()).slice(0, 8).join('');
     // ネームタグランク (本家モジュール 703 ZU のランク定義と同一)
     if (!Array.isArray(state.ntRanks)) {
       // 旧データ (nametagOpts.badge / badgeTop / badgeBottom) からの移行:
@@ -1078,10 +1110,30 @@
 
   // ============================= 画面切替 =============================
   function menuTabs() {
-    return {
-      store: [...document.querySelectorAll('.EverythingMenuTab')].find(t => t.querySelector('.EverythingMenuTabCosmeticShopText')),
-      blockpass: [...document.querySelectorAll('.EverythingMenuTab')].find(t => /Block Pass/.test(t.textContent) && !t.querySelector('.EverythingMenuTabKey'))
-    };
+    // data-rg-tab 属性で検索 (タイトルを書き換えても壊れない)。無い場合のみ旧ロジックのフォールバック。
+    let store = document.querySelector('.EverythingMenuTab[data-rg-tab="store"]');
+    let blockpass = document.querySelector('.EverythingMenuTab[data-rg-tab="blockpass"]');
+    if (!store) store = [...document.querySelectorAll('.EverythingMenuTab')].find(t => t.querySelector('.EverythingMenuTabCosmeticShopText'));
+    if (!blockpass) blockpass = [...document.querySelectorAll('.EverythingMenuTab')].find(t => /Block Pass/.test(t.textContent) && !t.querySelector('.EverythingMenuTabKey'));
+    return { store, blockpass };
+  }
+
+  // ---- 上部メニュータブのタイトル適用 (編集可能) ----
+  function applyTabTitles() {
+    const tt = (state && state.tabTitles) || {};
+    $$('.EverythingMenuTab[data-rg-tab]').forEach(tab => {
+      const key = tab.dataset.rgTab;
+      const label = tab.querySelector('.rgTabLabel');
+      if (!label || !TAB_LABELS[key]) return;
+      const v = String(tt[key] != null ? tt[key] : '').trim();
+      label.textContent = v !== '' ? v : TAB_LABELS[key];
+    });
+    const em = $('.EverythingMenuTab[data-rg-tab="blockpass"] .rgTabEmoji');
+    if (em) {
+      const e = String(tt.bpEmoji != null ? tt.bpEmoji : '').trim();
+      em.textContent = e;
+      em.style.display = e ? '' : 'none';
+    }
   }
 
   function setScreen(screen, opts) {
@@ -1193,6 +1245,7 @@
     applyBpFeatured();
     applyTiles();
     applySkin();
+    applyTabTitles();
     renderRankTiles();
   }
 
@@ -1721,6 +1774,7 @@
       <div class="rgPages" data-top-page="store">
         <div class="rgSubTabs">
           <button class="rgTab on" data-tab="basic">${t('基本')}</button>
+          <button class="rgTab" data-tab="tabTitles">${t('タブ名')}</button>
           <button class="rgTab" data-tab="ranks">${t('ランク')}</button>
           <button class="rgTab" data-tab="nametag">${t('ネームタグ')}</button>
           <button class="rgTab" data-tab="colors">${t('配色')}</button>
@@ -1751,6 +1805,34 @@
                 <div><label>${t('PLUS表示')}</label><label class="rgCheck" style="margin-top:1.4rem"><input type="checkbox" id="rgPlus"><span>${t('表示')}</span></label></div>
               </div>
               <label class="rgCheck"><input type="checkbox" id="rgStoreNew"><span>${t('Storeタブに「NEW」バッジを表示')}</span></label>
+            </div>
+          </div>
+
+          <div class="rgPage" data-page="tabTitles" style="display:none">
+            <div class="rgBox">
+              <div class="rgBoxTitle">${t('上部メニュータブの名前')}</div>
+              <div class="rgRow">
+                <div><label>${t('設定タブ (O)')}</label><input type="text" id="rgTabSettings" maxlength="40"></div>
+                <div><label>${t('プレイヤータブ (N)')}</label><input type="text" id="rgTabPlayer" maxlength="40"></div>
+              </div>
+              <div class="rgRow">
+                <div><label>${t('ソーシャルタブ')}</label><input type="text" id="rgTabSocial" maxlength="40"></div>
+                <div><label>${t('実績タブ')}</label><input type="text" id="rgTabAchievements" maxlength="40"></div>
+              </div>
+              <div class="rgRow">
+                <div><label>${t('ストアタブ')}</label><input type="text" id="rgTabStore" maxlength="40"></div>
+                <div><label>${t('Block Passタブ')}</label><input type="text" id="rgTabBlockpass" maxlength="40"></div>
+              </div>
+              <div class="rgNote">${t('空欄で初期値に戻ります。ラベルには絵文字も使えます。')}</div>
+              <button class="rgAdd" id="rgTabTitlesReset">${t('タブ名を初期値に戻す')}</button>
+            </div>
+            <div class="rgBox">
+              <div class="rgBoxTitle">${t('Block Pass タブの絵文字')}</div>
+              <div class="rgEmojiRow" id="rgEmojiRow"></div>
+              <div class="rgRow">
+                <div><label>${t('絵文字 (自由入力)')}</label><input type="text" id="rgTabBpEmoji" maxlength="8"></div>
+              </div>
+              <div class="rgNote">${t('本家ではシーズンでタブの絵文字が変わります。「なし」で消せます。')}</div>
             </div>
           </div>
 
@@ -2505,6 +2587,7 @@
         const panelEl = $('#rankgenPanel');
         if (panelEl) panelEl._curSub = b.dataset.tab;
         if (b.dataset.tab === 'ranks') renderRanksEdit();
+        if (b.dataset.tab === 'tabTitles') renderEmojiRow();
         if (b.dataset.tab === 'nametag') { renderNtRanksEdit(); renderNamePalette(); refreshColorControls(); }
         if (b.dataset.tab === 'colors') refreshColorControls();
         if (b.dataset.tab === 'skin') renderSkinGrid();
@@ -2528,6 +2611,21 @@
     bindTxt('#rgWallet', v => { state.wallet = v; applyText(); });
     $('#rgPlus').addEventListener('change', e => { state.plus = e.target.checked; applyText(); });
     $('#rgStoreNew').addEventListener('change', e => { state.storeNew = e.target.checked; applyStoreNew(); persistState(); });
+
+    // 上部メニュータブのタイトル (Settings / Player / Social / Block Pass / Achievements / Store)
+    bindTxt('#rgTabSettings', v => { state.tabTitles.settings = v; applyTabTitles(); persistState(); });
+    bindTxt('#rgTabPlayer', v => { state.tabTitles.player = v; applyTabTitles(); persistState(); });
+    bindTxt('#rgTabSocial', v => { state.tabTitles.social = v; applyTabTitles(); persistState(); });
+    bindTxt('#rgTabBlockpass', v => { state.tabTitles.blockpass = v; applyTabTitles(); persistState(); });
+    bindTxt('#rgTabAchievements', v => { state.tabTitles.achievements = v; applyTabTitles(); persistState(); });
+    bindTxt('#rgTabStore', v => { state.tabTitles.store = v; applyTabTitles(); persistState(); });
+    bindTxt('#rgTabBpEmoji', v => { state.tabTitles.bpEmoji = v; applyTabTitles(); renderEmojiRow(); persistState(); });
+    $('#rgTabTitlesReset').addEventListener('click', () => {
+      state.tabTitles = { settings: '', player: '', social: '', blockpass: '', achievements: '', store: '', bpEmoji: '🎅' };
+      applyTabTitles(); updatePanelInputs(); persistState();
+      showToast(t('タブ名を初期値に戻しました'));
+    });
+    renderEmojiRow();
 
     // ネームタグ
     $('#rgNametag').addEventListener('input', e => { state.nametag = e.target.value; applySkin(); });
@@ -2660,6 +2758,21 @@
     $('#rgSavePng').addEventListener('click', exportPng);
   }
 
+  // ---- Block Pass タブの絵文字クイック選択 ----
+  function renderEmojiRow() {
+    const host = $('#rgEmojiRow');
+    if (!host) return;
+    const cur = (state.tabTitles && typeof state.tabTitles.bpEmoji === 'string') ? state.tabTitles.bpEmoji : '🎅';
+    host.innerHTML = BP_EMOJI_PRESETS.map(e =>
+      `<button type="button" class="rgEmojiBtn${e === cur ? ' on' : ''}" data-emoji="${e}" title="${e === '' ? t('なし') : e}">${e === '' ? t('なし') : e}</button>`
+    ).join('') + `<button type="button" class="rgEmojiBtn${BP_EMOJI_PRESETS.indexOf(cur) === -1 ? ' on' : ''}" data-emoji="__custom" title="${t('カスタム')}">${t('その他…')}</button>`;
+    $$('.rgEmojiBtn', host).forEach(b => b.addEventListener('click', () => {
+      const v = b.dataset.emoji;
+      state.tabTitles.bpEmoji = v === '__custom' ? (BP_EMOJI_PRESETS.indexOf(cur) === -1 ? cur : '') : v;
+      applyTabTitles(); updatePanelInputs(); persistState();
+    }));
+  }
+
   function updatePanelInputs() {
     const r = activeRank();
     $('#rgTitle').value = r.title;
@@ -2671,6 +2784,14 @@
     $('#rgPlus').checked = !!state.plus;
     $('#rgStoreNew').checked = !!state.storeNew;
     const _nc = $('#rgNametag'); if (_nc) _nc.value = state.nametag || '';
+    // 上部メニュータブのタイトル (空欄 = 既定)
+    const _tt = state.tabTitles || {};
+    const _setTab = (id, k) => { const el = $(id); if (el) el.value = _tt[k] || ''; };
+    _setTab('#rgTabSettings', 'settings'); _setTab('#rgTabPlayer', 'player');
+    _setTab('#rgTabSocial', 'social'); _setTab('#rgTabAchievements', 'achievements');
+    _setTab('#rgTabStore', 'store'); _setTab('#rgTabBlockpass', 'blockpass');
+    const _em = $('#rgTabBpEmoji'); if (_em) _em.value = _tt.bpEmoji != null ? _tt.bpEmoji : '';
+    renderEmojiRow();
     renderNtRanksEdit();
     $('#rgBpTitle').value = r.bp.title;
     $('#rgBpSub').value = r.bp.sub;
@@ -2727,6 +2848,8 @@
     // ネームタグ背景色
     state.nametagOpts = state.nametagOpts || {};
     state.nametagOpts.bg = pick(['#22283b', '#1a1f2e', '#0f0f0f', '#2e2e4a', r()]);
+    // Block Pass タブの絵文字もランダム (なし含む)
+    state.tabTitles.bpEmoji = pick(BP_EMOJI_PRESETS);
     updatePanelInputs(); applyAll(); renderRanksEdit(); persistState();
   }
 
