@@ -20,8 +20,10 @@ track — then export the result as a PNG image.
      H/S/L-slider colour picker, HyperRank badge on/off, badge gradient
      colours, nametag background colour), 配色 (page gradient and perk
      colours with H/S/L sliders + 6 presets), スキン (all 11 cosmetic
-     slots and pets), 特典 (perk groups, small perk tiles, store tile
-     perk lists, the Block Pass teaser tile)
+     slots and pets), 特典 (the game perk comparison groups), タイル (the
+     small perk tiles on the detail page), タイル特典 (the perk list
+     inside each rank tile on the store home), BP紹介 (the Block Pass
+     teaser tile: title, notes, rewards)
    - **BlockPass** — 進捗 (title, tier, XP, progress bar — all linked
      bidirectionally: XP fills the bar, a full bar rolls into the next
      tier up to tier 20, total XP jumps anywhere, and the XP text stays
@@ -31,15 +33,28 @@ track — then export the result as a PNG image.
      unlock-all price), プロモ (the bottom banner: High Society pack ad
      or the HyperRank SuperRank ad, with editable texts)
 4. Canva-style editing: hover an editable area in the game view and it gets
-   a dashed highlight with a label; click it and the left panel jumps to
-   (and flashes) the matching input. Right-click for a quick context menu
-   (edit this / randomize / save PNG / copy to clipboard). The wheel scrolls
-   the Block Pass reward track horizontally, like the game.
-5. Saving: the bottom-right dock expands on hover with 画像を保存 (PNG) and
+   a dashed highlight with a label (the nametag highlight tracks the real
+   3D nametag, even while rotating); click it and the left panel jumps to
+   (and flashes) the matching input. The wheel scrolls the Block Pass
+   reward track horizontally, like the game.
+5. Direct manipulation: fields that hold several items — perk tiles, rank
+   tiles, perk groups, Block Pass teaser rewards and Block Pass track
+   columns, plus every list row in the panel — can be reordered by
+   dragging (drag the ⠿ grip in panel rows; drag the item itself in the
+   game view, while 編集 mode is on), and right-clicking an item
+   duplicates it.
+6. Every dropdown is a custom menu with previews — images for cosmetic
+   and character choices, icon previews for icon/type pickers, colour
+   swatches for styles, effects and XP multipliers — so you can see what
+   you are picking before you pick it.
+7. 日本語 / English: the JA/EN switch in the panel header flips the whole
+   editor UI. The choice is stored in a cookie (and localStorage) and
+   restored on the next visit.
+8. Saving: the bottom-right dock expands on hover with 画像を保存 (PNG) and
    画像をクリップボードにコピー. Exports are rendered from an offscreen copy
    of the game view, so the page never jumps or rescales while saving.
    Ctrl/Cmd+S also saves.
-6. Every edit is auto-saved to localStorage and restored on reload — close
+9. Every edit is auto-saved to localStorage and restored on reload — close
    the tab mid-edit and nothing is lost. リセット clears it and restores
    the defaults.
 

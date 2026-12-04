@@ -23,6 +23,287 @@
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 
+  // ============================= i18n (日本語 / English) =============================
+  // キー = 日本語文字列。t(key) は LANG が 'en' で対応する英語を返す (無ければそのまま)。
+  let LANG = 'ja';
+  const I18N = {
+    // ---- ヘッダー / 共通 ----
+    'BLOXD.IO (非公式)': { ja: 'BLOXD.IO (非公式)', en: 'BLOXD.IO (unofficial)' },
+    '自動保存 ON': { ja: '自動保存 ON', en: 'Autosave ON' },
+    '保存済み': { ja: '保存済み', en: 'Saved' },
+    '編集': { ja: '編集', en: 'Edit' },
+    '編集できる場所をホバーでハイライト': { ja: '編集できる場所をホバーでハイライト', en: 'Hover to highlight editable areas' },
+    'ドラッグで並べ替え': { ja: 'ドラッグで並べ替え', en: 'Drag to reorder' },
+    'スライダーを開閉': { ja: 'スライダーを開閉', en: 'Toggle sliders' },
+    'カスタム': { ja: 'カスタム', en: 'Custom' },
+    '右クリックで複製': { ja: '右クリックで複製', en: 'Right-click to duplicate' },
+    '複製': { ja: '複製', en: 'Duplicate' },
+    '削除': { ja: '削除', en: 'Delete' },
+    '保存': { ja: '保存', en: 'Save' },
+    'ランダム': { ja: 'ランダム', en: 'Random' },
+    'リセット': { ja: 'リセット', en: 'Reset' },
+    'キャンセル': { ja: 'キャンセル', en: 'Cancel' },
+    '確認': { ja: '確認', en: 'Confirm' },
+    // ---- タブ ----
+    '基本': { ja: '基本', en: 'Basic' },
+    'ランク': { ja: 'ランク', en: 'Ranks' },
+    'ネームタグ': { ja: 'ネームタグ', en: 'Nametag' },
+    '配色': { ja: '配色', en: 'Colors' },
+    'スキン': { ja: 'スキン', en: 'Skin' },
+    '特典': { ja: '特典', en: 'Perks' },
+    'タイル': { ja: 'タイル', en: 'Tiles' },
+    'タイル特典': { ja: 'タイル特典', en: 'Tile perks' },
+    'BP紹介': { ja: 'BP紹介', en: 'Block Pass' },
+    '進捗': { ja: '進捗', en: 'Progress' },
+    '報酬': { ja: '報酬', en: 'Rewards' },
+    'チケット': { ja: 'チケット', en: 'Tickets' },
+    'プロモ': { ja: 'プロモ', en: 'Promo' },
+    'Store': { ja: 'Store', en: 'Store' },
+    'BlockPass': { ja: 'BlockPass', en: 'Block Pass' },
+    // ---- 基本 ----
+    'ランク表示 (詳細ページ)': { ja: 'ランク表示 (詳細ページ)', en: 'Rank display (detail page)' },
+    'ランク名': { ja: 'ランク名', en: 'Rank name' },
+    'サブスク文言': { ja: 'サブスク文言', en: 'Subscription label' },
+    '割引バッジ': { ja: '割引バッジ', en: 'Discount badge' },
+    '購入ボタン文言': { ja: '購入ボタン文言', en: 'Buy button label' },
+    '価格 (ジェム)': { ja: '価格 (ジェム)', en: 'Price (gems)' },
+    'ウォレット / タブ': { ja: 'ウォレット / タブ', en: 'Wallet / tabs' },
+    'ウォレット残高': { ja: 'ウォレット残高', en: 'Wallet balance' },
+    'PLUS表示': { ja: 'PLUS表示', en: 'Show PLUS' },
+    '表示': { ja: '表示', en: 'Show' },
+    'Storeタブに「NEW」バッジを表示': { ja: 'Storeタブに「NEW」バッジを表示', en: 'Show "NEW" badge on Store tab' },
+    'ランク一覧 — ストアトップに並びます': { ja: 'ランク一覧 — ストアトップに並びます', en: 'Ranks — listed on the store home' },
+    '+ ランクを追加': { ja: '+ ランクを追加', en: '+ Add rank' },
+    '選択中のランクが「基本 / 配色 / 特典」タブの編集対象です。ストアトップのランクタイルをクリックすると詳細ページが開きます (戻るボタンでトップへ)。': { ja: '選択中のランクが「基本 / 配色 / 特典」タブの編集対象です。ストアトップのランクタイルをクリックすると詳細ページが開きます (戻るボタンでトップへ)。', en: 'The Basic / Colors / Perks tabs edit the selected rank. Click a rank tile on the store home to open its detail page (back button returns home).' },
+    // ---- ネームタグ ----
+    'ランク — ネームタグの左に並びます': { ja: 'ランク — ネームタグの左に並びます', en: 'Ranks — shown left of the nametag' },
+    'ランクを追加': { ja: 'ランクを追加', en: 'Add rank' },
+    '選択中のランクの色': { ja: '選択中のランクの色', en: 'Colour of the selected rank' },
+    'グラデ上': { ja: 'グラデ上', en: 'Gradient top' },
+    'グラデ下': { ja: 'グラデ下', en: 'Gradient bottom' },
+    'ボックス色': { ja: 'ボックス色', en: 'Box colour' },
+    'アイコン影色': { ja: 'アイコン影色', en: 'Icon shadow' },
+    'Hyper バッジの色': { ja: 'Hyper バッジの色', en: 'Hyper badge colour' },
+    '本家と同じランクを付けられます。Hyper は何個でも重ねて付けられ、左からの並び順がそのまま表示されます。行をクリックすると色を編集できます。': { ja: '本家と同じランクを付けられます。Hyper は何個でも重ねて付けられ、左からの並び順がそのまま表示されます。行をクリックすると色を編集できます。', en: 'Use the same ranks as the real game. Hyper can be stacked any number of times; the row order matches the display order. Click a row to edit its colours.' },
+    '名前 (3D頭上)': { ja: '名前 (3D頭上)', en: 'Name (above the 3D head)' },
+    '名前': { ja: '名前', en: 'Name' },
+    '名前の色 (本家パレット)': { ja: '名前の色 (本家パレット)', en: 'Name colour (official palette)' },
+    '名前の色 (カスタム)': { ja: '名前の色 (カスタム)', en: 'Name colour (custom)' },
+    'ネームタグ背景': { ja: 'ネームタグ背景', en: 'Nametag background' },
+    '背景色': { ja: '背景色', en: 'Background colour' },
+    'ランクがありません。下のボタンから追加できます。': { ja: 'ランクがありません。下のボタンから追加できます。', en: 'No ranks yet. Add one with the buttons below.' },
+    'クリックで色を編集': { ja: 'クリックで色を編集', en: 'Click to edit colours' },
+    '左へ': { ja: '左へ', en: 'Move left' },
+    '右へ': { ja: '右へ', en: 'Move right' },
+    'なし': { ja: 'なし', en: 'None' },
+    // ---- 配色 ----
+    'グラデーション (詳細ページ)': { ja: 'グラデーション (詳細ページ)', en: 'Gradient (detail page)' },
+    'グラデ左下': { ja: 'グラデ左下', en: 'Gradient bottom-left' },
+    'グラデ中間': { ja: 'グラデ中間', en: 'Gradient middle' },
+    '右上グラデ': { ja: '右上グラデ', en: 'Gradient top-right' },
+    'グラデ右下': { ja: 'グラデ右下', en: 'Gradient bottom-right' },
+    '特典数値色': { ja: '特典数値色', en: 'Perk value colour' },
+    '無料枠の色': { ja: '無料枠の色', en: 'Free-tier colour' },
+    'アイコン色': { ja: 'アイコン色', en: 'Icon colour' },
+    'タイル背景色': { ja: 'タイル背景色', en: 'Tile background' },
+    '本家(青)': { ja: '本家(青)', en: 'Default (blue)' },
+    '紫': { ja: '紫', en: 'Purple' },
+    '赤': { ja: '赤', en: 'Red' },
+    '緑': { ja: '緑', en: 'Green' },
+    '金': { ja: '金', en: 'Gold' },
+    'ピンク': { ja: 'ピンク', en: 'Pink' },
+    // ---- スキン ----
+    'コスメ / ペット': { ja: 'コスメ / ペット', en: 'Cosmetics / pet' },
+    'スキン': { ja: 'スキン', en: 'Skin' },
+    'ヘア': { ja: 'ヘア', en: 'Hair' },
+    'まゆげ': { ja: 'まゆげ', en: 'Brows' },
+    '目': { ja: '目', en: 'Eyes' },
+    '帽子': { ja: '帽子', en: 'Hat' },
+    '背中': { ja: '背中', en: 'Back' },
+    'トップス': { ja: 'トップス', en: 'Top' },
+    '手': { ja: '手', en: 'Hands' },
+    'ボトムス': { ja: 'ボトムス', en: 'Bottoms' },
+    '靴': { ja: '靴', en: 'Shoes' },
+    'ケープ': { ja: 'ケープ', en: 'Cape' },
+    'ペット': { ja: 'ペット', en: 'Pet' },
+    // ---- ゲーム特典 / タイル ----
+    'ゲーム特典': { ja: 'ゲーム特典', en: 'Game perks' },
+    '詳細ページ下部の Free / ランク値 比較リスト': { ja: '詳細ページ下部の Free / ランク値 比較リスト', en: 'Free / rank value comparison list at the bottom of the detail page' },
+    '+ グループを追加': { ja: '+ グループを追加', en: '+ Add group' },
+    '特典タイル': { ja: '特典タイル', en: 'Perk tiles' },
+    '詳細ページ中央の特典タイル': { ja: '詳細ページ中央の特典タイル', en: 'Perk tiles in the middle of the detail page' },
+    '+ タイルを追加': { ja: '+ タイルを追加', en: '+ Add tile' },
+    'ランクタイルの特典リスト': { ja: 'ランクタイルの特典リスト', en: 'Rank tile perk list' },
+    'ストアトップのタイル内リスト': { ja: 'ストアトップのタイル内リスト', en: 'The list inside rank tiles on the store home' },
+    '+ 項目を追加': { ja: '+ 項目を追加', en: '+ Add item' },
+    'Block Pass 紹介': { ja: 'Block Pass 紹介', en: 'Block Pass teaser' },
+    '詳細ページの Block Pass タイル': { ja: '詳細ページの Block Pass タイル', en: 'The Block Pass tile on the detail page' },
+    'タイトル': { ja: 'タイトル', en: 'Title' },
+    '期間': { ja: '期間', en: 'Period' },
+    '+ 注記を追加': { ja: '+ 注記を追加', en: '+ Add note' },
+    '+ 報酬を追加': { ja: '+ 報酬を追加', en: '+ Add reward' },
+    '+N 表示': { ja: '+N 表示', en: '"+N" label' },
+    'グループ名': { ja: 'グループ名', en: 'Group name' },
+    '補足': { ja: '補足', en: 'Note' },
+    '横幅': { ja: '横幅', en: 'Wide' },
+    'グループを削除': { ja: 'グループを削除', en: 'Delete group' },
+    '項目名': { ja: '項目名', en: 'Label' },
+    '補足 (空欄可)': { ja: '補足 (空欄可)', en: 'Note (optional)' },
+    'Free': { ja: 'Free', en: 'Free' },
+    'ランク値': { ja: 'ランク値', en: 'Rank value' },
+    '+ 項目': { ja: '+ 項目', en: '+ Item' },
+    '虹色': { ja: '虹色', en: 'Rainbow' },
+    '報酬名': { ja: '報酬名', en: 'Reward name' },
+    '画像': { ja: '画像', en: 'Image' },
+    '(画像なし)': { ja: '(画像なし)', en: '(no image)' },
+    '(なし)': { ja: '(なし)', en: '(none)' },
+    'オーロラ': { ja: 'オーロラ', en: 'Aurora' },
+    'Hyper枠': { ja: 'Hyper枠', en: 'Hyper rail' },
+    '注記テキスト': { ja: '注記テキスト', en: 'Note text' },
+    '特典の文言': { ja: '特典の文言', en: 'Perk text' },
+    // ---- Block Pass ----
+    'ヘッダー / XP進捗': { ja: 'ヘッダー / XP進捗', en: 'Header / XP progress' },
+    'ティア': { ja: 'ティア', en: 'Tier' },
+    'XP (ティア内)': { ja: 'XP (ティア内)', en: 'XP (in tier)' },
+    '総XP': { ja: '総XP', en: 'Total XP' },
+    '現在ティア': { ja: '現在ティア', en: 'Current tier' },
+    '1ティアのXP': { ja: '1ティアのXP', en: 'XP per tier' },
+    'XP表示 (「123 / 1400 XP」形式で連動)': { ja: 'XP表示 (「123 / 1400 XP」形式で連動)', en: 'XP text (syncs as "123 / 1400 XP")' },
+    'XP・進捗バー・ティアは双方向で連動します。XPが満タンになると次のティアへ進み、道のノードと報酬が解放されます。総XPで一気に指定もできます。': { ja: 'XP・進捗バー・ティアは双方向で連動します。XPが満タンになると次のティアへ進み、道のノードと報酬が解放されます。総XPで一気に指定もできます。', en: 'XP, the progress bar and tiers stay in sync. Full XP rolls over to the next tier, unlocking the road node and rewards. You can also jump with total XP.' },
+    '残り時間 / 注記': { ja: '残り時間 / 注記', en: 'Time left / notes' },
+    '残り時間': { ja: '残り時間', en: 'Time left' },
+    'ヒント': { ja: 'ヒント', en: 'Hint' },
+    'ゲスト注記 (空で非表示)': { ja: 'ゲスト注記 (空で非表示)', en: 'Guest note (hidden when empty)' },
+    '報酬トラック': { ja: '報酬トラック', en: 'Reward track' },
+    '編集するティア': { ja: '編集するティア', en: 'Tier to edit' },
+    'Block Pass 画面の列 (ティア) をクリックしても選択できます。': { ja: 'Block Pass 画面の列 (ティア) をクリックしても選択できます。', en: 'You can also pick a tier by clicking a column on the Block Pass screen.' },
+    'Free枠': { ja: 'Free枠', en: 'Free rail' },
+    '種類': { ja: '種類', en: 'Type' },
+    '+ ティアを追加': { ja: '+ ティアを追加', en: '+ Add tier' },
+    '－ 最後のティアを削除': { ja: '－ 最後のティアを削除', en: '－ Delete last tier' },
+    'チケット / 解放状態': { ja: 'チケット / 解放状態', en: 'Tickets / unlock state' },
+    'Hyperチケット名': { ja: 'Hyperチケット名', en: 'Hyper ticket name' },
+    'Freeチケット名': { ja: 'Freeチケット名', en: 'Free ticket name' },
+    'HyperRank所持 (Hyper枠を解放)': { ja: 'HyperRank所持 (Hyper枠を解放)', en: 'Owns HyperRank (unlocks the Hyper rail)' },
+    'クレーム済みティア (まで)': { ja: 'クレーム済みティア (まで)', en: 'Claimed tiers (up to)' },
+    'クレーム済みティア': { ja: 'クレーム済みティア', en: 'Claimed tiers' },
+    'まとめて解放 価格': { ja: 'まとめて解放 価格', en: 'Unlock-all price' },
+    '「Unlock all」ボタンを表示': { ja: '「Unlock all」ボタンを表示', en: 'Show "Unlock all" button' },
+    '「Get HyperRank」ボタンを表示 (未所持時)': { ja: '「Get HyperRank」ボタンを表示 (未所持時)', en: 'Show "Get HyperRank" button (when not owned)' },
+    'プロモバナー (下部)': { ja: 'プロモバナー (下部)', en: 'Promo banner (bottom)' },
+    'バナーを表示': { ja: 'バナーを表示', en: 'Show banner' },
+    'バナーの種類': { ja: 'バナーの種類', en: 'Banner type' },
+    'コスメパック広告': { ja: 'コスメパック広告', en: 'Cosmetic pack ad' },
+    'HyperRank広告': { ja: 'HyperRank広告', en: 'HyperRank ad' },
+    'パック名': { ja: 'パック名', en: 'Pack name' },
+    'アイテム数': { ja: 'アイテム数', en: 'Item count' },
+    'CTA文言': { ja: 'CTA文言', en: 'CTA label' },
+    'サブタイトル': { ja: 'サブタイトル', en: 'Subtitle' },
+    'ボタン文言': { ja: 'ボタン文言', en: 'Button label' },
+    '特典行 (テーブル内の文言)': { ja: '特典行 (テーブル内の文言)', en: 'Perk rows (table text)' },
+    'キャラ': { ja: 'キャラ', en: 'Char ' },
+    'スタイル': { ja: 'スタイル', en: 'Style' },
+    '青 (Hyper)': { ja: '青 (Hyper)', en: 'Blue (Hyper)' },
+    '金 (Super)': { ja: '金 (Super)', en: 'Gold (Super)' },
+    '青': { ja: '青', en: 'Blue' },
+    '金': { ja: '金', en: 'Gold' },
+    // BP 報酬エディタ
+    'コスメ画像': { ja: 'コスメ画像', en: 'Cosmetic image' },
+    'キャラ重ね (セット+パーツ)': { ja: 'キャラ重ね (セット+パーツ)', en: 'Character stack (set + parts)' },
+    'エフェクト背景': { ja: 'エフェクト背景', en: 'Effect background' },
+    'XPブースト': { ja: 'XPブースト', en: 'XP boost' },
+    'ゲーム通貨': { ja: 'ゲーム通貨', en: 'Game currency' },
+    'SuperGemsボーナス': { ja: 'SuperGemsボーナス', en: 'SuperGems bonus' },
+    'キャラセット (パーツは同じセット内だけ選べます)': { ja: 'キャラセット (パーツは同じセット内だけ選べます)', en: 'Character set (parts only combine within the same set)' },
+    'エフェクト': { ja: 'エフェクト', en: 'Effect' },
+    '倍率': { ja: '倍率', en: 'Multiplier' },
+    '顔': { ja: '顔', en: 'Face' },
+    '体': { ja: '体', en: 'Body' },
+    '帽子': { ja: '帽子', en: 'Hat' },
+    'ズボン': { ja: 'ズボン', en: 'Trousers' },
+    '靴': { ja: '靴', en: 'Shoes' },
+    // ---- 領域ラベル (ゲーム画面ホバー) ----
+    '購入ボタン': { ja: '購入ボタン', en: 'Buy button' },
+    'ウォレット': { ja: 'ウォレット', en: 'Wallet' },
+    'タイル特典リスト': { ja: 'タイル特典リスト', en: 'Tile perk list' },
+    'ランクタイル': { ja: 'ランクタイル', en: 'Rank tile' },
+    'ネームタグ / ランク': { ja: 'ネームタグ / ランク', en: 'Nametag / rank' },
+    'スキン / コスメ': { ja: 'スキン / コスメ', en: 'Skin / cosmetics' },
+    'Block Pass 紹介タイル': { ja: 'Block Pass 紹介タイル', en: 'Block Pass tile' },
+    'Block Pass 紹介報酬': { ja: 'Block Pass 紹介報酬', en: 'Block Pass rewards' },
+    'プロモバナー': { ja: 'プロモバナー', en: 'Promo banner' },
+    'Block Pass タイトル': { ja: 'Block Pass タイトル', en: 'Block Pass title' },
+    'XP / 進捗バー': { ja: 'XP / 進捗バー', en: 'XP / progress bar' },
+    'ヒント / 注記': { ja: 'ヒント / 注記', en: 'Hints / notes' },
+    'Hyper チケット': { ja: 'Hyper チケット', en: 'Hyper ticket' },
+    'Free チケット': { ja: 'Free チケット', en: 'Free ticket' },
+    'ティア報酬': { ja: 'ティア報酬', en: 'Tier rewards' },
+    'まとめて解放': { ja: 'まとめて解放', en: 'Unlock all' },
+    '背景グラデ (配色)': { ja: '背景グラデ (配色)', en: 'Background gradient (Colors)' },
+    // ---- トースト / ダイアログ / ドック ----
+    '画像を保存': { ja: '画像を保存', en: 'Save image' },
+    '画像を保存 (PNG)': { ja: '画像を保存 (PNG)', en: 'Save image (PNG)' },
+    '画像をクリップボードにコピー': { ja: '画像をクリップボードにコピー', en: 'Copy image to clipboard' },
+    'ランダム生成': { ja: 'ランダム生成', en: 'Randomize' },
+    'PNG を保存しました': { ja: 'PNG を保存しました', en: 'PNG saved' },
+    '画像をクリップボードにコピーしました': { ja: '画像をクリップボードにコピーしました', en: 'Image copied to clipboard' },
+    'このブラウザはクリップボード画像コピーに未対応です': { ja: 'このブラウザはクリップボード画像コピーに未対応です', en: 'This browser does not support copying images to the clipboard' },
+    'コピーに失敗しました': { ja: 'コピーに失敗しました', en: 'Copy failed' },
+    '生成中...': { ja: '生成中...', en: 'Generating...' },
+    '初期値に戻しました': { ja: '初期値に戻しました', en: 'Reset to defaults' },
+    '保存に失敗しました': { ja: '保存に失敗しました', en: 'Save failed' },
+    '最後のランクは削除できません': { ja: '最後のランクは削除できません', en: 'You cannot delete the last rank' },
+    '最後のティアは削除できません': { ja: '最後のティアは削除できません', en: 'You cannot delete the last tier' },
+    'リセットする': { ja: 'リセットする', en: 'Reset' },
+    '編集内容をすべて初期値に戻します。<br>自動保存された内容も消去されます。': { ja: '編集内容をすべて初期値に戻します。<br>自動保存された内容も消去されます。', en: 'This resets all edits to their defaults.<br>Saved data will also be cleared.' },
+    'を複製しました': { ja: 'を複製しました', en: 'duplicated' },
+    '3Dプレビューを初期化できませんでした': { ja: '3Dプレビューを初期化できませんでした', en: 'Failed to initialize the 3D preview' }
+  };
+  function t(key) {
+    const e = I18N[key];
+    if (!e) return key;
+    return (LANG === 'en' ? (e.en || e.ja) : e.ja) || key;
+  }
+  function detectLang() {
+    try {
+      const m = /(?:^|;\s*)rgLang=(ja|en)/.exec(document.cookie || '');
+      if (m) return m[1];
+    } catch (e) { /* ignore */ }
+    try {
+      const v = localStorage.getItem('rgLang');
+      if (v === 'ja' || v === 'en') return v;
+    } catch (e) { /* ignore */ }
+    return 'ja';
+  }
+  LANG = detectLang();
+  function setLang(lang) {
+    if (lang !== 'ja' && lang !== 'en') return;
+    if (lang === LANG) return;
+    LANG = lang;
+    try { document.cookie = 'rgLang=' + lang + ';path=/;max-age=31536000'; } catch (e) { /* ignore */ }
+    try { localStorage.setItem('rgLang', lang); } catch (e) { /* ignore */ }
+    applyLang();
+  }
+  // 言語切替: パネルと保存ドックを現在のタブを保ったまま再構築
+  function applyLang() {
+    document.documentElement.setAttribute('lang', LANG === 'en' ? 'en' : 'ja');
+    const panel = $('#rankgenPanel');
+    if (panel) {
+      const top = panel._curTop || 'store';
+      const sub = panel._curSub || 'basic';
+      panel.innerHTML = panelHtml();
+      bindPanel();
+      buildSkinPicker();
+      updatePanelInputs();
+      syncPanelTop(top);
+      openPanelTab(top, sub);
+    }
+    const dock = document.getElementById('rgSaveDock');
+    if (dock) { dock.remove(); buildSaveDock(); }
+    const menu = document.getElementById('rgRSMenu');
+    if (menu) menu.remove();
+  }
+
   // ============================= デフォルトState =============================
   function defaultRank() {
     return {
@@ -247,9 +528,9 @@
   function flashSaveState() {
     const el = $('#rgSaveState');
     if (!el) return;
-    el.textContent = '保存済み';
+    el.textContent = t('保存済み');
     el.classList.add('rgSavedFlash');
-    setTimeout(() => { el.classList.remove('rgSavedFlash'); el.textContent = '自動保存 ON'; }, 1200);
+    setTimeout(() => { el.classList.remove('rgSavedFlash'); el.textContent = t('自動保存 ON'); }, 1200);
   }
 
   // ---- XP ⇔ 進捗バー ⇔ ティア の双方向連動 ----
@@ -402,6 +683,14 @@
       ensureNtHot();
       window.addEventListener('resize', () => updateNtHotRect());
       setInterval(updateNtHotRect, 500);
+      // 3D回転ドラッグ中もハイライトがネームタグに張り付くよう毎フレーム追従 (間引き)
+      let _ntHotLast = 0;
+      preview.onAfterRender = () => {
+        const now = performance.now();
+        if (now - _ntHotLast < 66) return;
+        _ntHotLast = now;
+        updateNtHotRect();
+      };
     }
 
     setScreen(state.screen === 'blockpass' ? 'blockpass' : 'store');
@@ -444,6 +733,349 @@
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
+  // ============================= 行のドラッグ並べ替え / 右クリック複製 / リッチドロップダウン =============================
+  // ---- ドラッグハンドル (行の左端の ⠿ アイコン) ----
+  function dragHandle(title) {
+    return `<span class="rgDrag" draggable="true" title="${title || t('ドラッグで並べ替え')}" aria-hidden="true">${svgIcon('grip-dots-vertical')}</span>`;
+  }
+
+  // ---- パネルのリスト行ドラッグ (ハンドルからドラッグ → 行を入れ替え) ----
+  // enableRowDrag(host, rowSel, onMove): host 内の rowSel 行をドラッグで並べ替え。
+  // 再レンダリングのたびに呼ばれてもリスナーは host に 1 つだけ (コールバックは差し替え)。
+  function enableRowDrag(host, rowSel, onMove) {
+    if (!host) return;
+    host._rgDragCfg = { rowSel, onMove };
+    if (host.dataset.rgDragWired) return;
+    host.dataset.rgDragWired = '1';
+    host.addEventListener('dragstart', (e) => {
+      const cfg = host._rgDragCfg;
+      if (!cfg) return;
+      const handle = e.target.closest ? e.target.closest('.rgDrag') : null;
+      if (!handle) return;                       // ハンドル以外からのドラッグは無視
+      const row = handle.closest(cfg.rowSel);
+      if (!row || row.parentElement !== host) return;
+      host._rgDragFrom = rowIndexOf(host, cfg.rowSel, row);
+      host._rgDragRow = row;
+      try {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', 'rg-row');
+        e.dataTransfer.setDragImage(row, 24, 24);
+      } catch (err) { /* ignore */ }
+      setTimeout(() => row.classList.add('rgDragging'), 0);
+      e.stopPropagation();                        // ゲーム画面側のドラッグと干渉させない
+    });
+    host.addEventListener('dragover', (e) => {
+      const cfg = host._rgDragCfg;
+      if (!cfg || host._rgDragFrom == null) return;
+      const row = e.target.closest ? e.target.closest(cfg.rowSel) : null;
+      if (!row || row.parentElement !== host) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      e.stopPropagation();
+      if (host._rgDragMark && host._rgDragMark !== row) host._rgDragMark.classList.remove('rgDragOver');
+      if (!row.classList.contains('rgDragOver')) row.classList.add('rgDragOver');
+      host._rgDragMark = row;
+    });
+    host.addEventListener('drop', (e) => {
+      const cfg = host._rgDragCfg;
+      if (!cfg || host._rgDragFrom == null) return;
+      const row = e.target.closest ? e.target.closest(cfg.rowSel) : null;
+      if (!row || row.parentElement !== host) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const from = host._rgDragFrom, to = rowIndexOf(host, cfg.rowSel, row);
+      rowDragCleanup(host);
+      if (from !== to && from >= 0 && to >= 0) cfg.onMove(from, to);
+    });
+    host.addEventListener('dragend', () => rowDragCleanup(host));
+  }
+  function rowIndexOf(host, rowSel, row) {
+    return Array.prototype.indexOf.call(host.querySelectorAll(':scope > ' + rowSel), row);
+  }
+  function rowDragCleanup(host) {
+    host._rgDragFrom = null;
+    if (host._rgDragRow) host._rgDragRow.classList.remove('rgDragging');
+    if (host._rgDragMark) host._rgDragMark.classList.remove('rgDragOver');
+    host._rgDragRow = null; host._rgDragMark = null;
+  }
+
+  // ---- 配列の並べ替えユーティリティ (from → to へ移動) ----
+  function arrMove(arr, from, to) {
+    if (from === to || from < 0 || to < 0 || from >= arr.length || to >= arr.length) return;
+    const [x] = arr.splice(from, 1);
+    arr.splice(to, 0, x);
+  }
+
+  // ---- パネル行の右クリック複製: data-rsdup="種類:インデックス..." ----
+  // 種類: rank / ntRank / group / groupItem / tile / tilePerk / fact / bpReward / srPerk
+  function dupPanelRow(spec) {
+    const [kind, ...rest] = spec.split(':');
+    const idx = rest.map(Number);
+    let label = '';
+    if (kind === 'rank') {
+      if (!isFinite(idx[0])) return;
+      const i = idx[0];
+      const copy = JSON.parse(JSON.stringify(state.ranks[i]));
+      copy.title = uniqueRankTitle(copy.title);
+      state.ranks.splice(i + 1, 0, copy);
+      state.activeRank = i + 1;
+      label = copy.title;
+      renderRanksEdit(); applyAll();
+    } else if (kind === 'ntRank') {
+      const e = state.ntRanks[idx[0]];
+      if (!e) return;
+      state.ntRanks.splice(idx[0] + 1, 0, JSON.parse(JSON.stringify(e)));
+      state.ntSel = idx[0] + 1;
+      label = (NT_DEFS[e.id] || {}).label || e.id;
+      renderNtRanksEdit(); applySkin(); refreshColorControls();
+    } else if (kind === 'group') {
+      const g = activeRank().groups[idx[0]];
+      if (!g) return;
+      activeRank().groups.splice(idx[0] + 1, 0, JSON.parse(JSON.stringify(g)));
+      label = g.title || t('グループ名');
+      renderGroupsEdit(); applyBenefits();
+    } else if (kind === 'groupItem') {
+      const g = activeRank().groups[idx[0]];
+      if (!g || !g.items[idx[1]]) return;
+      g.items.splice(idx[1] + 1, 0, JSON.parse(JSON.stringify(g.items[idx[1]])));
+      label = g.items[idx[1]].label || t('項目名');
+      renderGroupsEdit(); applyBenefits();
+    } else if (kind === 'tile') {
+      const r = activeRank().tiles[idx[0]];
+      if (!r) return;
+      activeRank().tiles.splice(idx[0] + 1, 0, JSON.parse(JSON.stringify(r)));
+      label = r.title || t('タイトル');
+      renderTilesEdit(); applyTiles();
+    } else if (kind === 'tilePerk') {
+      const r = activeRank().tilePerks[idx[0]];
+      if (!r) return;
+      activeRank().tilePerks.splice(idx[0] + 1, 0, JSON.parse(JSON.stringify(r)));
+      label = r.label || t('項目名');
+      renderTilePerksEdit(); renderRankTiles();
+    } else if (kind === 'fact') {
+      const r = activeRank().bp.facts[idx[0]];
+      if (!r) return;
+      activeRank().bp.facts.splice(idx[0] + 1, 0, JSON.parse(JSON.stringify(r)));
+      label = r.text || t('注記テキスト');
+      renderFactsEdit(); applyBpFeatured();
+    } else if (kind === 'bpReward') {
+      const r = activeRank().bp.rewards[idx[0]];
+      if (!r) return;
+      activeRank().bp.rewards.splice(idx[0] + 1, 0, JSON.parse(JSON.stringify(r)));
+      label = r.name || t('報酬名');
+      renderBpFeaturedEdit(); applyBpFeatured();
+    } else if (kind === 'srPerk') {
+      const p = (state.bp && state.bp.promo) || {};
+      const r = (p.srPerks || [])[idx[0]];
+      if (!r) return;
+      p.srPerks.splice(idx[0] + 1, 0, JSON.parse(JSON.stringify(r)));
+      label = r.text || t('特典の文言');
+      renderSrPerksEdit(); setBanner(state.screen !== 'store' || state.storeView === 'home'); persistState();
+    } else if (kind === 'bpTier') {
+      const c = state.bp.columns[idx[0]];
+      if (!c) return;
+      state.bp.columns.splice(idx[0] + 1, 0, JSON.parse(JSON.stringify(c)));
+      label = t('ティア') + ' ' + (idx[0] + 1);
+      renderBpEdit(); renderBpScreen();
+    } else {
+      return;
+    }
+    persistState();
+    showToast((label ? label + ' ' : '') + t('を複製しました'));
+  }
+
+  // ---- ゲーム画面側のドラッグ並べ替え (編集モード時) ----
+  // 複数並ぶ領域 (ランクタイル / 特典タイル / 特典グループ / BP報酬 / BP列) を
+  // ドラッグで入れ替え。ドロップ先の位置に移動する。
+  const GAME_DRAGS = [
+    { sel: '#rankgenRankTiles > [data-ranktile]', arr: () => state.ranks, done: () => { renderRankTiles(); applyAll(); }, label: () => t('ランクタイル') },
+    { sel: '#rankgenTiles > .HyperRankPerkTile', arr: () => activeRank().tiles, done: () => { applyTiles(); renderTilesEdit(); }, label: () => t('特典タイル') },
+    { sel: '#rankgenBenefitGroups > .HyperRankGameBenefitGroup', arr: () => activeRank().groups, done: () => { applyBenefits(); renderGroupsEdit(); }, label: () => t('ゲーム特典') },
+    { sel: '#rankgenBpRewards > .SeasonPassRewardTile', arr: () => activeRank().bp.rewards, done: () => { applyBpFeatured(); renderBpFeaturedEdit(); }, label: () => t('Block Pass 紹介報酬') },
+    { sel: '.SeasonPassTrackScroller .SeasonPassTrackColumn', arr: () => state.bp.columns, done: () => { renderBpEdit(); renderBpScreen(); }, label: () => t('ティア報酬') }
+  ];
+  let gameDrag = null;
+  function editModeOn() {
+    const el = $('#rgEditMode');
+    return !!(el && el.checked);
+  }
+  function initGameDrag() {
+    document.addEventListener('dragstart', (e) => {
+      if (e.target.closest && e.target.closest('#rankgenPanel,#rgSaveDock,#rgRSMenu,#rgDialog')) return;
+      if (!editModeOn()) { if (e.target.closest && e.target.closest('.EverythingMenuContainer')) e.preventDefault(); return; }
+      for (const d of GAME_DRAGS) {
+        const el = e.target.closest ? e.target.closest(d.sel) : null;
+        if (!el) continue;
+        const sibs = Array.from(el.parentElement.children).filter(c => c.matches(d.sel));
+        const from = sibs.indexOf(el);
+        if (from < 0) return;
+        gameDrag = { d, el, from };
+        try {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', 'rg-game');
+          e.dataTransfer.setDragImage(el, 40, 40);
+        } catch (err) { /* ignore */ }
+        setTimeout(() => el.classList.add('rgDragging'), 0);
+        return;
+      }
+    });
+    document.addEventListener('dragover', (e) => {
+      if (!gameDrag) return;
+      const el = e.target.closest ? e.target.closest(gameDrag.d.sel) : null;
+      if (!el || el === gameDrag.el) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      if (gameDrag.mark && gameDrag.mark !== el) gameDrag.mark.classList.remove('rgDragOver');
+      if (!el.classList.contains('rgDragOver')) el.classList.add('rgDragOver');
+      gameDrag.mark = el;
+    });
+    document.addEventListener('drop', (e) => {
+      if (!gameDrag) return;
+      const el = e.target.closest ? e.target.closest(gameDrag.d.sel) : null;
+      if (!el) return;
+      e.preventDefault();
+      const sibs = Array.from(el.parentElement.children).filter(c => c.matches(gameDrag.d.sel));
+      const to = sibs.indexOf(el);
+      const from = gameDrag.from;
+      const arr = gameDrag.d.arr();
+      const done = gameDrag.d.done;
+      gameDragCleanup();
+      if (from >= 0 && to >= 0 && from !== to) {
+        arrMove(arr, from, to);
+        done();
+        persistState();
+      }
+    });
+    document.addEventListener('dragend', gameDragCleanup);
+  }
+  function gameDragCleanup() {
+    if (!gameDrag) return;
+    if (gameDrag.el) gameDrag.el.classList.remove('rgDragging');
+    if (gameDrag.mark) gameDrag.mark.classList.remove('rgDragOver');
+    gameDrag = null;
+  }
+
+  // ---- リッチドロップダウン (画像付き選択メニュー) ----
+  // パネル内の <select> を「画像 + ラベル」のカスタムメニューに差し替える。
+  // 元の select は display:none で残し、change イベントはそのまま流れる。
+  const RS_PREV = {
+    rgIIcon: v => rsIco(v),
+    rgTIcon: v => rsIco(v),
+    rgPIcon: v => rsIco(v),
+    rgFactIcon: v => rsIco(v),
+    rgRankKind: v => `<i class="rgRsSw" style="background:${v === 'super' ? 'linear-gradient(180deg,#e6b84d,#745309)' : 'linear-gradient(180deg,#62a8ff,#3550e6)'}"></i>`,
+    rgBImg: v => rsImg(v),
+    rgBpRSet: v => rsImg('character_' + v + '_piece_base'),
+    rgBpRImg: v => rsImg(v),
+    rgBpPromoChar: v => rsImg(v),
+    rgBpREff: v => `<i class="rgRsSw" style="background:${({ candyCane: 'linear-gradient(135deg,#ff5a5a,#fff,#ff5a5a)', snowflakes: 'linear-gradient(135deg,#aee7ff,#ffffff,#aee7ff)', jingleBells: 'linear-gradient(135deg,#ff9c54,#ffe08a,#3fae5a)', aurora: 'linear-gradient(135deg,#7df2c0,#4fd2f2,#b28cff)' })[v] || '#4d6187'}"></i>`,
+    rgBpRMult: v => `<i class="rgRsSw rgRsMult">${esc(v)}</i>`,
+    rgBpRType: v => rsIco(({ cosmetic: 'shirt', char: 'snowman', effect: 'sparkle', xp: 'bolt', gems: 'star', bonus: 'crown' })[v] || 'star'),
+    rgBpPromoType: v => rsIco(v === 'superrank' ? 'crown' : 'backpack'),
+    rgBpTierSel: v => `<i class="rgRsSw rgRsMult" style="background:transparent;border-color:#4d6187">${esc(String(parseInt(v, 10) + 1 || 1))}</i>`
+  };
+  function rsImg(tex) {
+    return tex ? `<img class="rgRsImg" loading="lazy" src="textures/charSkins/previews/${esc(tex)}.png" alt="" draggable="false">` : '';
+  }
+  function rsIco(name) {
+    return name ? `<span class="rgRsIco">${svgIcon(name)}</span>` : '';
+  }
+  function rsPrevClass(sel) {
+    // class で判定 (rgIIcon 等)。id しか無い select (rgBpTierSel / rgBpRType-h 等) も対応
+    const id = sel.id || '';
+    const idBase = id.replace(/-[hf]$/, '');
+    return Object.keys(RS_PREV).find(c => sel.classList.contains(c) || id === c || idBase === c);
+  }
+  function updateRSFace(sel) {
+    const face = sel._rsFace;
+    if (!face || !sel.isConnected) return;
+    const opt = sel.options[sel.selectedIndex] || { textContent: '' };
+    const cls = rsPrevClass(sel);
+    const prev = cls ? RS_PREV[cls](sel.value) : '';
+    const car = svgIcon('angle-down', 'rgRsCar');
+    const html = `${prev}<span class="rgRsTxt">${esc(opt.textContent || '')}</span>${car}`;
+    if (face._cur !== html) { face._cur = html; face.innerHTML = html; }
+  }
+  function enhanceSelect(sel) {
+    if (!sel || sel._rsDone) { if (sel) updateRSFace(sel); return; }
+    if (!sel.isConnected) return;
+    sel._rsDone = true;
+    const wrap = document.createElement('span');
+    wrap.className = 'rgRSWrap';
+    const face = document.createElement('button');
+    face.type = 'button';
+    face.className = 'rgRSFace ' + (sel.getAttribute('class') || '');
+    face.setAttribute('aria-haspopup', 'listbox');
+    face.addEventListener('click', (e) => { e.preventDefault(); openRSMenu(sel); });
+    sel.replaceWith(wrap);
+    wrap.append(sel, face);
+    sel.classList.add('rgRSNative');
+    sel._rsFace = face;
+    updateRSFace(sel);
+  }
+  function refreshPanelSelects() {
+    const panel = $('#rankgenPanel');
+    if (!panel) return;
+    $$('select', panel).forEach(sel => {
+      if (sel._rsDone) updateRSFace(sel);
+      else enhanceSelect(sel);
+    });
+  }
+  function closeRSMenu() {
+    const m = document.getElementById('rgRSMenu');
+    if (m) m.remove();
+    $$('.rgRSFace.rgOpen').forEach(f => f.classList.remove('rgOpen'));
+    document.removeEventListener('pointerdown', rsOutside, true);
+    document.removeEventListener('keydown', rsEscKey, true);
+  }
+  function rsOutside(e) {
+    const m = document.getElementById('rgRSMenu');
+    if (m && !e.target.closest('#rgRSMenu')) closeRSMenu();
+  }
+  function rsEscKey(e) { if (e.key === 'Escape') closeRSMenu(); }
+  function openRSMenu(sel) {
+    closeRSMenu();
+    if (!sel.isConnected) return;
+    const face = sel._rsFace;
+    if (!face) return;
+    const cls = rsPrevClass(sel);
+    const menu = document.createElement('div');
+    menu.id = 'rgRSMenu';
+    menu.setAttribute('role', 'listbox');
+    menu.innerHTML = Array.from(sel.options).map((o, i) => {
+      const prev = cls ? RS_PREV[cls](o.value) : '';
+      return `<button type="button" class="rgRsOpt${i === sel.selectedIndex ? ' on' : ''}" data-i="${i}" role="option" aria-selected="${i === sel.selectedIndex}">${prev}<span class="rgRsOptTxt">${esc(o.textContent || '')}</span></button>`;
+    }).join('');
+    document.body.appendChild(menu);
+    const fr = face.getBoundingClientRect();
+    const mw = menu.offsetWidth, mh = menu.offsetHeight;
+    let x = Math.min(Math.max(8, fr.left), window.innerWidth - mw - 8);
+    let y = fr.bottom + 4;
+    if (y + mh > window.innerHeight - 8) y = Math.max(8, fr.top - mh - 4);
+    if (x < 8) x = 8;
+    menu.style.left = x + 'px';
+    menu.style.top = y + 'px';
+    face.classList.add('rgOpen');
+    menu.addEventListener('click', (e) => {
+      const btn = e.target.closest('.rgRsOpt');
+      if (!btn) return;
+      const opt = sel.options[+btn.dataset.i];
+      if (!opt) return;
+      closeRSMenu();
+      sel.value = opt.value;
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+      if (sel.isConnected) updateRSFace(sel);
+      // ハンドラ側で再レンダリングされた場合に新selectも強化する
+      setTimeout(refreshPanelSelects, 0);
+    });
+    setTimeout(() => {
+      document.addEventListener('pointerdown', rsOutside, true);
+      document.addEventListener('keydown', rsEscKey, true);
+    }, 0);
+    window.addEventListener('resize', closeRSMenu, { once: true });
+  }
+
+
   // ============================= 画面切替 =============================
   function menuTabs() {
     return {
@@ -476,6 +1108,8 @@
 
   // パネルの最上位タブ (Store / BlockPass) をゲーム画面に合わせる
   function syncPanelTop(top) {
+    const panel = $('#rankgenPanel');
+    if (panel) panel._curTop = top;
     $$('.rgTopTab').forEach(b => b.classList.toggle('on', b.dataset.top === top));
     $$('.rgPages[data-top-page]').forEach(p => p.style.display = p.dataset.topPage === top ? '' : 'none');
     if (top === 'blockpass' && state && state.bp) renderBpEdit();
@@ -623,7 +1257,7 @@
     if (!host) return;
     let html = '';
     for (const g of activeRank().groups) {
-      html += `<section data-group="survival" class="HyperRankGameBenefitGroup${g.wide ? ' HyperRankGameBenefitGroupWide' : ''}">`;
+      html += `<section data-group="survival" class="HyperRankGameBenefitGroup${g.wide ? ' HyperRankGameBenefitGroupWide' : ''}" draggable="true">`;
       if (g.title || g.sub) {
         html += `<h4 class="HyperRankGameBenefitGroupTitle">${esc(g.title)}`;
         if (g.sub) html += `<small>${esc(g.sub)}</small>`;
@@ -657,7 +1291,7 @@
       const img = r.img
         ? `<img class="SeasonPassRewardIconPreview" src="textures/charSkins/previews/${esc(r.img)}.png" alt="" draggable="false">`
         : '';
-      html += `<div class="SeasonPassRewardTile SeasonPassRewardTile-large${r.hyper ? ' SeasonPassRewardTile-needsHyper SeasonPassRewardTile-hyper' : ''}" title="${esc(r.name)}">` +
+      html += `<div class="SeasonPassRewardTile SeasonPassRewardTile-large${r.hyper ? ' SeasonPassRewardTile-needsHyper SeasonPassRewardTile-hyper' : ''}" title="${esc(r.name)}" draggable="true">` +
         `<span class="SeasonPassRewardIcon SeasonPassRewardIcon-cosmetic${r.aurora ? ' SeasonPassRewardIconWithEffect' : ''}">` +
         img + auroraIcon + `</span>` +
         `<span class="SeasonPassRewardTileName"><span class="SeasonPassRewardTileNameText SmallTextBold">${esc(r.name)}</span></span>` +
@@ -686,7 +1320,7 @@
     if (!host) return;
     let html = '';
     for (const t of activeRank().tiles) {
-      html += `<div class="HyperRankPerkTile">` +
+      html += `<div class="HyperRankPerkTile" draggable="true">` +
         `<span class="HyperRankPerkIcon">${svgIcon(t.icon)}</span>` +
         `<div class="HyperRankPerkText"><b>${t.rainbow ? `<span class="StoreRainbowText">${rainbowize(t.title)}</span>` : esc(t.title)}</b>` +
         `${t.sub ? `<small>${esc(t.sub)}</small>` : ''}</div></div>`;
@@ -781,14 +1415,14 @@
     const tileCls = rank.kind === 'super'
       ? 'StoreTile StoreSuperRankTile'
       : 'StoreTile StoreSuperRankTile StoreHyperRankTile';
-    return `<div class="${tileCls}" data-ranktile="${i}" aria-label="${esc(rank.title)}">` +
+    return `<div class="${tileCls}" data-ranktile="${i}" aria-label="${esc(rank.title)}" draggable="true">` +
       `<div class="HyperRankStage StoreHyperRankTileStage">` +
       `<div class="HyperRankStageGlow"></div>` +
-      `<img class="HyperRankLogo HyperRankStageStandIn" src="${logoSrc}" alt="">` +
-      `<div class="HyperRankStageLive"><div class="CharCustomisationPreview"><img class="RankGenTileSnapshot" alt=""></div></div>` +
+      `<img class="HyperRankLogo HyperRankStageStandIn" src="${logoSrc}" alt="" draggable="false">` +
+      `<div class="HyperRankStageLive"><div class="CharCustomisationPreview"><img class="RankGenTileSnapshot" alt="" draggable="false"></div></div>` +
       `<div class="HyperRankStageFloor"></div></div>` +
       `<div class="StoreTileContent">` +
-      `<div class="StoreTileTitle StoreSuperRankTitle"><img class="HyperRankLogo" src="${logoSrc}" alt=""> ${esc(rank.title)}</div>` +
+      `<div class="StoreTileTitle StoreSuperRankTitle"><img class="HyperRankLogo" src="${logoSrc}" alt="" draggable="false"> ${esc(rank.title)}</div>` +
       `<ul class="HyperRankTilePerks">${perks}</ul>` +
       `<div class="StoreTileActions"><div class="StoreSubscribe"><div class="StoreCta StoreSubscribeCta"><div class="NewButton HyperButton StoreSubscribeButton"><div class="ButtonBottomBorder"></div><div class="ButtonTopBorder"></div><div class="ButtonBody"><span class="StoreCtaLabel">${esc(rank.subscribe)}</span></div></div><span class="StoreSubscribeSave">${esc(rank.saveBadge)}</span></div></div>` +
       `<div class="StoreCta StoreCtaLabelFirst"><div class="NewButton DarkBlueButton StoreCtaButton"><div class="ButtonBottomBorder"></div><div class="ButtonTopBorder"></div><div class="ButtonBody"><span class="StoreCtaLabel" title="${esc(rank.buyLabel)}">${esc(rank.buyLabel)}</span><span class="StoreCtaPrice">·<span class="PremiumCurrencyAmount"><img class="PremiumCurrencyIcon" src="static/media/superGem.c1f678d63014e29926031a861d0a0671.svg" alt="" draggable="false">${esc(rank.buyPrice)}</span></span></div></div></div></div>` +
@@ -901,9 +1535,9 @@
       const filled = reached ? ' SeasonPassTrackRoadFilled' : '';
       const leftHalf = `<span class="SeasonPassTrackRoadHalf SeasonPassTrackRoadLeft${filled}">${earning ? `<span class="SeasonPassTrackRoadProgress" style="--seasonPassRoadProgress: ${prog}%;"></span>` : ''}</span>`;
       const rightHalf = `<span class="SeasonPassTrackRoadHalf SeasonPassTrackRoadRight${filled}"></span>`;
-      cols += `<div class="SeasonPassTrackColumn${last ? ' SeasonPassTrackColumnFinal' : ''}" data-tier="${tier}">`;
+      cols += `<div class="SeasonPassTrackColumn${last ? ' SeasonPassTrackColumnFinal' : ''}" data-tier="${tier}" draggable="true">`;
       cols += `<div class="SeasonPassTrackSlot SeasonPassTrackSlot-hyper">${bpTileHtml(c.hyper, tier, 'hyper', last)}</div>`;
-      cols += `<div class="SeasonPassTrackRoad">${leftHalf}${rightHalf}<span class="SeasonPassTierNode SeasonPassTierNodeLarge${nodeCls}"><span class="SeasonPassTierNodeNumber">${tier}</span></span></div>`;
+      cols += `<div class="SeasonPassTrackRoad" draggable="false">${leftHalf}${rightHalf}<span class="SeasonPassTierNode SeasonPassTierNodeLarge${nodeCls}"><span class="SeasonPassTierNodeNumber">${tier}</span></span></div>`;
       cols += `<div class="SeasonPassTrackSlot SeasonPassTrackSlot-free">${bpTileHtml(c.free, tier, 'free', last)}</div>`;
       cols += '</div>';
     });
@@ -1052,11 +1686,18 @@
     panel.innerHTML = panelHtml();
     document.body.appendChild(panel);
     document.documentElement.classList.add('rgPanel');
+    document.documentElement.setAttribute('lang', LANG === 'en' ? 'en' : 'ja');
 
     bindPanel();
     buildSkinPicker();
     updatePanelInputs();
     buildSaveDock();
+
+    // select をリッチドロップダウンに差し替え (再レンダリング後も自動追従)
+    try {
+      new MutationObserver(() => refreshPanelSelects()).observe(panel, { childList: true, subtree: true });
+    } catch (e) { /* 古いブラウザは素の select のまま */ }
+    refreshPanelSelects();
 
     // パネル分の領域にゲーム画面が収まるよう縮小率を更新
     updateShift();
@@ -1071,252 +1712,256 @@
 
   function panelHtml() {
     return `
-    <div class="rgHead"><svg viewBox="0 0 512 512" class="rgHeadIcon"><path fill="currentColor" d="M404.7 216.1c12.3-39.7-5.1-82.7-41-101.9L288 75.9V32c0-17.7-14.3-32-32-32s-32 14.3-32 32V67.1l-87.6 20.7c-37.3 8.8-58.9 46.9-47.7 83.4 5.8 18.9 5.5 39.1-.8 57.9L73.9 320.6c-10.2 32.7 3.2 68.1 32.6 83.7l82.9 43.9c21.8 11.5 45.4 18.9 69.7 21.8v8.2c0 17.7 14.3 32 32 32s32-14.3 32-32v-8.2c24.3-2.9 47.9-10.3 69.7-21.8l82.9-43.9c29.4-15.6 42.8-51 32.6-83.7l-14.1-91.5c-6.2-18.8-6.5-39-.7-57.9zM256 320c-44.2 0-80-35.8-80-80s35.8-80 80-80 80 35.8 80 80-35.8 80-80 80z"/></svg><div><b>Rank Generator</b><small>BLOXD.IO (非公式)</small></div><span class="rgSaveState" id="rgSaveState">自動保存 ON</span><label class="rgCheck rgEditTgl" title="編集できる場所をホバーでハイライト"><input type="checkbox" id="rgEditMode" checked><span>編集</span></label></div>
+    <div class="rgHead"><svg viewBox="0 0 512 512" class="rgHeadIcon"><path fill="currentColor" d="M404.7 216.1c12.3-39.7-5.1-82.7-41-101.9L288 75.9V32c0-17.7-14.3-32-32-32s-32 14.3-32 32V67.1l-87.6 20.7c-37.3 8.8-58.9 46.9-47.7 83.4 5.8 18.9 5.5 39.1-.8 57.9L73.9 320.6c-10.2 32.7 3.2 68.1 32.6 83.7l82.9 43.9c21.8 11.5 45.4 18.9 69.7 21.8v8.2c0 17.7 14.3 32 32 32s32-14.3 32-32v-8.2c24.3-2.9 47.9-10.3 69.7-21.8l82.9 43.9c29.4-15.6 42.8-51 32.6-83.7l-14.1-91.5c-6.2-18.8-6.5-39-.7-57.9zM256 320c-44.2 0-80-35.8-80-80s35.8-80 80-80 80 35.8 80 80-35.8 80-80 80z"/></svg><div><b>Rank Generator</b><small>${t('BLOXD.IO (非公式)')}</small></div><span class="rgSaveState" id="rgSaveState">${t('自動保存 ON')}</span><span class="rgLang" id="rgLangBtns" title="Language / 言語"><button class="rgLangBtn${LANG === 'ja' ? ' on' : ''}" data-lang="ja" type="button">JA</button><button class="rgLangBtn${LANG === 'en' ? ' on' : ''}" data-lang="en" type="button">EN</button></span><label class="rgCheck rgEditTgl" title="${t('編集できる場所をホバーでハイライト')}"><input type="checkbox" id="rgEditMode" checked><span>${t('編集')}</span></label></div>
     <div class="rgTopTabs">
-      <button class="rgTopTab on" data-top="store">Store</button>
-      <button class="rgTopTab" data-top="blockpass">BlockPass</button>
+      <button class="rgTopTab on" data-top="store">${t('Store')}</button>
+      <button class="rgTopTab" data-top="blockpass">${t('BlockPass')}</button>
     </div>
     <div class="rgBody">
       <div class="rgPages" data-top-page="store">
         <div class="rgSubTabs">
-          <button class="rgTab on" data-tab="basic">基本</button>
-          <button class="rgTab" data-tab="ranks">ランク</button>
-          <button class="rgTab" data-tab="nametag">ネームタグ</button>
-          <button class="rgTab" data-tab="colors">配色</button>
-          <button class="rgTab" data-tab="skin">スキン</button>
-          <button class="rgTab" data-tab="perks">特典</button>
+          <button class="rgTab on" data-tab="basic">${t('基本')}</button>
+          <button class="rgTab" data-tab="ranks">${t('ランク')}</button>
+          <button class="rgTab" data-tab="nametag">${t('ネームタグ')}</button>
+          <button class="rgTab" data-tab="colors">${t('配色')}</button>
+          <button class="rgTab" data-tab="skin">${t('スキン')}</button>
+          <button class="rgTab" data-tab="benefits">${t('特典')}</button>
+          <button class="rgTab" data-tab="tiles">${t('タイル')}</button>
+          <button class="rgTab" data-tab="tilePerks">${t('タイル特典')}</button>
+          <button class="rgTab" data-tab="bpTeaser">${t('BP紹介')}</button>
         </div>
         <div class="rgSubPages">
           <div class="rgPage" data-page="basic">
             <div class="rgBox">
-              <div class="rgBoxTitle">ランク表示 (詳細ページ)</div>
-              <label>ランク名</label><input type="text" id="rgTitle">
+              <div class="rgBoxTitle">${t('ランク表示 (詳細ページ)')}</div>
+              <label>${t('ランク名')}</label><input type="text" id="rgTitle">
               <div class="rgRow">
-                <div><label>サブスク文言</label><input type="text" id="rgSubscribe"></div>
-                <div><label>割引バッジ</label><input type="text" id="rgSave"></div>
+                <div><label>${t('サブスク文言')}</label><input type="text" id="rgSubscribe"></div>
+                <div><label>${t('割引バッジ')}</label><input type="text" id="rgSave"></div>
               </div>
               <div class="rgRow">
-                <div><label>購入ボタン文言</label><input type="text" id="rgBuyLabel"></div>
-                <div><label>価格 (ジェム)</label><input type="text" id="rgBuyPrice"></div>
+                <div><label>${t('購入ボタン文言')}</label><input type="text" id="rgBuyLabel"></div>
+                <div><label>${t('価格 (ジェム)')}</label><input type="text" id="rgBuyPrice"></div>
               </div>
             </div>
             <div class="rgBox">
-              <div class="rgBoxTitle">ウォレット / タブ</div>
+              <div class="rgBoxTitle">${t('ウォレット / タブ')}</div>
               <div class="rgRow">
-                <div><label>ウォレット残高</label><input type="text" id="rgWallet"></div>
-                <div><label>PLUS表示</label><label class="rgCheck" style="margin-top:1.4rem"><input type="checkbox" id="rgPlus"><span>表示</span></label></div>
+                <div><label>${t('ウォレット残高')}</label><input type="text" id="rgWallet"></div>
+                <div><label>${t('PLUS表示')}</label><label class="rgCheck" style="margin-top:1.4rem"><input type="checkbox" id="rgPlus"><span>${t('表示')}</span></label></div>
               </div>
-              <label class="rgCheck"><input type="checkbox" id="rgStoreNew"><span>Storeタブに「NEW」バッジを表示</span></label>
+              <label class="rgCheck"><input type="checkbox" id="rgStoreNew"><span>${t('Storeタブに「NEW」バッジを表示')}</span></label>
             </div>
           </div>
 
           <div class="rgPage" data-page="ranks" style="display:none">
             <div class="rgBox">
-              <div class="rgBoxTitle">ランク一覧 — ストアトップに並びます</div>
+              <div class="rgBoxTitle">${t('ランク一覧 — ストアトップに並びます')}</div>
               <div id="rgRankList"></div>
-              <button class="rgAdd" id="rgAddRank">+ ランクを追加</button>
-              <div class="rgNote">選択中のランクが「基本 / 配色 / 特典」タブの編集対象です。ストアトップのランクタイルをクリックすると詳細ページが開きます (戻るボタンでトップへ)。</div>
+              <button class="rgAdd" id="rgAddRank">${t('+ ランクを追加')}</button>
+              <div class="rgNote">${t('選択中のランクが「基本 / 配色 / 特典」タブの編集対象です。ストアトップのランクタイルをクリックすると詳細ページが開きます (戻るボタンでトップへ)。')}</div>
             </div>
           </div>
 
           <div class="rgPage" data-page="nametag" style="display:none">
             <div class="rgBox">
-              <div class="rgBoxTitle">ランク — ネームタグの左に並びます</div>
+              <div class="rgBoxTitle">${t('ランク — ネームタグの左に並びます')}</div>
               <div id="rgNtRankList"></div>
-              <div class="rgNtAddLbl">ランクを追加</div>
+              <div class="rgNtAddLbl">${t('ランクを追加')}</div>
               <div class="rgNtAddRow" id="rgNtRankAdd"></div>
               <div id="rgNtRankColorsBox">
-                <div class="rgBoxTitle" id="rgNtColorTitle">選択中のランクの色</div>
-                <div class="rgColorCtlWrap"><label id="rgNtC0Lbl">グラデ上</label><div class="rgColorCtl" data-cc="ntC0"></div></div>
-                <div class="rgColorCtlWrap"><label id="rgNtC1Lbl">グラデ下</label><div class="rgColorCtl" data-cc="ntC1"></div></div>
+                <div class="rgBoxTitle" id="rgNtColorTitle">${t('選択中のランクの色')}</div>
+                <div class="rgColorCtlWrap"><label id="rgNtC0Lbl">${t('グラデ上')}</label><div class="rgColorCtl" data-cc="ntC0"></div></div>
+                <div class="rgColorCtlWrap"><label id="rgNtC1Lbl">${t('グラデ下')}</label><div class="rgColorCtl" data-cc="ntC1"></div></div>
               </div>
-              <div class="rgNote">本家と同じランクを付けられます。Hyper は何個でも重ねて付けられ、左からの並び順がそのまま表示されます。行をクリックすると色を編集できます。</div>
+              <div class="rgNote">${t('本家と同じランクを付けられます。Hyper は何個でも重ねて付けられ、左からの並び順がそのまま表示されます。行をクリックすると色を編集できます。')}</div>
             </div>
             <div class="rgBox">
-              <div class="rgBoxTitle">名前 (3D頭上)</div>
-              <label>名前</label><input type="text" id="rgNametag" maxlength="24">
-              <label>名前の色 (本家パレット)</label>
+              <div class="rgBoxTitle">${t('名前 (3D頭上)')}</div>
+              <label>${t('名前')}</label><input type="text" id="rgNametag" maxlength="24">
+              <label>${t('名前の色 (本家パレット)')}</label>
               <div class="rgPalette" id="rgNamePalette"></div>
-              <div class="rgColorCtlWrap"><label>名前の色 (カスタム)</label><div class="rgColorCtl" data-cc="nameColour"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('名前の色 (カスタム)')}</label><div class="rgColorCtl" data-cc="nameColour"></div></div>
             </div>
             <div class="rgBox">
-              <div class="rgBoxTitle">ネームタグ背景</div>
-              <div class="rgColorCtlWrap"><label>背景色</label><div class="rgColorCtl" data-cc="ntBg"></div></div>
+              <div class="rgBoxTitle">${t('ネームタグ背景')}</div>
+              <div class="rgColorCtlWrap"><label>${t('背景色')}</label><div class="rgColorCtl" data-cc="ntBg"></div></div>
             </div>
           </div>
 
           <div class="rgPage" data-page="colors" style="display:none">
             <div class="rgBox">
-              <div class="rgBoxTitle">グラデーション (詳細ページ)</div>
-              <div class="rgColorCtlWrap"><label>グラデ左下</label><div class="rgColorCtl" data-cc="grad0"></div></div>
-              <div class="rgColorCtlWrap"><label>グラデ中間</label><div class="rgColorCtl" data-cc="grad1"></div></div>
-              <div class="rgColorCtlWrap"><label>右上グラデ</label><div class="rgColorCtl" data-cc="grad2"></div></div>
-              <div class="rgColorCtlWrap"><label>グラデ右下</label><div class="rgColorCtl" data-cc="grad3"></div></div>
-              <div class="rgColorCtlWrap"><label>特典数値色</label><div class="rgColorCtl" data-cc="hyper"></div></div>
-              <div class="rgColorCtlWrap"><label>無料枠の色</label><div class="rgColorCtl" data-cc="free"></div></div>
-              <div class="rgColorCtlWrap"><label>アイコン色</label><div class="rgColorCtl" data-cc="icon"></div></div>
-              <div class="rgColorCtlWrap"><label>タイル背景色</label><div class="rgColorCtl" data-cc="tile"></div></div>
+              <div class="rgBoxTitle">${t('グラデーション (詳細ページ)')}</div>
+              <div class="rgColorCtlWrap"><label>${t('グラデ左下')}</label><div class="rgColorCtl" data-cc="grad0"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('グラデ中間')}</label><div class="rgColorCtl" data-cc="grad1"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('右上グラデ')}</label><div class="rgColorCtl" data-cc="grad2"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('グラデ右下')}</label><div class="rgColorCtl" data-cc="grad3"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('特典数値色')}</label><div class="rgColorCtl" data-cc="hyper"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('無料枠の色')}</label><div class="rgColorCtl" data-cc="free"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('アイコン色')}</label><div class="rgColorCtl" data-cc="icon"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('タイル背景色')}</label><div class="rgColorCtl" data-cc="tile"></div></div>
               <div class="rgPresets">
-                <button class="rgMini" data-preset="default">本家(青)</button>
-                <button class="rgMini" data-preset="purple">紫</button>
-                <button class="rgMini" data-preset="red">赤</button>
-                <button class="rgMini" data-preset="green">緑</button>
-                <button class="rgMini" data-preset="gold">金</button>
-                <button class="rgMini" data-preset="pink">ピンク</button>
+                <button class="rgMini" data-preset="default">${t('本家(青)')}</button>
+                <button class="rgMini" data-preset="purple">${t('紫')}</button>
+                <button class="rgMini" data-preset="red">${t('赤')}</button>
+                <button class="rgMini" data-preset="green">${t('緑')}</button>
+                <button class="rgMini" data-preset="gold">${t('金')}</button>
+                <button class="rgMini" data-preset="pink">${t('ピンク')}</button>
               </div>
             </div>
           </div>
 
           <div class="rgPage" data-page="skin" style="display:none">
             <div class="rgBox">
-              <div class="rgBoxTitle">コスメ / ペット</div>
+              <div class="rgBoxTitle">${t('コスメ / ペット')}</div>
               <div class="rgSkinTabs" id="rgSkinTabs"></div>
               <div class="rgSkinGrid" id="rgSkinGrid"></div>
             </div>
           </div>
 
-          <div class="rgPage" data-page="perks" style="display:none">
-            <details class="rgSec" open>
-              <summary><b>ゲーム特典</b><small>詳細ページ下部の Free / ランク値 比較リスト</small></summary>
-              <div class="rgSecBody">
-                <div id="rgGroups"></div>
-                <button class="rgAdd" id="rgAddGroup">+ グループを追加</button>
+          <div class="rgPage" data-page="benefits" style="display:none">
+            <div class="rgBox">
+              <div class="rgBoxTitle">${t('ゲーム特典')} <small class="rgBoxSub">${t('詳細ページ下部の Free / ランク値 比較リスト')}</small></div>
+              <div id="rgGroups"></div>
+              <button class="rgAdd" id="rgAddGroup">${t('+ グループを追加')}</button>
+            </div>
+          </div>
+
+          <div class="rgPage" data-page="tiles" style="display:none">
+            <div class="rgBox">
+              <div class="rgBoxTitle">${t('特典タイル')} <small class="rgBoxSub">${t('詳細ページ中央の特典タイル')}</small></div>
+              <div id="rgTilesEdit"></div>
+              <button class="rgAdd" id="rgAddTile">${t('+ タイルを追加')}</button>
+            </div>
+          </div>
+
+          <div class="rgPage" data-page="tilePerks" style="display:none">
+            <div class="rgBox">
+              <div class="rgBoxTitle">${t('ランクタイルの特典リスト')} <small class="rgBoxSub">${t('ストアトップのタイル内リスト')}</small></div>
+              <div id="rgTilePerks"></div>
+              <button class="rgAdd" id="rgAddTilePerk">${t('+ 項目を追加')}</button>
+            </div>
+          </div>
+
+          <div class="rgPage" data-page="bpTeaser" style="display:none">
+            <div class="rgBox">
+              <div class="rgBoxTitle">${t('Block Pass 紹介')} <small class="rgBoxSub">${t('詳細ページの Block Pass タイル')}</small></div>
+              <div class="rgRow">
+                <div><label>${t('タイトル')}</label><input type="text" id="rgBpTitle"></div>
+                <div><label>${t('期間')}</label><input type="text" id="rgBpSub"></div>
               </div>
-            </details>
-            <details class="rgSec">
-              <summary><b>小タイル</b><small>詳細ページ中央の特典タイル</small></summary>
-              <div class="rgSecBody">
-                <div id="rgTilesEdit"></div>
-                <button class="rgAdd" id="rgAddTile">+ タイルを追加</button>
+              <div id="rgFactsEdit"></div>
+              <button class="rgAdd" id="rgAddFact">${t('+ 注記を追加')}</button>
+              <div id="rgBpEdit"></div>
+              <button class="rgAdd" id="rgAddBp">${t('+ 報酬を追加')}</button>
+              <div class="rgRow" style="margin-top:.4rem">
+                <div><label>${t('+N 表示')}</label><input type="text" id="rgBpMore"></div>
               </div>
-            </details>
-            <details class="rgSec">
-              <summary><b>ランクタイルの特典リスト</b><small>ストアトップのタイル内リスト</small></summary>
-              <div class="rgSecBody">
-                <div id="rgTilePerks"></div>
-                <button class="rgAdd" id="rgAddTilePerk">+ 項目を追加</button>
-              </div>
-            </details>
-            <details class="rgSec">
-              <summary><b>Block Pass 紹介</b><small>詳細ページの Block Pass タイル</small></summary>
-              <div class="rgSecBody">
-                <div class="rgRow">
-                  <div><label>タイトル</label><input type="text" id="rgBpTitle"></div>
-                  <div><label>期間</label><input type="text" id="rgBpSub"></div>
-                </div>
-                <div id="rgFactsEdit"></div>
-                <button class="rgAdd" id="rgAddFact">+ 注記を追加</button>
-                <div id="rgBpEdit"></div>
-                <button class="rgAdd" id="rgAddBp">+ 報酬を追加</button>
-                <div class="rgRow" style="margin-top:.4rem">
-                  <div><label>+N 表示</label><input type="text" id="rgBpMore"></div>
-                </div>
-              </div>
-            </details>
+            </div>
           </div>
         </div>
       </div>
 
       <div class="rgPages" data-top-page="blockpass" style="display:none">
         <div class="rgSubTabs">
-          <button class="rgTab on" data-tab="bpProgress">進捗</button>
-          <button class="rgTab" data-tab="bpRewards">報酬</button>
-          <button class="rgTab" data-tab="bpTickets">チケット</button>
-          <button class="rgTab" data-tab="bpPromo">プロモ</button>
+          <button class="rgTab on" data-tab="bpProgress">${t('進捗')}</button>
+          <button class="rgTab" data-tab="bpRewards">${t('報酬')}</button>
+          <button class="rgTab" data-tab="bpTickets">${t('チケット')}</button>
+          <button class="rgTab" data-tab="bpPromo">${t('プロモ')}</button>
         </div>
         <div class="rgSubPages">
           <div class="rgPage" data-page="bpProgress">
             <div class="rgBox">
-              <div class="rgBoxTitle">ヘッダー / XP進捗</div>
-              <label>タイトル</label><input type="text" id="rgBpHTitle">
-              <label>ティア <span class="rgInlineLbl" id="rgBpTierLbl">0</span></label>
+              <div class="rgBoxTitle">${t('ヘッダー / XP進捗')}</div>
+              <label>${t('タイトル')}</label><input type="text" id="rgBpHTitle">
+              <label>${t('ティア')} <span class="rgInlineLbl" id="rgBpTierLbl">0</span></label>
               <input type="range" id="rgBpHTierRange" min="0" max="20" step="1">
-              <label>XP (ティア内) — <span class="rgInlineLbl" id="rgBpXpLbl">0</span> / <span class="rgInlineLbl" id="rgBpXpMaxLbl">1400</span></label>
+              <label>${t('XP (ティア内)')} — <span class="rgInlineLbl" id="rgBpXpLbl">0</span> / <span class="rgInlineLbl" id="rgBpXpMaxLbl">1400</span></label>
               <input type="range" id="rgBpXpRange" min="0" max="1400" step="10">
               <div class="rgRow">
-                <div><label>総XP</label><input type="number" id="rgBpHTotal" min="0" step="1"></div>
-                <div><label>現在ティア</label><input type="number" id="rgBpHTier" min="0" step="1"></div>
+                <div><label>${t('総XP')}</label><input type="number" id="rgBpHTotal" min="0" step="1"></div>
+                <div><label>${t('現在ティア')}</label><input type="number" id="rgBpHTier" min="0" step="1"></div>
               </div>
               <div class="rgRow">
-                <div><label>XP (ティア内)</label><input type="number" id="rgBpXpNum" min="0" step="1"></div>
-                <div><label>1ティアのXP</label><input type="number" id="rgBpXpPer" min="1" step="1"></div>
+                <div><label>${t('XP (ティア内)')}</label><input type="number" id="rgBpXpNum" min="0" step="1"></div>
+                <div><label>${t('1ティアのXP')}</label><input type="number" id="rgBpXpPer" min="1" step="1"></div>
               </div>
-              <label>XP表示 (「123 / 1400 XP」形式で連動)</label><input type="text" id="rgBpXpText">
-              <div class="rgNote">XP・進捗バー・ティアは双方向で連動します。XPが満タンになると次のティアへ進み、道のノードと報酬が解放されます。総XPで一気に指定もできます。</div>
+              <label>${t('XP表示 (「123 / 1400 XP」形式で連動)')}</label><input type="text" id="rgBpXpText">
+              <div class="rgNote">${t('XP・進捗バー・ティアは双方向で連動します。XPが満タンになると次のティアへ進み、道のノードと報酬が解放されます。総XPで一気に指定もできます。')}</div>
             </div>
             <div class="rgBox">
-              <div class="rgBoxTitle">残り時間 / 注記</div>
-              <label>残り時間</label><input type="text" id="rgBpHTime">
-              <label>ヒント</label><input type="text" id="rgBpHHint">
-              <label>ゲスト注記 (空で非表示)</label><input type="text" id="rgBpHGuest">
+              <div class="rgBoxTitle">${t('残り時間 / 注記')}</div>
+              <label>${t('残り時間')}</label><input type="text" id="rgBpHTime">
+              <label>${t('ヒント')}</label><input type="text" id="rgBpHHint">
+              <label>${t('ゲスト注記 (空で非表示)')}</label><input type="text" id="rgBpHGuest">
             </div>
           </div>
 
           <div class="rgPage" data-page="bpRewards" style="display:none">
             <div class="rgBox">
-              <div class="rgBoxTitle">報酬トラック</div>
-              <label>編集するティア</label><select id="rgBpTierSel"></select>
-              <div class="rgNote">Block Pass 画面の列 (ティア) をクリックしても選択できます。</div>
+              <div class="rgBoxTitle">${t('報酬トラック')}</div>
+              <label>${t('編集するティア')}</label><select id="rgBpTierSel"></select>
+              <div class="rgNote">${t('Block Pass 画面の列 (ティア) をクリックしても選択できます。')}</div>
               <div class="rgSlotEdit">
-                <div class="rgSlotTitle">Hyper枠</div>
-                <label>種類</label><select id="rgBpRType-h"></select>
-                <label>名前</label><input type="text" id="rgBpRName-h">
+                <div class="rgSlotTitle">${t('Hyper枠')}</div>
+                <label>${t('種類')}</label><select id="rgBpRType-h"></select>
+                <label>${t('名前')}</label><input type="text" id="rgBpRName-h">
                 <div class="rgBpRFields" id="rgBpRFields-h"></div>
               </div>
               <div class="rgSlotEdit">
-                <div class="rgSlotTitle">Free枠</div>
-                <label>種類</label><select id="rgBpRType-f"></select>
-                <label>名前</label><input type="text" id="rgBpRName-f">
+                <div class="rgSlotTitle">${t('Free枠')}</div>
+                <label>${t('種類')}</label><select id="rgBpRType-f"></select>
+                <label>${t('名前')}</label><input type="text" id="rgBpRName-f">
                 <div class="rgBpRFields" id="rgBpRFields-f"></div>
               </div>
               <div class="rgRow">
-                <button class="rgAdd" id="rgAddBpTier">+ ティアを追加</button>
-                <button class="rgDelTier" id="rgDelBpTier">－ 最後のティアを削除</button>
+                <button class="rgAdd" id="rgAddBpTier">${t('+ ティアを追加')}</button>
+                <button class="rgDelTier" id="rgDelBpTier">${t('－ 最後のティアを削除')}</button>
               </div>
             </div>
           </div>
 
           <div class="rgPage" data-page="bpTickets" style="display:none">
             <div class="rgBox">
-              <div class="rgBoxTitle">チケット / 解放状態</div>
+              <div class="rgBoxTitle">${t('チケット / 解放状態')}</div>
               <div class="rgRow">
-                <div><label>Hyperチケット名</label><input type="text" id="rgBpTkHyper"></div>
-                <div><label>Freeチケット名</label><input type="text" id="rgBpTkFree"></div>
+                <div><label>${t('Hyperチケット名')}</label><input type="text" id="rgBpTkHyper"></div>
+                <div><label>${t('Freeチケット名')}</label><input type="text" id="rgBpTkFree"></div>
               </div>
-              <label class="rgCheck"><input type="checkbox" id="rgBpOwned"><span>HyperRank所持 (Hyper枠を解放)</span></label>
-              <label>クレーム済みティア (まで) — <span class="rgInlineLbl" id="rgBpClLbl">0</span></label>
+              <label class="rgCheck"><input type="checkbox" id="rgBpOwned"><span>${t('HyperRank所持 (Hyper枠を解放)')}</span></label>
+              <label>${t('クレーム済みティア (まで)')} — <span class="rgInlineLbl" id="rgBpClLbl">0</span></label>
               <input type="range" id="rgBpClaimedRange" min="0" max="20" step="1">
               <div class="rgRow">
-                <div><label>クレーム済みティア</label><input type="number" id="rgBpClaimed" min="0" step="1"></div>
-                <div><label>まとめて解放 価格</label><input type="text" id="rgBpUnlock"></div>
+                <div><label>${t('クレーム済みティア')}</label><input type="number" id="rgBpClaimed" min="0" step="1"></div>
+                <div><label>${t('まとめて解放 価格')}</label><input type="text" id="rgBpUnlock"></div>
               </div>
-              <label class="rgCheck"><input type="checkbox" id="rgBpUnlockShow"><span>「Unlock all」ボタンを表示</span></label>
-              <label class="rgCheck"><input type="checkbox" id="rgBpUpsell"><span>「Get HyperRank」ボタンを表示 (未所持時)</span></label>
+              <label class="rgCheck"><input type="checkbox" id="rgBpUnlockShow"><span>${t('「Unlock all」ボタンを表示')}</span></label>
+              <label class="rgCheck"><input type="checkbox" id="rgBpUpsell"><span>${t('「Get HyperRank」ボタンを表示 (未所持時)')}</span></label>
             </div>
           </div>
 
           <div class="rgPage" data-page="bpPromo" style="display:none">
             <div class="rgBox">
-              <div class="rgBoxTitle">プロモバナー (下部)</div>
-              <label class="rgCheck"><input type="checkbox" id="rgBpPromoShow"><span>バナーを表示</span></label>
-              <label>バナーの種類</label>
+              <div class="rgBoxTitle">${t('プロモバナー (下部)')}</div>
+              <label class="rgCheck"><input type="checkbox" id="rgBpPromoShow"><span>${t('バナーを表示')}</span></label>
+              <label>${t('バナーの種類')}</label>
               <select id="rgBpPromoType">
-                <option value="pack">コスメパック広告 (High Society)</option>
-                <option value="superrank">HyperRank広告 (SuperRankAd)</option>
+                <option value="pack">${t('コスメパック広告')}</option>
+                <option value="superrank">${t('HyperRank広告')}</option>
               </select>
               <div id="rgBpPromoPackBox">
                 <div class="rgRow">
-                  <div><label>パック名</label><input type="text" id="rgBpPromoName"></div>
-                  <div><label>アイテム数</label><input type="text" id="rgBpPromoCount"></div>
+                  <div><label>${t('パック名')}</label><input type="text" id="rgBpPromoName"></div>
+                  <div><label>${t('アイテム数')}</label><input type="text" id="rgBpPromoCount"></div>
                 </div>
-                <label>CTA文言</label><input type="text" id="rgBpPromoCta">
+                <label>${t('CTA文言')}</label><input type="text" id="rgBpPromoCta">
                 <div class="rgRow" id="rgBpPromoChars"></div>
               </div>
               <div id="rgBpPromoSrBox" style="display:none">
-                <label>タイトル</label><input type="text" id="rgBpPromoSrTitle">
-                <label>サブタイトル</label><input type="text" id="rgBpPromoSrSub">
-                <label>ボタン文言</label><input type="text" id="rgBpPromoSrCta">
-                <label>特典行 (テーブル内の文言)</label>
+                <label>${t('タイトル')}</label><input type="text" id="rgBpPromoSrTitle">
+                <label>${t('サブタイトル')}</label><input type="text" id="rgBpPromoSrSub">
+                <label>${t('ボタン文言')}</label><input type="text" id="rgBpPromoSrCta">
+                <label>${t('特典行 (テーブル内の文言)')}</label>
                 <div id="rgBpPromoSrPerks"></div>
               </div>
             </div>
@@ -1325,9 +1970,9 @@
       </div>
     </div>
     <div class="rgActions">
-      <div class="NewButton GoldButton rgBtn" id="rgSavePng"><div class="ButtonBottomBorder"></div><div class="ButtonTopBorder"></div><div class="ButtonBody">画像を保存</div></div>
-      <div class="NewButton BlueButton rgBtn" id="rgRandom"><div class="ButtonBottomBorder"></div><div class="ButtonTopBorder"></div><div class="ButtonBody">ランダム</div></div>
-      <div class="NewButton DarkBlueButton rgBtn" id="rgReset"><div class="ButtonBottomBorder"></div><div class="ButtonTopBorder"></div><div class="ButtonBody">リセット</div></div>
+      <div class="NewButton GoldButton rgBtn" id="rgSavePng"><div class="ButtonBottomBorder"></div><div class="ButtonTopBorder"></div><div class="ButtonBody">${t('画像を保存')}</div></div>
+      <div class="NewButton BlueButton rgBtn" id="rgRandom"><div class="ButtonBottomBorder"></div><div class="ButtonTopBorder"></div><div class="ButtonBody">${t('ランダム')}</div></div>
+      <div class="NewButton DarkBlueButton rgBtn" id="rgReset"><div class="ButtonBottomBorder"></div><div class="ButtonTopBorder"></div><div class="ButtonBody">${t('リセット')}</div></div>
     </div>`;
   }
 
@@ -1367,7 +2012,7 @@
     const tabs = $('#rgSkinTabs');
     if (!tabs) return;
     tabs.innerHTML = SKIN_CATS.map(([id, label]) =>
-      `<button class="rgSkinTab${id === curSkinCat ? ' on' : ''}" data-cat="${id}">${label}</button>`).join('');
+      `<button class="rgSkinTab${id === curSkinCat ? ' on' : ''}" data-cat="${id}">${t(label)}</button>`).join('');
     $$('.rgSkinTab', tabs).forEach(b => b.addEventListener('click', () => {
       curSkinCat = b.dataset.cat;
       $$('.rgSkinTab', tabs).forEach(x => x.classList.toggle('on', x === b));
@@ -1387,7 +2032,7 @@
       const tex = curSkinCat === 'pet' ? petPreviewTex(it.name) : it.def.previewTex;
       const isNone = it.name === curSkinCat + '_none';
       const img = (!isNone && tex) ? `<img loading="lazy" src="textures/charSkins/previews/${tex}.png" alt="">` : '';
-      html += `<button class="rgSkinCell${isSel ? ' on' : ''}${isNone ? ' none' : ''}" data-name="${esc(it.name)}" title="${esc(it.name)}">${img || '<span>なし</span>'}</button>`;
+      html += `<button class="rgSkinCell${isSel ? ' on' : ''}${isNone ? ' none' : ''}" data-name="${esc(it.name)}" title="${esc(it.name)}">${img || `<span>${t('なし')}</span>`}</button>`;
     }
     grid.innerHTML = html;
     // 小さい画像 (ドット絵) はセルいっぱいに拡大表示 (本家コスメショップと同様)
@@ -1410,17 +2055,18 @@
     const host = $('#rgRankList');
     if (!host) return;
     host.innerHTML = state.ranks.map((r, i) =>
-      `<div class="rgRankRow${i === state.activeRank ? ' on' : ''}" data-i="${i}">` +
+      `<div class="rgRankRow${i === state.activeRank ? ' on' : ''}" data-i="${i}" data-rsdup="rank:${i}">` +
+      dragHandle() +
       `<span class="rgRankNo">${i + 1}</span>` +
-      `<input type="text" class="rgRankName" data-i="${i}" value="${esc(r.title)}" placeholder="ランク名">` +
-      `<select class="rgRankKind" data-k="${i}" title="スタイル">` +
-      `<option value="hyper"${r.kind !== 'super' ? ' selected' : ''}>青 (Hyper)</option>` +
-      `<option value="super"${r.kind === 'super' ? ' selected' : ''}>金 (Super)</option></select>` +
-      `<button class="rgMiniBtn" data-dup="${i}" title="複製">${svgIcon('copy')}</button>` +
-      `<button class="rgDel" data-rdel="${i}" title="削除">${svgIcon('xmark')}</button></div>`
+      `<input type="text" class="rgRankName" data-i="${i}" value="${esc(r.title)}" placeholder="${t('ランク名')}">` +
+      `<select class="rgRankKind" data-k="${i}" title="${t('スタイル')}">` +
+      `<option value="hyper"${r.kind !== 'super' ? ' selected' : ''}>${t('青 (Hyper)')}</option>` +
+      `<option value="super"${r.kind === 'super' ? ' selected' : ''}>${t('金 (Super)')}</option></select>` +
+      `<button class="rgMiniBtn" data-dup="${i}" title="${t('複製')}">${svgIcon('copy')}</button>` +
+      `<button class="rgDel" data-rdel="${i}" title="${t('削除')}">${svgIcon('xmark')}</button></div>`
     ).join('');
     $$('.rgRankRow', host).forEach(row => row.addEventListener('click', e => {
-      if (e.target.closest('input,button,select')) return;
+      if (e.target.closest('input,button,select,.rgRSFace,.rgDrag')) return;
       state.activeRank = +row.dataset.i;
       renderRanksEdit();
       applyAll();
@@ -1434,21 +2080,22 @@
       state.ranks[+el.dataset.k].kind = el.value;
       applyColors(); renderRankTiles();
     }));
-    $$('[data-dup]', host).forEach(el => el.addEventListener('click', () => {
-      const i = +el.dataset.dup;
-      const copy = JSON.parse(JSON.stringify(state.ranks[i]));
-      copy.title = uniqueRankTitle(copy.title);
-      state.ranks.splice(i + 1, 0, copy);
-      state.activeRank = i + 1;
-      renderRanksEdit(); applyAll();
-    }));
+    $$('[data-dup]', host).forEach(el => el.addEventListener('click', () => dupPanelRow('rank:' + el.dataset.dup)));
     $$('[data-rdel]', host).forEach(el => el.addEventListener('click', () => {
-      if (state.ranks.length <= 1) { showToast('最後のランクは削除できません', false); return; }
+      if (state.ranks.length <= 1) { showToast(t('最後のランクは削除できません'), false); return; }
       const i = +el.dataset.rdel;
       state.ranks.splice(i, 1);
       if (state.activeRank >= state.ranks.length) state.activeRank = state.ranks.length - 1;
       renderRanksEdit(); applyAll();
     }));
+    enableRowDrag(host, '.rgRankRow', (from, to) => {
+      arrMove(state.ranks, from, to);
+      if (state.activeRank === from) state.activeRank = to;
+      else if (from < state.activeRank && to >= state.activeRank) state.activeRank--;
+      else if (from > state.activeRank && to <= state.activeRank) state.activeRank++;
+      renderRanksEdit(); applyAll();
+    });
+    refreshPanelSelects();
   }
 
   function uniqueRankTitle(base) {
@@ -1468,21 +2115,22 @@
     const rank = activeRank();
     let html = '';
     rank.groups.forEach((g, gi) => {
-      html += `<div class="rgGroup">`;
-      html += `<div class="rgGroupHead"><input type="text" class="rgGTitle" data-gi="${gi}" value="${esc(g.title)}" placeholder="グループ名">` +
-        `<input type="text" class="rgGSub" data-gi="${gi}" value="${esc(g.sub)}" placeholder="補足">` +
-        `<label class="rgCheck rgWide"><input type="checkbox" data-gwide="${gi}"${g.wide ? ' checked' : ''}>横幅</label>` +
-        `<button class="rgDel" data-gdel="${gi}" title="グループを削除">${svgIcon('xmark')}</button></div>`;
+      html += `<div class="rgGroup" data-rsdup="group:${gi}">`;
+      html += `<div class="rgGroupHead">${dragHandle()}` +
+        `<input type="text" class="rgGTitle" data-gi="${gi}" value="${esc(g.title)}" placeholder="${t('グループ名')}">` +
+        `<input type="text" class="rgGSub" data-gi="${gi}" value="${esc(g.sub)}" placeholder="${t('補足')}">` +
+        `<label class="rgCheck rgWide"><input type="checkbox" data-gwide="${gi}"${g.wide ? ' checked' : ''}>${t('横幅')}</label>` +
+        `<button class="rgDel" data-gdel="${gi}" title="${t('グループを削除')}">${svgIcon('xmark')}</button></div>`;
       g.items.forEach((it, ii) => {
-        html += `<div class="rgItem">` +
+        html += `<div class="rgItem" data-rsdup="groupItem:${gi}:${ii}">` +
           `<div class="rgIconWrap cIcon">${svgIcon(it.icon)}<select class="rgIIcon" data-gi="${gi}" data-ii="${ii}" title="${esc(it.icon)}">${iconOptions(it.icon)}</select></div>` +
-          `<input type="text" class="rgILabel cLabel" data-gi="${gi}" data-ii="${ii}" value="${esc(it.label)}" placeholder="項目名">` +
-          `<input type="text" class="rgISub cSub" data-gi="${gi}" data-ii="${ii}" value="${esc(it.sub)}" placeholder="補足 (空欄可)">` +
-          `<input type="text" class="rgIFree rgNum cFree" data-gi="${gi}" data-ii="${ii}" value="${esc(it.free)}" placeholder="Free" title="Free値">` +
-          `<input type="text" class="rgIHyper rgNum cHyper" data-gi="${gi}" data-ii="${ii}" value="${esc(it.hyper)}" placeholder="Hyper" title="ランク値">` +
-          `<button class="rgDel cDel" data-idel="${gi}:${ii}" title="削除">${svgIcon('xmark')}</button></div>`;
+          `<input type="text" class="rgILabel cLabel" data-gi="${gi}" data-ii="${ii}" value="${esc(it.label)}" placeholder="${t('項目名')}">` +
+          `<input type="text" class="rgISub cSub" data-gi="${gi}" data-ii="${ii}" value="${esc(it.sub)}" placeholder="${t('補足 (空欄可)')}">` +
+          `<input type="text" class="rgIFree rgNum cFree" data-gi="${gi}" data-ii="${ii}" value="${esc(it.free)}" placeholder="${t('Free')}" title="${t('Free')}">` +
+          `<input type="text" class="rgIHyper rgNum cHyper" data-gi="${gi}" data-ii="${ii}" value="${esc(it.hyper)}" placeholder="Hyper" title="${t('ランク値')}">` +
+          `<button class="rgDel cDel" data-idel="${gi}:${ii}" title="${t('削除')}">${svgIcon('xmark')}</button></div>`;
       });
-      html += `<button class="rgAdd rgAddItem" data-gadd="${gi}">+ 項目</button></div>`;
+      html += `<button class="rgAdd rgAddItem" data-gadd="${gi}">${t('+ 項目')}</button></div>`;
     });
     host.innerHTML = html;
 
@@ -1503,6 +2151,18 @@
       rank.groups[+el.dataset.gadd].items.push({ icon: 'star', label: 'New perk', sub: '', free: '0', hyper: '0' });
       renderGroupsEdit(); applyBenefits();
     }));
+    // グループ行 / 項目行のドラッグ並べ替え
+    enableRowDrag(host, '.rgGroup', (from, to) => {
+      arrMove(rank.groups, from, to);
+      renderGroupsEdit(); applyBenefits();
+    });
+    $$('.rgGroup', host).forEach((gEl, gi) => {
+      enableRowDrag(gEl, '.rgItem', (from, to) => {
+        arrMove(rank.groups[gi].items, from, to);
+        renderGroupsEdit(); applyBenefits();
+      });
+    });
+    refreshPanelSelects();
   }
 
   function renderTilesEdit() {
@@ -1510,13 +2170,14 @@
     if (!host) return;
     const rank = activeRank();
     let html = '';
-    rank.tiles.forEach((t, i) => {
-      html += `<div class="rgItem">` +
-        `<div class="rgIconWrap cIcon">${svgIcon(t.icon)}<select class="rgTIcon" data-ti="${i}" title="${esc(t.icon)}">${iconOptions(t.icon)}</select></div>` +
-        `<input type="text" class="rgTTitle cTitle" data-ti="${i}" value="${esc(t.title)}" placeholder="タイトル">` +
-        `<input type="text" class="rgTSub cSub" data-ti="${i}" value="${esc(t.sub)}" placeholder="補足 (空欄可)">` +
-        `<label class="rgCheck cRain"><input type="checkbox" data-train="${i}"${t.rainbow ? ' checked' : ''}>虹色</label>` +
-        `<button class="rgDel cDel" data-tdel="${i}" title="削除">${svgIcon('xmark')}</button></div>`;
+    rank.tiles.forEach((tl, i) => {
+      html += `<div class="rgItem" data-rsdup="tile:${i}">` +
+        dragHandle() +
+        `<div class="rgIconWrap cIcon">${svgIcon(tl.icon)}<select class="rgTIcon" data-ti="${i}" title="${esc(tl.icon)}">${iconOptions(tl.icon)}</select></div>` +
+        `<input type="text" class="rgTTitle cTitle" data-ti="${i}" value="${esc(tl.title)}" placeholder="${t('タイトル')}">` +
+        `<input type="text" class="rgTSub cSub" data-ti="${i}" value="${esc(tl.sub)}" placeholder="${t('補足 (空欄可)')}">` +
+        `<label class="rgCheck cRain"><input type="checkbox" data-train="${i}"${tl.rainbow ? ' checked' : ''}>${t('虹色')}</label>` +
+        `<button class="rgDel cDel" data-tdel="${i}" title="${t('削除')}">${svgIcon('xmark')}</button></div>`;
     });
     host.innerHTML = html;
     $$('.rgTIcon', host).forEach(el => el.addEventListener('change', () => { rank.tiles[+el.dataset.ti].icon = el.value; applyTiles(); renderTilesEdit(); }));
@@ -1524,6 +2185,8 @@
     $$('.rgTSub', host).forEach(el => el.addEventListener('input', () => { rank.tiles[+el.dataset.ti].sub = el.value; applyTiles(); }));
     $$('[data-train]', host).forEach(el => el.addEventListener('change', () => { rank.tiles[+el.dataset.train].rainbow = el.checked; applyTiles(); }));
     $$('[data-tdel]', host).forEach(el => el.addEventListener('click', () => { rank.tiles.splice(+el.dataset.tdel, 1); renderTilesEdit(); applyTiles(); }));
+    enableRowDrag(host, '.rgItem', (from, to) => { arrMove(rank.tiles, from, to); renderTilesEdit(); applyTiles(); });
+    refreshPanelSelects();
   }
 
   function renderTilePerksEdit() {
@@ -1532,17 +2195,20 @@
     const rank = activeRank();
     let html = '';
     rank.tilePerks.forEach((p, i) => {
-      html += `<div class="rgItem">` +
+      html += `<div class="rgItem" data-rsdup="tilePerk:${i}">` +
+        dragHandle() +
         `<div class="rgIconWrap cIcon">${svgIcon(p.icon)}<select class="rgPIcon" data-pi="${i}" title="${esc(p.icon)}">${iconOptions(p.icon)}</select></div>` +
-        `<input type="text" class="rgPLabel cLabel" data-pi="${i}" value="${esc(p.label)}" placeholder="項目名">` +
-        `<label class="rgCheck cRain"><input type="checkbox" data-prain="${i}"${p.rainbow ? ' checked' : ''}>虹色</label>` +
-        `<button class="rgDel cDel" data-pdel="${i}" title="削除">${svgIcon('xmark')}</button></div>`;
+        `<input type="text" class="rgPLabel cLabel" data-pi="${i}" value="${esc(p.label)}" placeholder="${t('項目名')}">` +
+        `<label class="rgCheck cRain"><input type="checkbox" data-prain="${i}"${p.rainbow ? ' checked' : ''}>${t('虹色')}</label>` +
+        `<button class="rgDel cDel" data-pdel="${i}" title="${t('削除')}">${svgIcon('xmark')}</button></div>`;
     });
     host.innerHTML = html;
     $$('.rgPIcon', host).forEach(el => el.addEventListener('change', () => { rank.tilePerks[+el.dataset.pi].icon = el.value; renderRankTiles(); renderTilePerksEdit(); }));
     $$('.rgPLabel', host).forEach(el => el.addEventListener('input', () => { rank.tilePerks[+el.dataset.pi].label = el.value; renderRankTiles(); }));
     $$('[data-prain]', host).forEach(el => el.addEventListener('change', () => { rank.tilePerks[+el.dataset.prain].rainbow = el.checked; renderRankTiles(); }));
     $$('[data-pdel]', host).forEach(el => el.addEventListener('click', () => { rank.tilePerks.splice(+el.dataset.pdel, 1); renderTilePerksEdit(); renderRankTiles(); }));
+    enableRowDrag(host, '.rgItem', (from, to) => { arrMove(rank.tilePerks, from, to); renderTilePerksEdit(); renderRankTiles(); });
+    refreshPanelSelects();
   }
 
   // SuperRank広告テーブルの特典行エディタ (Colourful Names / Unlock Capes 等)
@@ -1552,9 +2218,10 @@
     const p = (state.bp && state.bp.promo) || {};
     if (!Array.isArray(p.srPerks) || !p.srPerks.length) p.srPerks = defaultSrPerks();
     host.innerHTML = p.srPerks.map((row, i) =>
-      `<div class="rgItem">` +
-      `<input type="text" class="rgSrPerk cLabel" data-spi="${i}" value="${esc(row.text || '')}" placeholder="特典の文言">` +
-      `<label class="rgCheck cRain"><input type="checkbox" data-srain="${i}"${row.rainbow ? ' checked' : ''}>虹色</label>` +
+      `<div class="rgItem" data-rsdup="srPerk:${i}">` +
+      dragHandle() +
+      `<input type="text" class="rgSrPerk cLabel" data-spi="${i}" value="${esc(row.text || '')}" placeholder="${t('特典の文言')}">` +
+      `<label class="rgCheck cRain"><input type="checkbox" data-srain="${i}"${row.rainbow ? ' checked' : ''}>${t('虹色')}</label>` +
       `</div>`).join('');
     $$('.rgSrPerk', host).forEach(el => el.addEventListener('input', () => {
       p.srPerks[+el.dataset.spi].text = el.value;
@@ -1566,6 +2233,10 @@
       setBanner(state.screen !== 'store' || state.storeView === 'home');
       persistState();
     }));
+    enableRowDrag(host, '.rgItem', (from, to) => {
+      arrMove(p.srPerks, from, to);
+      renderSrPerksEdit(); setBanner(state.screen !== 'store' || state.storeView === 'home'); persistState();
+    });
   }
 
   function renderBpFeaturedEdit() {
@@ -1575,12 +2246,13 @@
     const previewImgs = collectPreviewImages();
     let html = '';
     rank.bp.rewards.forEach((r, i) => {
-      html += `<div class="rgItem">` +
-        `<input type="text" class="rgBName cName" data-bi="${i}" value="${esc(r.name)}" placeholder="報酬名">` +
-        `<select class="rgBImg cImg" data-bi="${i}" title="画像"><option value="">(画像なし)</option>${previewImgs.map(p => `<option value="${p}"${p === r.img ? ' selected' : ''}>${p.replace('_preview', '')}</option>`).join('')}</select>` +
-        `<span class="rgMiniChecks cChecks"><label class="rgCheck"><input type="checkbox" data-baur="${i}"${r.aurora ? ' checked' : ''}>オーロラ</label>` +
-        `<label class="rgCheck"><input type="checkbox" data-bhyp="${i}"${r.hyper ? ' checked' : ''}>Hyper枠</label></span>` +
-        `<button class="rgDel cDel" data-bdel="${i}" title="削除">${svgIcon('xmark')}</button></div>`;
+      html += `<div class="rgItem" data-rsdup="bpReward:${i}">` +
+        dragHandle() +
+        `<input type="text" class="rgBName cName" data-bi="${i}" value="${esc(r.name)}" placeholder="${t('報酬名')}">` +
+        `<select class="rgBImg cImg" data-bi="${i}" title="${t('画像')}"><option value="">${t('(画像なし)')}</option>${previewImgs.map(p => `<option value="${p}"${p === r.img ? ' selected' : ''}>${p.replace('_preview', '')}</option>`).join('')}</select>` +
+        `<span class="rgMiniChecks cChecks"><label class="rgCheck"><input type="checkbox" data-baur="${i}"${r.aurora ? ' checked' : ''}>${t('オーロラ')}</label>` +
+        `<label class="rgCheck"><input type="checkbox" data-bhyp="${i}"${r.hyper ? ' checked' : ''}>${t('Hyper枠')}</label></span>` +
+        `<button class="rgDel cDel" data-bdel="${i}" title="${t('削除')}">${svgIcon('xmark')}</button></div>`;
     });
     host.innerHTML = html;
     $$('.rgBName', host).forEach(el => el.addEventListener('input', () => { rank.bp.rewards[+el.dataset.bi].name = el.value; applyBpFeatured(); }));
@@ -1588,6 +2260,8 @@
     $$('[data-baur]', host).forEach(el => el.addEventListener('change', () => { rank.bp.rewards[+el.dataset.baur].aurora = el.checked; applyBpFeatured(); }));
     $$('[data-bhyp]', host).forEach(el => el.addEventListener('change', () => { rank.bp.rewards[+el.dataset.bhyp].hyper = el.checked; applyBpFeatured(); }));
     $$('[data-bdel]', host).forEach(el => el.addEventListener('click', () => { rank.bp.rewards.splice(+el.dataset.bdel, 1); renderBpFeaturedEdit(); applyBpFeatured(); }));
+    enableRowDrag(host, '.rgItem', (from, to) => { arrMove(rank.bp.rewards, from, to); renderBpFeaturedEdit(); applyBpFeatured(); });
+    refreshPanelSelects();
   }
 
   function renderFactsEdit() {
@@ -1596,15 +2270,18 @@
     const rank = activeRank();
     let html = '';
     rank.bp.facts.forEach((f, i) => {
-      html += `<div class="rgItem">` +
+      html += `<div class="rgItem" data-rsdup="fact:${i}">` +
+        dragHandle() +
         `<div class="rgIconWrap cIcon">${svgIcon(f.icon)}<select class="rgFactIcon" data-fi="${i}" title="${esc(f.icon)}">${iconOptions(f.icon)}</select></div>` +
-        `<input type="text" class="rgFactText cLabel" data-fi="${i}" value="${esc(f.text)}" placeholder="注記テキスト">` +
-        `<button class="rgDel cDel" data-fdel="${i}" title="削除">${svgIcon('xmark')}</button></div>`;
+        `<input type="text" class="rgFactText cLabel" data-fi="${i}" value="${esc(f.text)}" placeholder="${t('注記テキスト')}">` +
+        `<button class="rgDel cDel" data-fdel="${i}" title="${t('削除')}">${svgIcon('xmark')}</button></div>`;
     });
     host.innerHTML = html;
     $$('.rgFactIcon', host).forEach(el => el.addEventListener('change', () => { rank.bp.facts[+el.dataset.fi].icon = el.value; applyBpFeatured(); renderFactsEdit(); }));
     $$('.rgFactText', host).forEach(el => el.addEventListener('input', () => { rank.bp.facts[+el.dataset.fi].text = el.value; applyBpFeatured(); }));
     $$('[data-fdel]', host).forEach(el => el.addEventListener('click', () => { rank.bp.facts.splice(+el.dataset.fdel, 1); renderFactsEdit(); applyBpFeatured(); }));
+    enableRowDrag(host, '.rgItem', (from, to) => { arrMove(rank.bp.facts, from, to); renderFactsEdit(); applyBpFeatured(); });
+    refreshPanelSelects();
   }
 
   let _previewImgCache = null;
@@ -1673,7 +2350,7 @@
 
   function bpImgOptions(selected, withEmpty) {
     const imgs = collectPreviewImages();
-    return (withEmpty ? '<option value="">(なし)</option>' : '') + imgs.map(p => `<option value="${p}"${p === selected ? ' selected' : ''}>${p.replace('_preview', '')}</option>`).join('');
+    return (withEmpty ? `<option value="">${t('(なし)')}</option>` : '') + imgs.map(p => `<option value="${p}"${p === selected ? ' selected' : ''}>${p.replace('_preview', '')}</option>`).join('');
   }
 
   function bpRewardFields(r, rail) {
@@ -1682,18 +2359,18 @@
     if (r.type === 'char') {
       bpNormalizeCharReward(r);
       const set = PIECE_SETS[r.set];
-      html += `<label>キャラセット (パーツは同じセット内だけ選べます)</label>` +
+      html += `<label>${t('キャラセット (パーツは同じセット内だけ選べます)')}</label>` +
         `<select class="rgBpRSet" data-rail="${rail}">${Object.keys(PIECE_SETS).map(k => `<option value="${k}"${k === r.set ? ' selected' : ''}>${PIECE_SETS[k].label}</option>`).join('')}</select>`;
       html += `<div class="rgPieceChecks">` + set.parts.map(([id, lbl]) =>
-        `<label class="rgCheck"><input type="checkbox" class="rgBpRPiece" data-rail="${rail}" data-piece="${id}"${(r.pieces || []).includes(id) ? ' checked' : ''}>${lbl}</label>`).join('') + `</div>`;
+        `<label class="rgCheck"><input type="checkbox" class="rgBpRPiece" data-rail="${rail}" data-piece="${id}"${(r.pieces || []).includes(id) ? ' checked' : ''}>${t(lbl)}</label>`).join('') + `</div>`;
     } else if (r.type === 'cosmetic' || r.type === 'bonus') {
-      html += `<label>画像</label><select class="rgBpRImg" data-rail="${rail}">${bpImgOptions(r.img || (r.type === 'bonus' ? 'tier2' : ''), true)}</select>`;
+      html += `<label>${t('画像')}</label><select class="rgBpRImg" data-rail="${rail}">${bpImgOptions(r.img || (r.type === 'bonus' ? 'tier2' : ''), true)}</select>`;
     }
     if (r.type === 'effect') {
-      html += `<label>エフェクト</label><select class="rgBpREff" data-rail="${rail}">${BP_EFFECTS.map(([v, l]) => `<option value="${v}"${v === r.effect ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+      html += `<label>${t('エフェクト')}</label><select class="rgBpREff" data-rail="${rail}">${BP_EFFECTS.map(([v, l]) => `<option value="${v}"${v === r.effect ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
     }
     if (r.type === 'xp') {
-      html += `<label>倍率</label><select class="rgBpRMult" data-rail="${rail}">${['2×', '3×', '4×', '5×', '10×'].map(v => `<option${v === r.mult ? ' selected' : ''}>${v}</option>`).join('')}</select>`;
+      html += `<label>${t('倍率')}</label><select class="rgBpRMult" data-rail="${rail}">${['2×', '3×', '4×', '5×', '10×'].map(v => `<option${v === r.mult ? ' selected' : ''}>${v}</option>`).join('')}</select>`;
     }
     return html;
   }
@@ -1753,16 +2430,17 @@
     const srCtaEl = $('#rgBpPromoSrCta');
     if (srCtaEl) srCtaEl.value = p.cta;
     $('#rgBpPromoChars').innerHTML = [0, 1, 2, 3].map(i =>
-      `<div><label>キャラ${i + 1}</label><select class="rgBpPromoChar" data-pi="${i}">${bpImgOptions(p.chars[i], false)}</select></div>`).join('');
+      `<div><label>${t('キャラ')}${i + 1}</label><select class="rgBpPromoChar" data-pi="${i}">${bpImgOptions(p.chars[i], false)}</select></div>`).join('');
     $$('.rgBpPromoChar').forEach(el => el.addEventListener('change', () => {
       p.chars[+el.dataset.pi] = el.value; setBanner(state.screen !== 'store' || state.storeView === 'home'); persistState();
     }));
     // ティア
     if (bpEditTier >= bp.columns.length) bpEditTier = Math.max(0, bp.columns.length - 1);
     const sel = $('#rgBpTierSel');
-    sel.innerHTML = bp.columns.map((c, i) => `<option value="${i}"${i === bpEditTier ? ' selected' : ''}>ティア ${i + 1}${c.hyper ? ' · ' + c.hyper.name : ''}</option>`).join('');
+    sel.innerHTML = bp.columns.map((c, i) => `<option value="${i}"${i === bpEditTier ? ' selected' : ''}>${t('ティア')} ${i + 1}${c.hyper ? ' · ' + c.hyper.name : ''}</option>`).join('');
     renderBpRewardEditor();
     syncAllRangeFills();
+    refreshPanelSelects();
   }
 
   function renderBpRewardEditor() {
@@ -1772,7 +2450,7 @@
     [['h', 'hyper'], ['f', 'free']].forEach(([sfx, rail]) => {
       const r = col[rail] || (col[rail] = { type: 'xp', name: 'New reward', mult: '2×' });
       if (r.type === 'char') bpNormalizeCharReward(r);
-      $('#rgBpRType-' + sfx).innerHTML = BP_REWARD_TYPES.map(([v, l]) => `<option value="${v}"${v === r.type ? ' selected' : ''}>${l}</option>`).join('');
+      $('#rgBpRType-' + sfx).innerHTML = BP_REWARD_TYPES.map(([v, l]) => `<option value="${v}"${v === r.type ? ' selected' : ''}>${t(l)}</option>`).join('');
       $('#rgBpRName-' + sfx).value = r.name || '';
       $('#rgBpRFields-' + sfx).innerHTML = bpRewardFields(r, rail);
     });
@@ -1824,13 +2502,22 @@
       tabs.forEach(b => b.addEventListener('click', () => {
         tabs.forEach(x => x.classList.toggle('on', x === b));
         $$('.rgPage', pages).forEach(p => p.style.display = p.dataset.page === b.dataset.tab ? '' : 'none');
+        const panelEl = $('#rankgenPanel');
+        if (panelEl) panelEl._curSub = b.dataset.tab;
         if (b.dataset.tab === 'ranks') renderRanksEdit();
-        if (b.dataset.tab === 'perks') { renderGroupsEdit(); renderTilesEdit(); renderTilePerksEdit(); renderBpFeaturedEdit(); renderFactsEdit(); }
         if (b.dataset.tab === 'nametag') { renderNtRanksEdit(); renderNamePalette(); refreshColorControls(); }
         if (b.dataset.tab === 'colors') refreshColorControls();
         if (b.dataset.tab === 'skin') renderSkinGrid();
+        if (b.dataset.tab === 'benefits') renderGroupsEdit();
+        if (b.dataset.tab === 'tiles') renderTilesEdit();
+        if (b.dataset.tab === 'tilePerks') renderTilePerksEdit();
+        if (b.dataset.tab === 'bpTeaser') { renderBpFeaturedEdit(); renderFactsEdit(); }
+        refreshPanelSelects();
       }));
     });
+
+    // 言語切替 (日本語 / English)
+    $$('.rgLangBtn', panelEl).forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
 
     const bindTxt = (id, fn) => $(id).addEventListener('input', e => { fn(e.target.value); });
     bindTxt('#rgTitle', v => { activeRank().title = v; applyText(); renderRankTiles(); });
@@ -1951,7 +2638,7 @@
 
     $('#rgRandom').addEventListener('click', randomize);
     $('#rgReset').addEventListener('click', async () => {
-      const ok = await rgDialog({ title: 'リセット', body: '編集内容をすべて初期値に戻します。<br>自動保存された内容も消去されます。', ok: 'リセットする', cancel: 'キャンセル' });
+      const ok = await rgDialog({ title: t('リセット'), body: t('編集内容をすべて初期値に戻します。<br>自動保存された内容も消去されます。'), ok: t('リセットする'), cancel: t('キャンセル') });
       if (!ok) return;
       try { localStorage.removeItem(LS_KEY); } catch (e) { /* ignore */ }
       state = defaultState();
@@ -1968,7 +2655,7 @@
       setScreen('store');
       setStoreView('detail');
       refreshColorControls();
-      showToast('初期値に戻しました');
+      showToast(t('初期値に戻しました'));
     });
     $('#rgSavePng').addEventListener('click', exportPng);
   }
@@ -1993,6 +2680,7 @@
     renderNamePalette();
     syncAllRangeFills();
     if (state.bp) renderBpEdit();
+    refreshPanelSelects();
   }
 
   // ---------------- ランダム ----------------
@@ -2119,11 +2807,12 @@
     const defs = ccDefs();
     $$('.rgColorCtl').forEach(el => {
       const key = el.dataset.cc;
-      if (!key || !defs[key] || _ccRegistry[key]) return;
+      // パネル再構築 (言語切替) 後も新要素に束ね直せるよう、要素単位で判定
+      if (!key || !defs[key] || el.classList.contains('built')) return;
       _ccRegistry[key] = defs[key];
       el.classList.add('built');
       el.innerHTML =
-        `<div class="rgCcRow"><span class="rgCcSwatch"></span><input class="rgCcHex" type="text" spellcheck="false" maxlength="7"><button class="rgCcToggle" title="スライダーを開閉">${svgIcon('angle-down', 'rgCaret')}</button></div>` +
+        `<div class="rgCcRow"><span class="rgCcSwatch"></span><input class="rgCcHex" type="text" spellcheck="false" maxlength="7"><button class="rgCcToggle" title="${t('スライダーを開閉')}">${svgIcon('angle-down', 'rgCaret')}</button></div>` +
         `<div class="rgCcSliders" style="display:none">` +
         `<div class="rgCcSlider" data-ch="h"><span>H</span><input type="range" min="0" max="360" step="1"><b></b></div>` +
         `<div class="rgCcSlider" data-ch="s"><span>S</span><input type="range" min="0" max="100" step="1"><b></b></div>` +
@@ -2191,7 +2880,7 @@
     const isCustom = /^#[0-9a-fA-F]{6}$/.test(state.nameColour || '');
     host.innerHTML = Object.keys(NAME_COLOUR_HEX).map(k =>
       `<button class="rgSwatch${(!isCustom && k === state.nameColour) ? ' on' : ''}" data-k="${k}" title="${k}" style="background:${NAME_COLOUR_HEX[k]}"></button>`).join('') +
-      (isCustom ? `<span class="rgSwatchCustom" title="カスタム">✔</span>` : '');
+      (isCustom ? `<span class="rgSwatchCustom" title="${t('カスタム')}">✔</span>` : '');
     $$('.rgSwatch', host).forEach(b => b.addEventListener('click', () => {
       state.nameColour = b.dataset.k;
       renderNamePalette(); applySkin();
@@ -2258,16 +2947,17 @@
     if (state.ntSel < 0 && state.ntRanks.length) state.ntSel = 0;
     host.innerHTML = state.ntRanks.length ? state.ntRanks.map((r, i) => {
       const def = NT_DEFS[r.id] || { label: r.id };
-      return `<div class="rgNtRow${i === state.ntSel ? ' on' : ''}" data-i="${i}" title="クリックで色を編集">` +
+      return `<div class="rgNtRow${i === state.ntSel ? ' on' : ''}" data-i="${i}" data-rsdup="ntRank:${i}" title="${t('クリックで色を編集')}">` +
         `<canvas class="rgNtBadge" data-b="${i}"></canvas>` +
         `<span class="rgNtLabel">${esc(def.label)}</span>` +
-        `<button class="rgMiniBtn" data-ntup="${i}" title="左へ">${svgIcon('angle-up')}</button>` +
-        `<button class="rgMiniBtn" data-ntdown="${i}" title="右へ">${svgIcon('angle-down')}</button>` +
-        `<button class="rgDel" data-ntdel="${i}" title="削除">${svgIcon('xmark')}</button></div>`;
-    }).join('') : '<div class="rgNote">ランクがありません。下のボタンから追加できます。</div>';
+        dragHandle() +
+        `<button class="rgMiniBtn" data-ntup="${i}" title="${t('左へ')}">${svgIcon('angle-up')}</button>` +
+        `<button class="rgMiniBtn" data-ntdown="${i}" title="${t('右へ')}">${svgIcon('angle-down')}</button>` +
+        `<button class="rgDel" data-ntdel="${i}" title="${t('削除')}">${svgIcon('xmark')}</button></div>`;
+    }).join('') : `<div class="rgNote">${t('ランクがありません。下のボタンから追加できます。')}</div>`;
     $$('canvas.rgNtBadge', host).forEach(cv => drawNtBadgePreview(cv, state.ntRanks[+cv.dataset.b] || { id: 'hyper' }));
     $$('.rgNtRow', host).forEach(row => row.addEventListener('click', e => {
-      if (e.target.closest('button')) return;
+      if (e.target.closest('button,.rgDrag')) return;
       state.ntSel = +row.dataset.i;
       renderNtRanksEdit();
     }));
@@ -2293,6 +2983,11 @@
       state.ntSel = Math.min(state.ntSel, state.ntRanks.length - 1);
       renderNtRanksEdit(); applySkin(); refreshColorControls();
     }));
+    enableRowDrag(host, '.rgNtRow', (from, to) => {
+      arrMove(state.ntRanks, from, to);
+      state.ntSel = to;
+      renderNtRanksEdit(); applySkin(); refreshColorControls();
+    });
     // 追加パレット
     if (addRow) {
       addRow.innerHTML = NT_ADD_ORDER.filter(id => NT_DEFS[id]).map(id => {
@@ -2314,13 +3009,13 @@
       if (e) {
         const def = NT_DEFS[e.id] || {};
         if (def.hyper) {
-          $('#rgNtColorTitle').textContent = 'Hyper バッジの色';
-          $('#rgNtC0Lbl').textContent = 'グラデ上';
-          $('#rgNtC1Lbl').textContent = 'グラデ下';
+          $('#rgNtColorTitle').textContent = t('Hyper バッジの色');
+          $('#rgNtC0Lbl').textContent = t('グラデ上');
+          $('#rgNtC1Lbl').textContent = t('グラデ下');
         } else {
-          $('#rgNtColorTitle').textContent = (def.label || e.id) + ' の色';
-          $('#rgNtC0Lbl').textContent = 'ボックス色';
-          $('#rgNtC1Lbl').textContent = 'アイコン影色';
+          $('#rgNtColorTitle').textContent = (def.label || e.id) + ' ' + t('選択中のランクの色');
+          $('#rgNtC0Lbl').textContent = t('ボックス色');
+          $('#rgNtC1Lbl').textContent = t('アイコン影色');
         }
       }
     }
@@ -2344,15 +3039,21 @@
     if (!canvas || !preview || !preview.nametagScreenRect) { hot.style.display = 'none'; return; }
     const f = preview.nametagScreenRect();
     if (!f || !isFinite(f.x) || !isFinite(f.w) || f.w <= 0) { hot.style.display = 'none'; return; }
-    const cb = canvas.getBoundingClientRect(), hb = holder.getBoundingClientRect();
-    if (cb.width < 2 || cb.height < 2) { hot.style.display = 'none'; return; }
-    const left = cb.left - hb.left + f.x * cb.width;
-    const top = cb.top - hb.top + f.y * cb.height;
+    if (!canvas.offsetWidth || !canvas.offsetHeight) { hot.style.display = 'none'; return; }
+    // ゲーム画面は .EverythingMenuContainer が transform: scale(--rgZoom) で縮小されるため、
+    // getBoundingClientRect (スケール後の値) をそのまま style に入れると座標系がずれて
+    // ハイライトがズレる。offsetLeft/Top/Width/Height は常にレイアウト (未スケール) の値なので
+    // ホルダー内のローカル座標としてそのまま使える。
+    const cw = canvas.offsetWidth, ch = canvas.offsetHeight;
+    let ox = 0, oy = 0, cur = canvas;
+    while (cur && cur !== holder) { ox += cur.offsetLeft || 0; oy += cur.offsetTop || 0; cur = cur.offsetParent; }
+    if (cur !== holder) { hot.style.display = 'none'; return; }   // offsetParent が holder に届かない
+    const PAD_X = 8, PAD_Y = 6;
     hot.style.display = 'block';
-    hot.style.left = Math.max(0, left - 16) + 'px';
-    hot.style.top = Math.max(0, top - 12) + 'px';
-    hot.style.width = Math.min(f.w * cb.width + 32, cb.width - left) + 'px';
-    hot.style.height = Math.min(f.h * cb.height + 24, cb.height - top) + 'px';
+    hot.style.left = Math.max(0, ox + f.x * cw - PAD_X) + 'px';
+    hot.style.top = Math.max(0, oy + f.y * ch - PAD_Y) + 'px';
+    hot.style.width = Math.max(4, f.w * cw + PAD_X * 2) + 'px';
+    hot.style.height = Math.max(4, f.h * ch + PAD_Y * 2) + 'px';
   }
 
   const EDIT_REGIONS = [
@@ -2363,19 +3064,19 @@
     { id: 'wallet', sel: '#rankgenWallet', label: 'ウォレット', tab: ['store', 'basic'], focus: '#rgWallet' },
     // ランクタイル内の特典リスト (Colourful names / Unlock capes 等) は
     // タイル本体より先に判定 → 特典タブの「タイル特典リスト」エディタへ
-    { id: 'rankPerks', sel: '[data-ranktile] .HyperRankTilePerks', label: 'タイル特典リスト', tab: ['store', 'perks'], focus: '#rgTilePerks' },
+    { id: 'rankPerks', sel: '[data-ranktile] .HyperRankTilePerks', label: 'タイル特典リスト', tab: ['store', 'tilePerks'], focus: '#rgTilePerks' },
     // ランクタイル (ストアトップ) はステージ領域より先に判定する
     // (タイル内のキャラプレビューをクリックしても「ランクタイル」として扱う)
     { id: 'ranktile', sel: '[data-ranktile]', label: 'ランクタイル', tab: ['store', 'ranks'] },
     // ネームタグ実位置のホット領域 (ランク/名前の編集) — ステージより先に判定
     { id: 'ntHot', sel: '#rgNtHot', label: 'ネームタグ / ランク', tab: ['store', 'nametag'], focus: '#rgNametag' },
     { id: 'stage', sel: '.HyperRankStageLive, #rankgenStage3d', label: 'スキン / コスメ', tab: ['store', 'skin'] },
-    { id: 'benefits', sel: '#rankgenBenefitGroups', label: 'ゲーム特典', tab: ['store', 'perks'] },
+    { id: 'benefits', sel: '#rankgenBenefitGroups', label: 'ゲーム特典', tab: ['store', 'benefits'], focus: '#rgGroups' },
     // #rankgenTiles は display:contents (箱なし) だと offsetParent 判定から外れるため
     // 実体のあるタイル要素 (.HyperRankPerkTile) を直接対象にする
-    { id: 'tiles', sel: '#rankgenTiles > *', label: '特典タイル', tab: ['store', 'perks'], focus: '#rgTilesEdit' },
-    { id: 'bpteaser', sel: '.HyperRankBattlePassPerk', label: 'Block Pass 紹介タイル', tab: ['store', 'perks'], focus: '#rgBpTitle' },
-    { id: 'bpfeat', sel: '#rankgenBpRewards', label: 'Block Pass 紹介報酬', tab: ['store', 'perks'], focus: '#rgBpTitle' },
+    { id: 'tiles', sel: '#rankgenTiles > *', label: '特典タイル', tab: ['store', 'tiles'], focus: '#rgTilesEdit' },
+    { id: 'bpteaser', sel: '.HyperRankBattlePassPerk', label: 'Block Pass 紹介タイル', tab: ['store', 'bpTeaser'], focus: '#rgBpTitle' },
+    { id: 'bpfeat', sel: '#rankgenBpRewards', label: 'Block Pass 紹介報酬', tab: ['store', 'bpTeaser'], focus: '#rgBpTitle' },
     // ストアトップ
     { id: 'promo', sel: '#rankgenBanner', label: 'プロモバナー', tab: ['blockpass', 'bpPromo'] },
     // Block Pass 画面
@@ -2442,6 +3143,8 @@
     if (!pagesEl) return;
     const btn = $$('.rgTab', pagesEl).find(b => b.dataset.tab === sub);
     if (btn) btn.click();
+    const panel = $('#rankgenPanel');
+    if (panel) panel._curSub = sub;
     if (top === 'store' && state.screen !== 'store') setScreen('store', { keepPanel: true });
     if (top === 'blockpass' && state.screen !== 'blockpass') setScreen('blockpass', { keepPanel: true });
     if (focusSel) {
@@ -2464,10 +3167,10 @@
     document.addEventListener('mousemove', (e) => {
       const modeEl = $('#rgEditMode');
       if (!modeEl || !modeEl.checked) { hideRegionOverlay(); return; }
-      if (e.target.closest('#rankgenPanel,#rgSaveDock,#rgContextMenu,.rgRegionOverlay,.rgCmItem')) { hideRegionOverlay(); return; }
+      if (e.target.closest('#rankgenPanel,#rgSaveDock,#rgRSMenu,.rgRegionOverlay')) { hideRegionOverlay(); return; }
       if (!e.target.closest('.EverythingMenuContainer')) { hideRegionOverlay(); return; }
       const hit = regionFor(e.target, e.clientX, e.clientY);
-      if (hit) showRegionOverlay(hit.el, hit.def.label);
+      if (hit) showRegionOverlay(hit.el, t(hit.def.label));
       else hideRegionOverlay();
     }, { passive: true });
 
@@ -2477,7 +3180,7 @@
     document.addEventListener('click', (e) => {
       const modeEl = $('#rgEditMode');
       if (!modeEl || !modeEl.checked) return;
-      if (e.target.closest('#rankgenPanel,#rgSaveDock,#rgContextMenu')) return;
+      if (e.target.closest('#rankgenPanel,#rgSaveDock,#rgRSMenu')) return;
       const inGame = e.target.closest('.EverythingMenuContainer');
       if (!inGame) return;
       const hit = regionFor(e.target, e.clientX, e.clientY);
@@ -2492,7 +3195,7 @@
           state.activeRank = idx;
           renderTilePerksEdit();
         }
-        openPanelTab('store', 'perks', '#rgTilePerks');
+        openPanelTab('store', 'tilePerks', '#rgTilePerks');
         return;
       }
       if (hit.def.id === 'ranktile') {
@@ -2512,13 +3215,57 @@
       openPanelTab(hit.def.tab[0], hit.def.tab[1], hit.def.focus);
     }, true);
 
-    // 右クリックメニュー
+    // ---- 右クリック = 複製 (編集モード時。複数並びフィールドの要素のみ) ----
+    // 旧「画像を保存」系の独自右クリックメニューは廃止。
     document.addEventListener('contextmenu', (e) => {
-      if (!e.target.closest('.EverythingMenuContainer')) return;  // パネル等は標準メニュー
-      e.preventDefault();
-      const hit = regionFor(e.target, e.clientX, e.clientY);
-      openContextMenu(e.clientX, e.clientY, hit);
+      // パネル内の行は data-rsdup で複製 (パネルは編集モードと無関係に有効)
+      if (e.target.closest('#rankgenPanel')) {
+        const row = e.target.closest('[data-rsdup]');
+        if (!row) return;                      // 行以外は標準メニュー
+        e.preventDefault();
+        dupPanelRow(row.dataset.rsdup);
+        return;
+      }
+      if (e.target.closest('#rgSaveDock,#rgRSMenu,#rgDialog')) return;
+      if (!e.target.closest('.EverythingMenuContainer')) return;   // ゲーム外は標準メニュー
+      if (!editModeOn()) return;               // 編集オフは標準メニュー
+      // ネームタグ上 → 選択中のネームタグランクを複製
+      const hot = document.getElementById('rgNtHot');
+      if (hot) {
+        const r = hot.getBoundingClientRect();
+        if (r.width > 0 && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+          e.preventDefault();
+          if (state.ntRanks && state.ntRanks.length) {
+            dupPanelRow('ntRank:' + Math.max(0, state.ntSel || 0));
+          } else {
+            showToast(t('ランクがありません。下のボタンから追加できます。'), false);
+          }
+          return;
+        }
+      }
+      // 並び替え可能なゲーム画面要素 → 複製
+      const dupTargets = [
+        { sel: '#rankgenTiles > .HyperRankPerkTile', spec: i => 'tile:' + i },
+        { sel: '#rankgenRankTiles > [data-ranktile]', spec: i => 'rank:' + i },
+        { sel: '#rankgenBenefitGroups > .HyperRankGameBenefitGroup', spec: i => 'group:' + i },
+        { sel: '#rankgenBpRewards > .SeasonPassRewardTile', spec: i => 'bpReward:' + i },
+        { sel: '.SeasonPassTrackScroller .SeasonPassTrackColumn', spec: i => 'bpTier:' + i }
+      ];
+      for (const d of dupTargets) {
+        const el = e.target.closest ? e.target.closest(d.sel) : null;
+        if (!el || !el.parentElement) continue;
+        const sibs = Array.from(el.parentElement.children).filter(c => c.matches(d.sel));
+        const i = sibs.indexOf(el);
+        if (i < 0) continue;
+        e.preventDefault();
+        dupPanelRow(d.spec(i));
+        return;
+      }
+      // それ以外は標準メニュー
     });
+
+    // ゲーム画面のドラッグ並べ替え
+    initGameDrag();
 
     // Ctrl+S → PNG保存
     window.addEventListener('keydown', (e) => {
@@ -2527,50 +3274,6 @@
         exportPng();
       }
     });
-  }
-
-  function closeContextMenu() {
-    const m = document.getElementById('rgContextMenu');
-    if (m) m.remove();
-  }
-
-  function openContextMenu(x, y, hit) {
-    closeContextMenu();
-    const m = document.createElement('div');
-    m.id = 'rgContextMenu';
-    m.innerHTML =
-      (hit ? `<button class="rgCmItem rgCmMain" data-act="edit">${esc(hit.def.label)} を編集</button>` : '') +
-      `<button class="rgCmItem" data-act="random">ランダム生成</button>` +
-      `<button class="rgCmItem" data-act="png">画像を保存 (PNG)</button>` +
-      `<button class="rgCmItem" data-act="copy">画像をクリップボードにコピー</button>`;
-    document.body.appendChild(m);
-    const mw = m.offsetWidth || 230, mh = m.offsetHeight || 120;
-    m.style.left = Math.min(x, window.innerWidth - mw - 8) + 'px';
-    m.style.top = Math.min(y, window.innerHeight - mh - 8) + 'px';
-    m.addEventListener('click', (e) => {
-      const btn = e.target.closest('.rgCmItem');
-      if (!btn) return;
-      const act = btn.dataset.act;
-      closeContextMenu();
-      if (act === 'edit' && hit) {
-        if (hit.def.id === 'bpTier') {
-          bpEditTier = Math.min(Math.max(0, (+hit.el.dataset.tier || 1) - 1), state.bp.columns.length - 1);
-          openPanelTab('blockpass', 'bpRewards', '#rgBpTierSel');
-          renderBpRewardEditor();
-        } else {
-          openPanelTab(hit.def.tab[0], hit.def.tab[1], hit.def.focus);
-        }
-      } else if (act === 'random') { randomize(); }
-      else if (act === 'png') { exportPng(); }
-      else if (act === 'copy') { copyPng(); }
-    });
-    setTimeout(() => {
-      document.addEventListener('pointerdown', function hider(ev) {
-        if (!ev.target.closest('#rgContextMenu')) { closeContextMenu(); document.removeEventListener('pointerdown', hider); }
-        else document.removeEventListener('pointerdown', hider);
-      });
-    }, 0);
-    window.addEventListener('blur', closeContextMenu, { once: true });
   }
 
   // ============================= トースト / 保存ドック =============================
@@ -2597,10 +3300,10 @@
       wrap.id = 'rgDialog';
       wrap.innerHTML =
         `<div class="rgDialogBox">` +
-        `<div class="rgDialogTitle">${esc(opts.title || '確認')}</div>` +
+        `<div class="rgDialogTitle">${esc(opts.title || t('確認'))}</div>` +
         `<div class="rgDialogBody">${opts.body || ''}</div>` +
         `<div class="rgDialogBtns">` +
-        `<button class="rgDialogBtn rgDialogCancel">${esc(opts.cancel || 'キャンセル')}</button>` +
+        `<button class="rgDialogBtn rgDialogCancel">${esc(opts.cancel || t('キャンセル'))}</button>` +
         `<button class="rgDialogBtn rgDialogOk">${esc(opts.ok || 'OK')}</button>` +
         `</div></div>`;
       document.body.appendChild(wrap);
@@ -2637,12 +3340,12 @@
     const dock = document.createElement('div');
     dock.id = 'rgSaveDock';
     dock.innerHTML =
-      `<button class="rgDockBtn rgDockMain" data-act="toggle" aria-expanded="false">保存</button>` +
+      `<button class="rgDockBtn rgDockMain" data-act="toggle" aria-expanded="false">${t('保存')}</button>` +
       `<div class="rgDockMenu">` +
-      `<button class="rgDockBtn" data-act="png">画像を保存 (PNG)</button>` +
-      `<button class="rgDockBtn" data-act="copy">画像をクリップボードにコピー</button>` +
-      `<button class="rgDockBtn" data-act="random">ランダム生成</button>` +
-      `<button class="rgDockBtn" data-act="reset">リセット</button>` +
+      `<button class="rgDockBtn" data-act="png">${t('画像を保存 (PNG)')}</button>` +
+      `<button class="rgDockBtn" data-act="copy">${t('画像をクリップボードにコピー')}</button>` +
+      `<button class="rgDockBtn" data-act="random">${t('ランダム生成')}</button>` +
+      `<button class="rgDockBtn" data-act="reset">${t('リセット')}</button>` +
       `</div>`;
     document.body.appendChild(dock);
     const setDockOpen = (open) => {
@@ -2686,7 +3389,7 @@
     // 縮小/オフセットを解除して等倍レイアウトに
     clone.setAttribute('style', 'left:0;top:0;transform:none;');
     // 編集用UIを複製から除外
-    clone.querySelectorAll('#rankgenPanel,#rgContextMenu,#rgSaveDock,#rgRegionOverlay,#rgToast').forEach(x => x.remove());
+    clone.querySelectorAll('#rankgenPanel,#rgRSMenu,#rgSaveDock,#rgRegionOverlay,#rgToast,#rgDialog').forEach(x => x.remove());
     // canvas のビットマップは cloneNode でコピーされないため手動コピー
     const srcCv = live.querySelectorAll('canvas');
     const dstCv = clone.querySelectorAll('canvas');
@@ -2733,31 +3436,31 @@
   window.__rgRender = renderGameCanvas;   // デバッグ/テスト用フック
 
   async function exportPng() {
-    runWithBusy('#rgSavePng', '生成中...', async () => {
+    runWithBusy('#rgSavePng', t('生成中...'), async () => {
       const canvas = await renderGameCanvas(2);
       const a = document.createElement('a');
       a.href = canvas.toDataURL('image/png');
       a.download = String(exportBaseName()).replace(/[^\w-]+/g, '_') + '_' + Date.now() + '.png';
       a.click();
-      showToast('PNG を保存しました');
-    }, '画像を保存');
+      showToast(t('PNG を保存しました'));
+    }, t('画像を保存'));
   }
 
   async function copyPng() {
-    showToast('生成中...');
+    showToast(t('生成中...'));
     try {
       const canvas = await renderGameCanvas(2);
       const blob = await new Promise((res, rej) => canvas.toBlob(b => b ? res(b) : rej(new Error('toBlob failed')), 'image/png'));
       if (navigator.clipboard && window.ClipboardItem && navigator.clipboard.write) {
         await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-        showToast('画像をクリップボードにコピーしました');
+        showToast(t('画像をクリップボードにコピーしました'));
       } else {
         // フォールバック: 一時キャンバスから execCommand (非対応ブラウザ用)
-        throw new Error('このブラウザはクリップボード画像コピーに未対応です');
+        throw new Error(t('このブラウザはクリップボード画像コピーに未対応です'));
       }
     } catch (e) {
       console.warn(e);
-      showToast('コピーに失敗しました (' + (e && e.message ? e.message : e) + ')', false);
+      showToast(t('コピーに失敗しました') + ' (' + (e && e.message ? e.message : e) + ')', false);
     }
   }
 
@@ -2769,10 +3472,10 @@
     try { await fn(); }
     catch (e) {
       console.error(e);
-      showToast('保存に失敗しました: ' + (e && e.message ? e.message : e), false);
+      showToast(t('保存に失敗しました') + ': ' + (e && e.message ? e.message : e), false);
     } finally {
       if (btn) btn.classList.remove('rgBusy');
-      if (label) label.textContent = doneText || '画像を保存';
+      if (label) label.textContent = doneText || t('画像を保存');
     }
   }
 

@@ -224,6 +224,10 @@
       this.engine.runRenderLoop(() => {
         try { this._animTick(); } catch (e) { /* アニメ不良でシーン全体が止まらないように */ }
         scene.render();
+        // 毎フレーム後のフック (ネームタグ編集ホット領域の追従など)
+        if (typeof this.onAfterRender === 'function') {
+          try { this.onAfterRender(); } catch (e) { /* hook 不良でシーンを止めない */ }
+        }
       });
       window.addEventListener('resize', () => this.engine.resize());
       this.ready = true;

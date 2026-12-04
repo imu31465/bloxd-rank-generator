@@ -62,6 +62,15 @@ html.rgPanel .EverythingMenuContainer {
 .rgHead small { font-size: .62rem; color: var(--rgDim); display: block; margin-top: .1rem; }
 .rgSaveState { margin-left: auto; font-size: .62rem; font-weight: 700; color: var(--rgDim); opacity: .85; flex: none; }
 .rgSaveState.rgSavedFlash { color: var(--rgAccent); opacity: 1; }
+/* 言語切替 (JA / EN) */
+.rgLang { display: inline-flex; flex: none; border: 1px solid var(--rgBorderSoft); border-radius: .3rem; overflow: hidden; }
+.rgLangBtn {
+  background: var(--rgBg); color: var(--rgDim); border: 0; cursor: pointer;
+  font-family: inherit; font-size: .62rem; font-weight: 800; padding: .22rem .4rem;
+}
+.rgLangBtn + .rgLangBtn { border-left: 1px solid var(--rgBorderSoft); }
+.rgLangBtn:hover { color: #fff; }
+.rgLangBtn.on { background: var(--rgTile); color: var(--rgGold); }
 .rgEditTgl { flex: none; margin: 0; font-size: .68rem; border: 1px solid var(--rgBorderSoft); padding: .18rem .4rem; background: var(--rgBg); }
 
 /* 最上位タブ (Store / BlockPass) — 本家 EverythingMenuTab 相当 */
@@ -78,14 +87,14 @@ html.rgPanel .EverythingMenuContainer {
 .rgTopTab:hover { background: var(--rgTile); color: #fff; }
 .rgTopTab.on { background: var(--rgTile); color: var(--rgGold); border-bottom-color: var(--rgGold); }
 
-/* サブタブ — 常に1行・固定高 (タブ切替でレイアウトが動かないように) */
-.rgSubTabs { display: flex; flex-wrap: nowrap; justify-content: space-between; flex: none; background: #232a40; border-bottom: 1px solid var(--rgBorder); overflow: hidden; }
+/* サブタブ — タブ数が多くても折り返して常に全部表示 (折り返し行数は固定) */
+.rgSubTabs { display: flex; flex-wrap: wrap; justify-content: flex-start; flex: none; background: #232a40; border-bottom: 1px solid var(--rgBorder); }
 .rgTab {
-  flex: 0 1 auto;
-  padding: .48rem .3rem;
+  flex: 0 0 auto;
+  padding: .48rem .4rem;
   background: transparent; color: var(--rgDim);
   border: 0; border-bottom: .18rem solid transparent;
-  font-family: inherit; font-weight: 700; font-size: .68rem;
+  font-family: inherit; font-weight: 700; font-size: .66rem;
   cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   min-width: 0;
 }
@@ -354,11 +363,12 @@ html.rgPanel .EverythingMenuContainer {
 }
 /* ゲーム特典: 2行 (アイコン+項目名 / 補足+Free+ランク値) */
 #rgGroups .rgItem {
-  grid-template-columns: 6rem minmax(0,1fr) 2.6rem 2.6rem 1.5rem;
+  grid-template-columns: 1rem 6rem minmax(0,1fr) 2.6rem 2.6rem 1.5rem;
   grid-template-areas:
-    "icon label label label del"
-    "sub  sub   free  hyper del";
+    "drag icon label label label del"
+    "drag sub  sub   free  hyper del";
 }
+#rgGroups .rgItem .rgDrag { grid-area: drag; }
 #rgGroups .rgItem .cIcon { grid-area: icon; }
 #rgGroups .rgItem .cLabel { grid-area: label; }
 #rgGroups .rgItem .cSub { grid-area: sub; }
@@ -367,11 +377,12 @@ html.rgPanel .EverythingMenuContainer {
 #rgGroups .rgItem .cDel { grid-area: del; }
 /* 小タイル: 2行 (アイコン+タイトル / 補足) */
 #rgTilesEdit .rgItem {
-  grid-template-columns: 6rem minmax(0,1fr) 3.4rem 1.5rem;
+  grid-template-columns: 1rem 6rem minmax(0,1fr) 3.4rem 1.5rem;
   grid-template-areas:
-    "icon title rain del"
-    "icon sub   rain del";
+    "drag icon title rain del"
+    "drag icon sub   rain del";
 }
+#rgTilesEdit .rgItem .rgDrag { grid-area: drag; }
 #rgTilesEdit .rgItem .cIcon { grid-area: icon; }
 #rgTilesEdit .rgItem .cTitle { grid-area: title; }
 #rgTilesEdit .rgItem .cSub { grid-area: sub; }
@@ -379,28 +390,31 @@ html.rgPanel .EverythingMenuContainer {
 #rgTilesEdit .rgItem .cDel { grid-area: del; }
 /* ランクタイルの特典リスト: 1行 */
 #rgTilePerks .rgItem {
-  grid-template-columns: 6rem minmax(0,1fr) 3.4rem 1.5rem;
-  grid-template-areas: "icon label rain del";
+  grid-template-columns: 1rem 6rem minmax(0,1fr) 3.4rem 1.5rem;
+  grid-template-areas: "drag icon label rain del";
 }
+#rgTilePerks .rgItem .rgDrag { grid-area: drag; }
 #rgTilePerks .rgItem .cIcon { grid-area: icon; }
 #rgTilePerks .rgItem .cLabel { grid-area: label; }
 #rgTilePerks .rgItem .cRain { grid-area: rain; }
 #rgTilePerks .rgItem .cDel { grid-area: del; }
 /* 注記: 1行 */
 #rgFactsEdit .rgItem {
-  grid-template-columns: 6rem minmax(0,1fr) 1.5rem;
-  grid-template-areas: "icon label del";
+  grid-template-columns: 1rem 6rem minmax(0,1fr) 1.5rem;
+  grid-template-areas: "drag icon label del";
 }
+#rgFactsEdit .rgItem .rgDrag { grid-area: drag; }
 #rgFactsEdit .rgItem .cIcon { grid-area: icon; }
 #rgFactsEdit .rgItem .cLabel { grid-area: label; }
 #rgFactsEdit .rgItem .cDel { grid-area: del; }
 /* Block Pass 紹介の報酬: 2行 (報酬名 / 画像+設定) */
 #rgBpEdit .rgItem {
-  grid-template-columns: minmax(0,1.1fr) minmax(0,1fr) 1.5rem;
+  grid-template-columns: 1rem minmax(0,1.1fr) minmax(0,1fr) 1.5rem;
   grid-template-areas:
-    "name name del"
-    "img  checks del";
+    "drag name name del"
+    "drag img  checks del";
 }
+#rgBpEdit .rgItem .rgDrag { grid-area: drag; }
 #rgBpEdit .rgItem .cName { grid-area: name; }
 #rgBpEdit .rgItem .cImg { grid-area: img; }
 #rgBpEdit .rgItem .cChecks { grid-area: checks; }
@@ -411,6 +425,15 @@ html.rgPanel .EverythingMenuContainer {
 .rgItem .cDel { justify-self: end; padding: .15rem !important; width: 1.5rem; display: inline-flex; align-items: center; justify-content: center; }
 .rgMiniChecks { display: flex; flex-direction: column; gap: .15rem; font-size: .66rem; }
 .rgMiniChecks .rgCheck { gap: .3rem; }
+
+/* SuperRank広告の特典行 (1行) */
+#rgBpPromoSrPerks .rgItem {
+  grid-template-columns: 1rem minmax(0,1fr) 3.4rem;
+  grid-template-areas: "drag label rain";
+}
+#rgBpPromoSrPerks .rgItem .rgDrag { grid-area: drag; }
+#rgBpPromoSrPerks .rgItem .cLabel { grid-area: label; }
+#rgBpPromoSrPerks .rgItem .cRain { grid-area: rain; }
 
 /* キャラセットのパーツ選択 */
 .rgPieceChecks { display: flex; flex-wrap: wrap; gap: .3rem .7rem; padding: .15rem 0; }
@@ -471,25 +494,98 @@ html.rgPanel .EverythingMenuContainer {
   border-radius: .25rem;
 }
 
-/* ===================== 右クリックメニュー ===================== */
-#rgContextMenu {
+/* ===================== ボックス見出しの補足 ===================== */
+.rgBoxTitle { display: flex; align-items: baseline; gap: .4rem; flex-wrap: wrap; }
+.rgBoxTitle .rgBoxSub { font-size: .58rem; font-weight: 600; color: var(--rgDim); text-transform: none; letter-spacing: 0; }
+
+/* ===================== ドラッグ並べ替え / ハンドル ===================== */
+.rgDrag {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1rem; flex: none; cursor: grab; color: #5f6c8f;
+  background: transparent; border: 0; padding: 0;
+  touch-action: none;
+}
+.rgDrag:hover { color: var(--rgDim); }
+.rgDrag:active { cursor: grabbing; }
+.rgDrag svg { width: .8rem; height: .8rem; pointer-events: none; }
+.rgDragOver { outline: 2px dashed var(--rgAccent); outline-offset: 2px; }
+.rgDragging { opacity: .45; }
+
+/* ===================== リッチドロップダウン (画像付き選択) ===================== */
+.rgRSWrap { display: contents; }
+select.rgRSNative { display: none !important; }
+.rgRSFace {
+  display: flex; align-items: center; gap: .4rem;
+  width: 100%;
+  min-width: 0;
+  background: var(--rgBgDark);
+  border: 1px solid var(--rgBorder);
+  border-radius: var(--rgRadius);
+  color: #fff;
+  font-family: inherit;
+  font-size: .88rem;
+  line-height: 1.25;
+  padding: .42rem .55rem;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  transition: border-color .12s ease, box-shadow .12s ease;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.rgRSFace:hover { border-color: var(--rgTile); }
+.rgRSFace:focus, .rgRSFace.rgOpen { border-color: var(--rgBlue); box-shadow: 0 0 0 2px rgba(46, 128, 238, .25); }
+.rgRSFace .rgRsTxt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: inherit; }
+.rgRSFace .rgRsCar { flex: none; width: .58rem; height: .58rem; color: var(--rgDim); }
+.rgRsImg { width: 1.55rem; height: 1.55rem; object-fit: contain; flex: none; image-rendering: pixelated; border-radius: 3px; background: rgba(0, 0, 0, .25); padding: 1px; }
+.rgRsIco { display: inline-flex; align-items: center; justify-content: center; width: 1.2rem; height: 1.2rem; flex: none; color: var(--rgLite); }
+.rgRsIco svg { width: .95rem; height: .95rem; }
+.rgRsSw { display: inline-flex; align-items: center; justify-content: center; width: 1.15rem; height: 1.15rem; border-radius: .25rem; border: 1px solid rgba(255, 255, 255, .25); flex: none; }
+.rgRsSw.rgRsMult { background: var(--rgTile); color: #fff; font-size: .58rem; font-weight: 800; font-style: normal; }
+/* 行内の小さいドロップダウン */
+.rgItem .rgIconWrap .rgRSFace { font-size: .7rem; padding: .2rem .3rem; }
+.rgItem .rgRSFace { font-size: .78rem; padding: .28rem .4rem; }
+.rgSlotEdit .rgRSFace { font-size: .8rem; }
+/* 選択メニュー (ドキュメント直下に固定配置) */
+#rgRSMenu {
   position: fixed;
-  z-index: 99995;
-  min-width: 15rem;
+  z-index: 100002;
+  min-width: 9rem;
+  max-width: 17rem;
+  max-height: 17rem;
+  overflow-y: auto;
   background: #232a40;
   border: 1px solid var(--rgBorder);
   border-radius: var(--rgRadius);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, .55);
-  padding: .3rem;
-  display: flex; flex-direction: column;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, .6);
+  padding: .25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
-.rgCmItem {
-  background: transparent; border: 0; text-align: left;
-  color: #e8ecf5; font-family: 'Rubik', sans-serif; font-size: .82rem; font-weight: 600;
-  padding: .5rem .6rem; border-radius: .25rem; cursor: pointer;
+#rgRSMenu::-webkit-scrollbar { width: 8px; }
+#rgRSMenu::-webkit-scrollbar-track { background: transparent; }
+#rgRSMenu::-webkit-scrollbar-thumb { background: var(--rgTile); border-radius: .4rem; }
+.rgRsOpt {
+  display: flex; align-items: center; gap: .5rem;
+  background: transparent;
+  border: 0;
+  color: #e8ecf5;
+  font-family: 'Rubik', sans-serif;
+  font-size: .8rem;
+  font-weight: 600;
+  padding: .3rem .45rem;
+  border-radius: .25rem;
+  cursor: pointer;
+  text-align: left;
+  min-width: 0;
 }
-.rgCmItem:hover { background: var(--rgTile); color: #fff; }
-.rgCmMain { color: var(--rgAccent); }
+.rgRsOpt:hover { background: var(--rgTile); color: #fff; }
+.rgRsOpt.on { background: rgba(255, 185, 20, .16); color: var(--rgGold); }
+.rgRsOpt .rgRsOptTxt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rgRsOpt .rgRsImg { width: 2rem; height: 2rem; }
+.rgRsOpt .rgRsIco { width: 1.4rem; height: 1.4rem; }
+.rgRsOpt .rgRsSw { width: 1.4rem; height: 1.4rem; }
 
 /* ===================== 右下 保存ドック (クリックで開閉。ホバーでも開く) ===================== */
 #rgSaveDock {
