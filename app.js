@@ -258,6 +258,9 @@
     'スキン / コスメ': { ja: 'スキン / コスメ', en: 'Skin / cosmetics' },
     'Block Pass 紹介タイル': { ja: 'Block Pass 紹介タイル', en: 'Block Pass tile' },
     'Block Pass 紹介報酬': { ja: 'Block Pass 紹介報酬', en: 'Block Pass rewards' },
+    'Block Pass 紹介タイトル': { ja: 'Block Pass 紹介タイトル', en: 'Block Pass teaser title' },
+    'Block Pass 紹介期間': { ja: 'Block Pass 紹介期間', en: 'Block Pass teaser period' },
+    '注記': { ja: '注記', en: 'Note' },
     'プロモバナー': { ja: 'プロモバナー', en: 'Promo banner' },
     'Block Pass タイトル': { ja: 'Block Pass タイトル', en: 'Block Pass title' },
     'XP / 進捗バー': { ja: 'XP / 進捗バー', en: 'XP / progress bar' },
@@ -3109,6 +3112,33 @@
         for (const rw of rank.bp.rewards || []) if (!rw.aurora && imgs.length && Math.random() < 0.6) rw.img = pick(imgs);
         return true;
       }
+      case 'bpTeaserTitle': rank.bp.title = pick(RAND_WORDS.teaserTitles); return true;
+      case 'bpTeaserSub': rank.bp.sub = pick(RAND_WORDS.teaserSubs); return true;
+      case 'bpMore': rank.bp.more = pick(RAND_WORDS.mores); return true;
+      case 'bpReward': {
+        // 右クリックした報酬 1 個だけ引き直し (オーロラ表示も引き直す)
+        const host = $('#rankgenBpRewards');
+        const tiles = host ? Array.from(host.children).filter(c => c.classList.contains('SeasonPassRewardTile')) : [];
+        const i = el ? tiles.indexOf(el) : -1;
+        const rw = i >= 0 ? rank.bp.rewards[i] : null;
+        if (!rw) return false;
+        const imgs = collectPreviewImages();
+        rw.aurora = Math.random() < 0.25;
+        if (rw.aurora) rw.img = '';
+        else if (imgs.length) rw.img = pick(imgs);
+        rw.hyper = Math.random() < 0.8;
+        return true;
+      }
+      case 'bpFact': {
+        // 右クリックした注記 1 個のアイコンを引き直し
+        const host = $('#rankgenBpFacts');
+        const lis = host ? Array.from(host.children) : [];
+        const i = el ? lis.indexOf(el) : -1;
+        const f = i >= 0 ? rank.bp.facts[i] : null;
+        if (!f) return false;
+        f.icon = randIcon();
+        return true;
+      }
       case 'bpfeat': {
         const imgs = collectPreviewImages();
         for (const rw of rank.bp.rewards || []) {
@@ -3193,7 +3223,9 @@
       const rw = rank.bp.rewards[idx[0]];
       if (!rw) return false;
       const imgs = collectPreviewImages();
-      if (!rw.aurora && imgs.length) rw.img = pick(imgs);
+      rw.aurora = Math.random() < 0.25;
+      if (rw.aurora) rw.img = '';
+      else if (imgs.length) rw.img = pick(imgs);
       rw.hyper = Math.random() < 0.8;
     } else if (kind === 'srPerk') {
       const p = state.bp && state.bp.promo;
@@ -3628,6 +3660,12 @@
     // #rankgenTiles は display:contents (箱なし) だと offsetParent 判定から外れるため
     // 実体のあるタイル要素 (.HyperRankPerkTile) を直接対象にする
     { id: 'tiles', sel: '#rankgenTiles > *', label: '特典タイル', tab: ['store', 'tiles'], focus: '#rgTilesEdit' },
+    // Block Pass 紹介タイルの中身は 1 個ずつ判定 (タイル全体より先にヒットさせる)
+    { id: 'bpTeaserTitle', sel: '#rankgenBpTitle', label: 'Block Pass 紹介タイトル', tab: ['store', 'bpTeaser'], focus: '#rgBpTitle' },
+    { id: 'bpTeaserSub', sel: '#rankgenBpSub', label: 'Block Pass 紹介期間', tab: ['store', 'bpTeaser'], focus: '#rgBpSub' },
+    { id: 'bpReward', sel: '#rankgenBpRewards > .SeasonPassRewardTile', label: 'Block Pass 紹介報酬', tab: ['store', 'bpTeaser'], focus: '#rgBpEdit' },
+    { id: 'bpMore', sel: '#rankgenBpMore', label: '+N 表示', tab: ['store', 'bpTeaser'], focus: '#rgBpMore' },
+    { id: 'bpFact', sel: '#rankgenBpFacts > li', label: '注記', tab: ['store', 'bpTeaser'], focus: '#rgFactsEdit' },
     { id: 'bpteaser', sel: '.HyperRankBattlePassPerk', label: 'Block Pass 紹介タイル', tab: ['store', 'bpTeaser'], focus: '#rgBpTitle' },
     { id: 'bpfeat', sel: '#rankgenBpRewards', label: 'Block Pass 紹介報酬', tab: ['store', 'bpTeaser'], focus: '#rgBpTitle' },
     // ストアトップ
@@ -3693,6 +3731,22 @@
       renderBpRewardEditor();
       const sel = $('#rgBpTierSel');
       if (sel) sel.value = String(bpEditTier);
+      return;
+    }
+    if (hit.def.id === 'bpReward') {
+      // 紹介報酬 1 個 → その報酬の行を開いてハイライト
+      const host = $('#rankgenBpRewards');
+      const tiles = host ? Array.from(host.children).filter(c => c.classList.contains('SeasonPassRewardTile')) : [];
+      const i = tiles.indexOf(hit.el);
+      openPanelTab('store', 'bpTeaser', i >= 0 ? '#rgBpEdit .rgItem[data-rsdup="bpReward:' + i + '"]' : '#rgBpEdit');
+      return;
+    }
+    if (hit.def.id === 'bpFact') {
+      // 注記 1 個 → その注記の行を開いてハイライト
+      const host = $('#rankgenBpFacts');
+      const lis = host ? Array.from(host.children) : [];
+      const i = lis.indexOf(hit.el);
+      openPanelTab('store', 'bpTeaser', i >= 0 ? '#rgFactsEdit .rgItem[data-rsdup="fact:' + i + '"]' : '#rgFactsEdit');
       return;
     }
     openPanelTab(hit.def.tab[0], hit.def.tab[1], hit.def.focus);
