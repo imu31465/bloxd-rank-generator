@@ -272,6 +272,8 @@
     '画像を保存 (PNG)': { ja: '画像を保存 (PNG)', en: 'Save image (PNG)' },
     '画像をクリップボードにコピー': { ja: '画像をクリップボードにコピー', en: 'Copy image to clipboard' },
     'ランダム生成': { ja: 'ランダム生成', en: 'Randomize' },
+    '全体': { ja: '全体', en: 'Everything' },
+    'をランダムにしました': { ja: 'をランダムにしました', en: 'randomized' },
     'PNG を保存しました': { ja: 'PNG を保存しました', en: 'PNG saved' },
     '画像をクリップボードにコピーしました': { ja: '画像をクリップボードにコピーしました', en: 'Image copied to clipboard' },
     'このブラウザはクリップボード画像コピーに未対応です': { ja: 'このブラウザはクリップボード画像コピーに未対応です', en: 'This browser does not support copying images to the clipboard' },
@@ -306,6 +308,7 @@
   // 「X を編集 / Edit X」形式 — 言語ごとの語順に合わせる
   function fmtEdit(label) { return LANG === 'en' ? 'Edit ' + label : label + 'を編集'; }
   function fmtDup(label) { return LANG === 'en' ? 'Duplicate ' + label : label + 'を複製'; }
+  function fmtRand(label) { return LANG === 'en' ? 'Randomize ' + label : label + 'をランダム'; }
   function setLang(lang) {
     if (lang !== 'ja' && lang !== 'en') return;
     if (lang === LANG) return;
@@ -2827,7 +2830,7 @@
       renderBpEdit(); renderBpScreen();
     });
 
-    $('#rgRandom').addEventListener('click', randomize);
+    $('#rgRandom').addEventListener('click', randomButton);
     $('#rgReset').addEventListener('click', async () => {
       const ok = await rgDialog({ title: t('リセット'), body: t('編集内容をすべて初期値に戻します。<br>自動保存された内容も消去されます。'), ok: t('リセットする'), cancel: t('キャンセル') });
       if (!ok) return;
@@ -2898,26 +2901,85 @@
   }
 
   // ---------------- ランダム ----------------
+  // スコープ付き: 右クリックの「ランダム」はクリックした部分だけ、
+  // 左下のランダムボタンは開いてるランク (開いてなければ全体) を対象にする
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
-  function randomize() {
-    const r = () => '#' + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0');
-    const rank = activeRank();
-    rank.title = pick(['HyperRank', 'MegaRank', 'UltraRank', 'NetherRank', 'AquaRank', 'TurboRank', 'CrownRank', 'CosmicRank']);
-    rank.subscribe = pick(['Subscribe', 'Subscribe · $9.99/month', 'Subscribe · $14.99/month', 'Subscribe · $19.99/month']);
-    rank.saveBadge = pick(['Save 10%', 'Save 20%', 'Save 32%', 'Save 45%', 'Save 50%', 'Best value']);
-    rank.buyPrice = pick(['800', '1,200', '1,600', '2,000', '2,400']);
-    state.wallet = pick(['0', '500', '1,600', '9,999', '100,000']);
-    state.nametag = pick(['UnrulyPenguin77', 'SneakyLlama42', 'CrazyWaffle9', 'TurboMelon21', 'FunkyNoodle8', 'SpicyPickle13', 'WobblyBadge55', 'JollyCarrot3']) + (Math.random() < 0.5 ? Math.floor(Math.random() * 100) : '');
-    state.nameColour = pick(Object.keys(NAME_COLOUR_HEX));
-    state.plus = Math.random() < 0.7;
-    rank.colors = { grad0: '#1a1f2e', grad1: r(), grad2: r(), grad3: r(), hyper: pick(['#3fd2f2', '#ffd700', '#ff66cc', '#7dff9e', '#ff9c54']), tile: '#3c4b68', icon: '#85baff', free: '#cfcfcf', border: pick(['#4f94f1', '#b6830e', '#3fd2f2']) };
-    for (const g of rank.groups) {
-      for (const it of g.items) {
-        if (Math.random() < 0.4) it.icon = pick(Object.keys(ICONS));
-        it.free = pick(['0', '1', '3', '5', '8', '10', '30', '50', '100']);
-        it.hyper = pick(['2', '7', '16', '12', '90', '120', '200', '500']);
+  function randHex() { return '#' + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0'); }
+  function randIcon() { return pick(Object.keys(ICONS)); }
+  // 語彙集 — どのスコープでも同じ候補から抽選
+  const RAND_WORDS = {
+    titles: ['HyperRank', 'MegaRank', 'UltraRank', 'NetherRank', 'AquaRank', 'TurboRank', 'CrownRank', 'CosmicRank'],
+    subscribes: ['Subscribe', 'Subscribe · $9.99/month', 'Subscribe · $14.99/month', 'Subscribe · $19.99/month'],
+    saves: ['Save 10%', 'Save 20%', 'Save 32%', 'Save 45%', 'Save 50%', 'Best value'],
+    prices: ['800', '1,200', '1,600', '2,000', '2,400'],
+    wallets: ['0', '500', '1,600', '9,999', '100,000'],
+    names: ['UnrulyPenguin77', 'SneakyLlama42', 'CrazyWaffle9', 'TurboMelon21', 'FunkyNoodle8', 'SpicyPickle13', 'WobblyBadge55', 'JollyCarrot3'],
+    frees: ['0', '1', '3', '5', '8', '10', '30', '50', '100'],
+    hypers: ['2', '7', '16', '12', '90', '120', '200', '500'],
+    hyperColors: ['#3fd2f2', '#ffd700', '#ff66cc', '#7dff9e', '#ff9c54'],
+    borders: ['#4f94f1', '#b6830e', '#3fd2f2'],
+    ntBg: ['#22283b', '#1a1f2e', '#0f0f0f', '#2e2e4a'],
+    ntIds: ['hyper', 'hyper', 'hyper', 'super', 'youtuber', 'creatorLevel1', 'creatorLevel2', 'creatorLevel3', 'developer', 'admin'],
+    bpTitles: ['Block Pass · Christmas', 'Block Pass · Halloween', 'Block Pass · Summer', 'Block Pass · Easter'],
+    teaserTitles: ['Block Pass · Christmas: Hyper track', 'Block Pass · Christmas: extra rewards', 'Block Pass · Halloween: Hyper track', 'Block Pass · Summer: Hyper track'],
+    teaserSubs: ['20 tiers · ends January 1', '12 tiers · ends February 14', '30 tiers · ends March 20', '40 tiers · ends July 4'],
+    mores: ['+1', '+2', '+3', '+5'],
+    timeLefts: ['Ends in 28d 21h', 'Ends in 13d 4h', 'Ends in 2d 12h', 'Ends in 7d 0h'],
+    hints: ['Play any game to earn XP', 'Complete quests for bonus XP', 'Win games to earn XP faster'],
+    guests: ['Log in to keep your pass progress', 'Log in to sync your progress', 'Log in to claim rewards'],
+    ticketHypers: ['Hyper', 'Hyper Pass'],
+    ticketFrees: ['Free', 'Free Track'],
+    unlockPrices: ['5,500', '4,500', '6,000', '3,000'],
+    mults: ['2×', '3×', '4×', '5×', '10×'],
+    gemNames: ['500 SuperGems', '1,000 SuperGems', '2,000 SuperGems', '10,000 SuperGems'],
+    promoNames: ['High Society', 'Winter Pack', 'Aurora Set', 'Candy Cane Pack'],
+    promoCounts: ['16 Items', '12 Items', '20 Items', '8 Items'],
+    promoCtas: ['View in Store', 'Get the Pack', 'See Details'],
+    srCtas: ['Get It Now!', 'Get perks!', 'Subscribe!'],
+    srSubs: ['Get perks and help support the development of Bloxd!', 'Subscribe and support the devs!', 'Get perks and support Bloxd!']
+  };
+  // 他のランクと重複しないランク名を 1 個抽選
+  function randRankTitle(self) {
+    const used = new Set((state.ranks || []).filter(r => r && r !== self).map(r => r.title));
+    const opts = RAND_WORDS.titles.filter(x => !used.has(x));
+    return pick(opts.length ? opts : RAND_WORDS.titles);
+  }
+  // ランクの配色 — 土台 (grad0/tile/icon/free) は残して grad1〜3 / hyper / border を抽選
+  function randomizeRankColors(rank) {
+    const c = Object.assign({}, rank.colors || {});
+    c.grad1 = randHex(); c.grad2 = randHex(); c.grad3 = randHex();
+    c.hyper = pick(RAND_WORDS.hyperColors);
+    c.border = pick(RAND_WORDS.borders);
+    rank.colors = c;
+  }
+  // ランク内のリスト (特典グループ / 特典タイル / タイル特典 / BP紹介) のアイコンと数値
+  function randomizeRankLists(rank) {
+    for (const g of rank.groups || []) {
+      for (const it of g.items || []) {
+        if (Math.random() < 0.4) it.icon = randIcon();
+        it.free = pick(RAND_WORDS.frees);
+        it.hyper = pick(RAND_WORDS.hypers);
       }
     }
+    for (const tl of rank.tiles || []) if (Math.random() < 0.5) tl.icon = randIcon();
+    for (const p of rank.tilePerks || []) if (Math.random() < 0.5) p.icon = randIcon();
+    if (rank.bp) {
+      const imgs = collectPreviewImages();
+      for (const rw of rank.bp.rewards || []) if (!rw.aurora && imgs.length && Math.random() < 0.6) rw.img = pick(imgs);
+      for (const f of rank.bp.facts || []) if (Math.random() < 0.4) f.icon = randIcon();
+    }
+  }
+  // 1 個のランクを丸ごとランダム (ウォレット / スキン / ネームタグなど外側の物は触らない)
+  function randomizeRank(rank) {
+    if (!rank) return;
+    rank.title = randRankTitle(rank);
+    rank.subscribe = pick(RAND_WORDS.subscribes);
+    rank.saveBadge = pick(RAND_WORDS.saves);
+    rank.buyPrice = pick(RAND_WORDS.prices);
+    randomizeRankColors(rank);
+    randomizeRankLists(rank);
+  }
+  function randomizeSkins() {
     // スキン / ケープ / ペット — 「なし」は選ばない
     const cats = ['skin', 'head', 'eyebrows', 'eyes', 'hat', 'back', 'body', 'legs', 'shoes', 'cape'];
     for (const cat of cats) {
@@ -2926,24 +2988,299 @@
     }
     const pets = cosmeticItems('pet').filter(x => x.name !== 'pet_none');
     if (pets.length) state.skin.pet = pick(pets).name;
+  }
+  // ネームタグのランク 1 個 (種類と色を引き直し、個数は変えない)
+  function randomizeNtRankEntry(e) {
+    e.id = pick(RAND_WORDS.ntIds);
+    delete e.top; delete e.bottom; delete e.main; delete e.shadow;
+    const def = NT_DEFS[e.id] || {};
+    if (def.hyper) { if (Math.random() < 0.6) { e.top = randHex(); e.bottom = randHex(); } }
+    else if (Math.random() < 0.3) { e.main = randHex(); }
+    return e;
+  }
+  function randomizeNtRanks() {
     // ネームタグ ランクリスト (ランクを 0〜3個、hyper は重複して複数)
-    const ntIds = ['hyper', 'hyper', 'hyper', 'super', 'youtuber', 'creatorLevel1', 'creatorLevel2', 'creatorLevel3', 'developer', 'admin'];
     const nNt = pick([0, 1, 1, 1, 2, 2, 3]);
     state.ntRanks = [];
-    for (let i = 0; i < nNt; i++) {
-      const id = pick(ntIds);
-      const e = { id };
-      if (id === 'hyper' && Math.random() < 0.6) { e.top = r(); e.bottom = r(); }
-      else if (id !== 'hyper' && Math.random() < 0.3) { e.main = r(); }
-      state.ntRanks.push(e);
-    }
+    for (let i = 0; i < nNt; i++) state.ntRanks.push(randomizeNtRankEntry({ id: pick(RAND_WORDS.ntIds) }));
     state.ntSel = state.ntRanks.length ? 0 : -1;
-    // ネームタグ背景色
+  }
+  function randomizeNametag() {
+    state.nametag = pick(RAND_WORDS.names) + (Math.random() < 0.5 ? Math.floor(Math.random() * 100) : '');
+    state.nameColour = pick(Object.keys(NAME_COLOUR_HEX));
     state.nametagOpts = state.nametagOpts || {};
-    state.nametagOpts.bg = pick(['#22283b', '#1a1f2e', '#0f0f0f', '#2e2e4a', r()]);
+    state.nametagOpts.bg = pick(RAND_WORDS.ntBg.concat([randHex()]));
+    randomizeNtRanks();
+  }
+  function randomizePromo() {
+    const p = state.bp.promo || (state.bp.promo = fallbackBp().promo);
+    const imgs = collectPreviewImages();
+    if (p.type === 'superrank') {
+      p.srTitle = pick(RAND_WORDS.titles);
+      p.srSubTitle = pick(RAND_WORDS.srSubs);
+      p.cta = pick(RAND_WORDS.srCtas);
+    } else {
+      p.name = pick(RAND_WORDS.promoNames);
+      p.count = pick(RAND_WORDS.promoCounts);
+      p.cta = pick(RAND_WORDS.promoCtas);
+      if (imgs.length) p.chars = [0, 1, 2, 3].map(() => pick(imgs));
+    }
+    for (const row of p.srPerks || []) row.rainbow = Math.random() < 0.3;
+  }
+  // BPの報酬 1 個 (種類ごとに必要な項目を揃えて抽選)
+  function randomizeBpReward(r) {
+    if (!r) return;
+    r.type = pick(BP_REWARD_TYPES.map(x => x[0]));
+    delete r.img; delete r.effect; delete r.mult; delete r.set; delete r.pieces; delete r.imgs;
+    const imgs = collectPreviewImages();
+    if (r.type === 'cosmetic') {
+      if (imgs.length) {
+        r.img = pick(imgs);
+        r.name = r.img.replace(/_preview$/, '').replace(/_/g, ' ');
+      }
+    } else if (r.type === 'effect') {
+      const eff = pick(BP_EFFECTS);
+      r.effect = eff[0];
+      r.name = eff[1] + ' background';
+    } else if (r.type === 'xp') {
+      r.mult = pick(RAND_WORDS.mults);
+      r.name = 'XP boost';
+    } else if (r.type === 'gems') {
+      r.name = pick(RAND_WORDS.gemNames);
+    } else if (r.type === 'bonus') {
+      r.name = 'SuperGems bonus';
+    } else if (r.type === 'char') {
+      r.set = pick(Object.keys(PIECE_SETS));
+      const parts = PIECE_SETS[r.set].parts.map(pp => pp[0]).filter(() => Math.random() < 0.7);
+      if (!parts.length) parts.push(PIECE_SETS[r.set].parts[0][0]);
+      r.pieces = parts;
+      r.name = String(PIECE_SETS[r.set].label).split(' (')[0];
+      bpNormalizeCharReward(r);
+    }
+  }
+  function randomizeBpColumn(col) {
+    if (!col) return;
+    for (const rail of ['hyper', 'free']) {
+      const r = col[rail] || (col[rail] = { type: 'xp', name: 'New reward', mult: '2×' });
+      randomizeBpReward(r);
+    }
+  }
+  // ---- 部分ランダム: ゲーム画面の編集領域 (EDIT_REGIONS) ----
+  function randomizeRegionId(id, el) {
+    const rank = activeRank();
+    switch (id) {
+      case 'title': rank.title = randRankTitle(rank); return true;
+      case 'subscribe': rank.subscribe = pick(RAND_WORDS.subscribes); rank.saveBadge = pick(RAND_WORDS.saves); return true;
+      case 'buy': rank.buyPrice = pick(RAND_WORDS.prices); return true;
+      case 'wallet': state.wallet = pick(RAND_WORDS.wallets); return true;
+      case 'rankPerks': {
+        const tile = el && el.closest ? el.closest('[data-ranktile]') : null;
+        const r = tile ? state.ranks[+tile.dataset.ranktile] : rank;
+        if (!r) return false;
+        for (const p of r.tilePerks || []) if (Math.random() < 0.6) p.icon = randIcon();
+        return true;
+      }
+      case 'ranktile': {
+        const tile = el && el.closest ? el.closest('[data-ranktile]') : null;
+        const r = tile ? state.ranks[+tile.dataset.ranktile] : rank;
+        if (!r) return false;
+        randomizeRank(r);
+        return true;
+      }
+      case 'ntHot': randomizeNametag(); return true;
+      case 'stage': randomizeSkins(); return true;
+      case 'benefits':
+        for (const g of rank.groups || []) {
+          for (const it of g.items || []) {
+            if (Math.random() < 0.4) it.icon = randIcon();
+            it.free = pick(RAND_WORDS.frees);
+            it.hyper = pick(RAND_WORDS.hypers);
+          }
+        }
+        return true;
+      case 'tiles':
+        for (const tl of rank.tiles || []) if (Math.random() < 0.5) tl.icon = randIcon();
+        return true;
+      case 'bpteaser': {
+        rank.bp.title = pick(RAND_WORDS.teaserTitles);
+        rank.bp.sub = pick(RAND_WORDS.teaserSubs);
+        rank.bp.more = pick(RAND_WORDS.mores);
+        const imgs = collectPreviewImages();
+        for (const rw of rank.bp.rewards || []) if (!rw.aurora && imgs.length && Math.random() < 0.6) rw.img = pick(imgs);
+        return true;
+      }
+      case 'bpfeat': {
+        const imgs = collectPreviewImages();
+        for (const rw of rank.bp.rewards || []) {
+          if (!rw.aurora && imgs.length && Math.random() < 0.8) rw.img = pick(imgs);
+          rw.hyper = Math.random() < 0.8;
+        }
+        for (const f of rank.bp.facts || []) if (Math.random() < 0.5) f.icon = randIcon();
+        return true;
+      }
+      case 'promo': randomizePromo(); return true;
+      case 'bpTitle': state.bp.header.title = pick(RAND_WORDS.bpTitles); return true;
+      case 'bpBar': {
+        const h = state.bp.header;
+        h.xpTextCustom = null;
+        h.tier = Math.floor(Math.random() * (state.bp.columns.length + 1));
+        h.xp = Math.floor(Math.random() * Math.max(1, bpNum(h.xpPerTier, 1400)));
+        bpXpSync();
+        return true;
+      }
+      case 'bpTierBadge':
+        state.bp.header.xpTextCustom = null;
+        bpXpSync('tier', Math.floor(Math.random() * (state.bp.columns.length + 1)));
+        return true;
+      case 'bpTime': state.bp.header.timeLeft = pick(RAND_WORDS.timeLefts); return true;
+      case 'bpFoot': state.bp.header.hint = pick(RAND_WORDS.hints); state.bp.header.guest = pick(RAND_WORDS.guests); return true;
+      case 'bpTicketH': state.bp.header.ticketHyper = pick(RAND_WORDS.ticketHypers); return true;
+      case 'bpTicketF': state.bp.header.ticketFree = pick(RAND_WORDS.ticketFrees); return true;
+      case 'bpTier': {
+        const col = el && el.closest ? el.closest('.SeasonPassTrackColumn') : null;
+        const i = col ? Math.max(0, (+col.dataset.tier || 1) - 1) : -1;
+        if (i >= 0 && state.bp.columns[i]) { randomizeBpColumn(state.bp.columns[i]); return true; }
+        for (const c of state.bp.columns) randomizeBpColumn(c);
+        return true;
+      }
+      case 'bpUnlock': state.bp.header.unlockPrice = pick(RAND_WORDS.unlockPrices); return true;
+      case 'bgGrad': randomizeRankColors(rank); return true;
+    }
+    return false;
+  }
+  // ---- 部分ランダム: 複製と同じ書式の spec (パネル行 data-rsdup と共通) ----
+  // 種類: rank / ntRank / group / groupItem / tile / tilePerk / fact / bpReward / srPerk / bpTier
+  function randomizeSpec(spec) {
+    const [kind, ...rest] = String(spec || '').split(':');
+    const idx = rest.map(Number);
+    const rank = activeRank();
+    if (kind === 'rank') {
+      const r = state.ranks[idx[0]];
+      if (!r) return false;
+      randomizeRank(r);
+    } else if (kind === 'ntRank') {
+      if (!state.ntRanks[idx[0]]) return false;
+      state.ntRanks[idx[0]] = randomizeNtRankEntry(state.ntRanks[idx[0]]);
+      state.ntSel = idx[0];
+    } else if (kind === 'group') {
+      const g = rank.groups[idx[0]];
+      if (!g) return false;
+      for (const it of g.items || []) {
+        if (Math.random() < 0.4) it.icon = randIcon();
+        it.free = pick(RAND_WORDS.frees);
+        it.hyper = pick(RAND_WORDS.hypers);
+      }
+    } else if (kind === 'groupItem') {
+      const it = rank.groups[idx[0]] && rank.groups[idx[0]].items[idx[1]];
+      if (!it) return false;
+      if (Math.random() < 0.6) it.icon = randIcon();
+      it.free = pick(RAND_WORDS.frees);
+      it.hyper = pick(RAND_WORDS.hypers);
+    } else if (kind === 'tile') {
+      const tl = rank.tiles[idx[0]];
+      if (!tl) return false;
+      tl.icon = randIcon();
+    } else if (kind === 'tilePerk') {
+      const p = rank.tilePerks[idx[0]];
+      if (!p) return false;
+      p.icon = randIcon();
+      p.rainbow = Math.random() < 0.3;
+    } else if (kind === 'fact') {
+      const f = rank.bp.facts[idx[0]];
+      if (!f) return false;
+      f.icon = randIcon();
+    } else if (kind === 'bpReward') {
+      const rw = rank.bp.rewards[idx[0]];
+      if (!rw) return false;
+      const imgs = collectPreviewImages();
+      if (!rw.aurora && imgs.length) rw.img = pick(imgs);
+      rw.hyper = Math.random() < 0.8;
+    } else if (kind === 'srPerk') {
+      const p = state.bp && state.bp.promo;
+      const row = p && (p.srPerks || [])[idx[0]];
+      if (!row) return false;
+      row.text = pick(defaultSrPerks()).text;
+      row.rainbow = Math.random() < 0.3;
+    } else if (kind === 'bpTier') {
+      const c = state.bp.columns[idx[0]];
+      if (!c) return false;
+      randomizeBpColumn(c);
+    } else {
+      return false;
+    }
+    return true;
+  }
+  // ランダム後の一括再描画 (関係する編集リスト + ゲーム画面 + パネル入力)
+  function finishRandom() {
+    renderRanksEdit();
+    renderGroupsEdit();
+    renderTilesEdit();
+    renderTilePerksEdit();
+    renderBpFeaturedEdit();
+    renderFactsEdit();
+    renderSrPerksEdit();
+    renderNtRanksEdit();
+    renderBpEdit();
+    renderBpScreen();
+    updatePanelInputs();
+    applyAll();
+    refreshColorControls();
+    setBanner(state.screen !== 'store' || state.storeView === 'home');
+    persistState();
+  }
+  // 全体ランダム (開いてるランクが無いときの左下ボタン)
+  function randomizeAll() {
+    randomizeRank(activeRank());
+    state.wallet = pick(RAND_WORDS.wallets);
+    state.nametag = pick(RAND_WORDS.names) + (Math.random() < 0.5 ? Math.floor(Math.random() * 100) : '');
+    state.nameColour = pick(Object.keys(NAME_COLOUR_HEX));
+    state.plus = Math.random() < 0.7;
+    randomizeSkins();
+    randomizeNtRanks();
+    state.nametagOpts = state.nametagOpts || {};
+    state.nametagOpts.bg = pick(RAND_WORDS.ntBg.concat([randHex()]));
     // Block Pass タブの絵文字もランダム (なし含む)
     state.tabTitles.bpEmoji = pick(BP_EMOJI_PRESETS);
-    updatePanelInputs(); applyAll(); renderRanksEdit(); persistState();
+    finishRandom();
+  }
+  // 開いてるランク = ストアの詳細ページを表示中
+  function rankOpen() { return state.screen === 'store' && state.storeView === 'detail'; }
+  // ランダム対象を決める (hit = 編集領域, dup = 複製対象 → より狭い方を優先)
+  function randScopeFor(hit, dup) {
+    if (hit && (hit.def.id === 'rankPerks' || hit.def.id === 'ntHot')) {
+      return { kind: 'region', id: hit.def.id, el: hit.el, label: t(hit.def.label) };
+    }
+    if (dup) {
+      let label = dup.label;
+      const m = /^rank:(\d+)$/.exec(dup.spec);
+      if (m && state.ranks[+m[1]]) label = state.ranks[+m[1]].title;
+      return { kind: 'spec', spec: dup.spec, label };
+    }
+    if (hit) {
+      let label = t(hit.def.label);
+      if (hit.def.id === 'ranktile') {
+        const tile = hit.el && hit.el.closest ? hit.el.closest('[data-ranktile]') : null;
+        const r = tile ? state.ranks[+tile.dataset.ranktile] : null;
+        if (r) label = r.title;
+      }
+      return { kind: 'region', id: hit.def.id, el: hit.el, label };
+    }
+    if (rankOpen()) return { kind: 'rank', label: activeRank().title };
+    return { kind: 'all', label: t('全体') };
+  }
+  function runScopedRandom(sc) {
+    if (sc && sc.kind === 'spec' && randomizeSpec(sc.spec)) { finishRandom(); return; }
+    if (sc && sc.kind === 'region' && randomizeRegionId(sc.id, sc.el)) { finishRandom(); return; }
+    if (sc && sc.kind === 'rank') { randomizeRank(activeRank()); finishRandom(); return; }
+    randomizeAll();
+  }
+  // 左下のランダムボタン / 保存ドックの「ランダム生成」:
+  // 開いてるランクがあればそれだけ、無ければ全体
+  function randomButton() {
+    const sc = randScopeFor(null, null);
+    runScopedRandom(sc);
+    const label = sc.kind === 'all' ? t('全体') : activeRank().title;
+    showToast((label ? label + ' ' : '') + t('をランダムにしました'));
   }
 
   // ============================= カラーコントロール (スライダー) =============================
@@ -3523,18 +3860,21 @@
         if (!row) { closeRgCMenu(); return; }
         e.preventDefault();
         openRgCMenu(e.clientX, e.clientY, [
-          { icon: 'copy', label: fmtDup(t('この行')), act: () => dupPanelRow(row.dataset.rsdup) }
+          { icon: 'copy', label: fmtDup(t('この行')), act: () => dupPanelRow(row.dataset.rsdup) },
+          { icon: 'dice', label: fmtRand(t('この行')), act: () => runScopedRandom({ kind: 'spec', spec: row.dataset.rsdup }) }
         ]);
         return;
       }
       if (!e.target.closest('.EverythingMenuContainer')) { closeRgCMenu(); return; }
-      // ゲーム画面: 「編集」「複製」「ランダム生成」を状況に応じて並べる
+      // ゲーム画面: 「編集」「複製」「ランダム」を状況に応じて並べる
+      // ランダムはクリックした部分だけが対象 (未ヒットなら開いてるランク → 全体)
       const items = [];
       const hit = regionFor(e.target, e.clientX, e.clientY);
       if (hit) items.push({ icon: 'pen-to-square', label: fmtEdit(t(hit.def.label)), act: () => openRegionEditor(hit) });
       const dup = gameDupSpecFor(e.target, e.clientX, e.clientY);
       if (dup) items.push({ icon: 'copy', label: fmtDup(dup.label), act: () => dupPanelRow(dup.spec) });
-      items.push({ icon: 'dice', label: t('ランダム生成'), act: randomize });
+      const rsc = randScopeFor(hit, dup);
+      items.push({ icon: 'dice', label: fmtRand(rsc.label), act: () => runScopedRandom(rsc) });
       e.preventDefault();
       openRgCMenu(e.clientX, e.clientY, items);
     });
@@ -3663,7 +4003,7 @@
       if (act === 'toggle') setDockOpen(!dock.classList.contains('open'));
       else if (act === 'png') exportPng(dock.querySelector('.rgDockMain'));
       else if (act === 'copy') copyPng();
-      else if (act === 'random') randomize();
+      else if (act === 'random') randomButton();
       else if (act === 'reset') { const r = $('#rgReset'); if (r) r.click(); }
     });
     // 本家は div ロールボタンのため Enter/Space を自前処理
