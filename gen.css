@@ -47,23 +47,29 @@ html.rgPanel .EverythingMenuContainer {
 }
 #rankgenPanel * { box-sizing: border-box; }
 
-/* ヘッダー (本家 PreloadLoader / メニュータイトル風) */
+/* ヘッダー (本家 PreloadLoader / メニュータイトル風)
+   2行構造で常に1行に収まるレイアウト固定:
+   - 1行目: アイコン+タイトル+言語+編集+GitHub / 2行目: サブタイトル+保存状態
+   - 保存状態は固定幅 → 「保存済み」⇄「自動保存 ON」の差し替えで
+     タイトルの折り返しが入ったり戻ったりするちらつきを防ぐ */
 .rgHead {
   flex: none;
   display: flex;
-  align-items: center;
-  gap: .6rem;
-  padding: .7rem .9rem;
+  flex-direction: column;
+  gap: .26rem;
+  padding: .55rem .7rem .62rem;
   background: var(--rgBgDark);
   border-bottom: 1px solid var(--rgBorder);
 }
-.rgHeadIcon { width: 1.6rem; height: 1.6rem; color: var(--rgGold); flex: none; }
-.rgHead b { font-size: 1rem; font-weight: 800; letter-spacing: .02em; display: block; line-height: 1.1; }
-.rgHead small { font-size: .62rem; color: var(--rgDim); display: block; margin-top: .1rem; }
-.rgSaveState { margin-left: auto; font-size: .62rem; font-weight: 700; color: var(--rgDim); opacity: .85; flex: none; }
+.rgHeadRow { display: flex; align-items: center; gap: .4rem; flex-wrap: nowrap; min-width: 0; }
+.rgHeadIcon { width: 1.25rem; height: 1.25rem; color: var(--rgGold); flex: none; }
+.rgHeadTitle { font-size: .8rem; font-weight: 800; letter-spacing: .02em; line-height: 1.15; white-space: nowrap; flex: none; }
+.rgHeadSub { font-size: .58rem; }
+.rgHeadSub small { color: var(--rgDim); font-size: inherit; display: block; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rgSaveState { flex: none; width: 4.6rem; text-align: right; font-size: .58rem; font-weight: 700; color: var(--rgDim); opacity: .85; white-space: nowrap; }
 .rgSaveState.rgSavedFlash { color: var(--rgAccent); opacity: 1; }
 /* 言語切替 (JA / EN) */
-.rgLang { display: inline-flex; flex: none; border: 1px solid var(--rgBorderSoft); border-radius: .3rem; overflow: hidden; }
+.rgLang { display: inline-flex; flex: none; margin-left: auto; border: 1px solid var(--rgBorderSoft); border-radius: .3rem; overflow: hidden; }
 .rgLangBtn {
   background: var(--rgBg); color: var(--rgDim); border: 0; cursor: pointer;
   font-family: inherit; font-size: .62rem; font-weight: 800; padding: .22rem .4rem;
@@ -71,7 +77,21 @@ html.rgPanel .EverythingMenuContainer {
 .rgLangBtn + .rgLangBtn { border-left: 1px solid var(--rgBorderSoft); }
 .rgLangBtn:hover { color: #fff; }
 .rgLangBtn.on { background: var(--rgTile); color: var(--rgGold); }
-.rgEditTgl { flex: none; margin: 0; font-size: .68rem; border: 1px solid var(--rgBorderSoft); padding: .18rem .4rem; background: var(--rgBg); }
+.rgEditTgl { flex: none; margin: 0; font-size: .66rem; border: 1px solid var(--rgBorderSoft); padding: .16rem .38rem; background: var(--rgBg); }
+/* GitHub リポジトリへのリンク (本家ボタン風の枠) */
+.rgHeadGit {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  padding: .2rem .28rem; border: 1px solid var(--rgBorderSoft); border-radius: .3rem;
+  color: var(--rgDim); background: var(--rgBg); cursor: pointer;
+}
+.rgHeadGit:hover { color: #fff; border-color: var(--rgGold); }
+.rgHeadGit svg { width: .95rem; height: .95rem; display: block; }
+/* 狭い画面では1行目に収めるため GitHub リンクを隠し字を詰める */
+@media (max-width: 920px) {
+  .rgHeadGit { display: none; }
+  .rgHeadTitle { font-size: .74rem; }
+  .rgEditTgl { font-size: .6rem; padding: .14rem .3rem; }
+}
 
 /* 最上位タブ (Store / BlockPass) — 本家 EverythingMenuTab 相当 */
 .rgTopTabs { display: flex; flex: none; background: var(--rgBgDark); border-bottom: 2px solid var(--rgBorder); }
@@ -470,6 +490,19 @@ html.rgPanel .EverythingMenuContainer {
 /* ===================== ストアトップのランクタイル (スナップショット) ===================== */
 #rankgenRankTiles { display: contents; }
 .HyperRankStageLive .RankGenTileSnapshot { width: 100%; height: 100%; object-fit: contain; }
+/* Super タイル (本家 StoreSuperRankTile) はライブステージではなく
+   本家 StoreSuperRankArt と同じ位置 (右側 38%) にスナップショットを配置。
+   本家の「.StoreHyperRankTile 内のステージ幅」規則が無印 Super には効かないため、
+   ステージを置くと幅計算が破綻して 1px 未満の帯に潰れる。
+   本家のアート要素は div (背景) で top/bottom 間で引き伸ばされるが、
+   img は置換要素のため引き伸ばされない → 高さ 88% を明示指定する。 */
+.StoreSuperRankTile > .StoreSuperRankArt.RankGenTileSnapshot {
+  position: absolute;
+  right: 3%; top: 8%; bottom: auto;
+  width: 38%; height: 88%;
+  object-fit: contain;
+  image-rendering: auto;
+}
 
 /* ===================== ホバー領域ハイライト (Canva風) ===================== */
 #rgRegionOverlay {
@@ -586,6 +619,65 @@ select.rgRSNative { display: none !important; }
 .rgRsOpt .rgRsImg { width: 2rem; height: 2rem; }
 .rgRsOpt .rgRsIco { width: 1.4rem; height: 1.4rem; }
 .rgRsOpt .rgRsSw { width: 1.4rem; height: 1.4rem; }
+
+/* ===================== 右クリック コンテキストメニュー (本家選択メニューと同デザイン) ===================== */
+#rgCMenu {
+  position: fixed;
+  z-index: 100002;
+  min-width: 10rem;
+  max-width: 17rem;
+  background: #232a40;
+  border: 1px solid var(--rgBorder);
+  border-radius: var(--rgRadius);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, .6);
+  padding: .25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.rgCmItem {
+  display: flex; align-items: center; gap: .5rem;
+  background: transparent;
+  border: 0;
+  color: #e8ecf5;
+  font-family: 'Rubik', sans-serif;
+  font-size: .78rem;
+  font-weight: 600;
+  padding: .32rem .45rem;
+  border-radius: .25rem;
+  cursor: pointer;
+  text-align: left;
+  min-width: 0;
+}
+.rgCmItem:hover { background: var(--rgTile); color: #fff; }
+.rgCmItem .rgCmIco { display: inline-flex; flex: none; color: var(--rgGold); }
+.rgCmItem .rgCmIco .svg-inline--fa { width: .95rem; height: .95rem; }
+.rgCmItem .rgCmTxt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ===================== エディタ幅リサイズ (パネル右端のドラッグ境界) ===================== */
+#rgPanelGrip {
+  position: absolute;
+  top: 0; bottom: 0; right: -4px;
+  width: 9px;
+  cursor: col-resize;
+  z-index: 60;
+  touch-action: none;
+  background: transparent;
+}
+#rgPanelGrip::after {
+  content: '';
+  position: absolute;
+  top: 0; bottom: 0; right: 3px;
+  width: 3px;
+  background: var(--rgBorderSoft);
+  opacity: .5;
+  transition: opacity .12s ease, background .12s ease;
+}
+#rgPanelGrip:hover::after,
+#rgPanelGrip:active::after { opacity: 1; background: var(--rgGold); }
+html.rgPanelResizing,
+html.rgPanelResizing * { cursor: col-resize !important; user-select: none !important; }
+html.rgPanelResizing .EverythingMenuContainer { pointer-events: none; }
 
 /* ===================== 右下 保存ドック (本家 NewButton + 本家パネル風メニュー) ===================== */
 #rgSaveDock {

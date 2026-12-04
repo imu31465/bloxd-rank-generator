@@ -42,8 +42,13 @@
     'ドラッグで並べ替え': { ja: 'ドラッグで並べ替え', en: 'Drag to reorder' },
     'スライダーを開閉': { ja: 'スライダーを開閉', en: 'Toggle sliders' },
     'カスタム': { ja: 'カスタム', en: 'Custom' },
-    '右クリックで複製': { ja: '右クリックで複製', en: 'Right-click to duplicate' },
     '複製': { ja: '複製', en: 'Duplicate' },
+    'この行': { ja: 'この行', en: 'this row' },
+    'ネームタグのランク': { ja: 'ネームタグのランク', en: 'nametag rank' },
+    'GitHub リポジトリ': { ja: 'GitHub リポジトリ', en: 'GitHub repository' },
+    'ドラッグで幅を変更': { ja: 'ドラッグで幅を変更', en: 'Drag to resize' },
+    'ダブルクリックで初期幅に戻す': { ja: 'ダブルクリックで初期幅に戻す', en: 'Double-click to reset width' },
+    '初期幅に戻しました': { ja: '初期幅に戻しました', en: 'Panel width reset' },
     '削除': { ja: '削除', en: 'Delete' },
     '保存': { ja: '保存', en: 'Save' },
     'ランダム': { ja: 'ランダム', en: 'Random' },
@@ -298,6 +303,9 @@
     return 'ja';
   }
   LANG = detectLang();
+  // 「X を編集 / Edit X」形式 — 言語ごとの語順に合わせる
+  function fmtEdit(label) { return LANG === 'en' ? 'Edit ' + label : label + 'を編集'; }
+  function fmtDup(label) { return LANG === 'en' ? 'Duplicate ' + label : label + 'を複製'; }
   function setLang(lang) {
     if (lang !== 'ja' && lang !== 'en') return;
     if (lang === LANG) return;
@@ -319,6 +327,7 @@
       updatePanelInputs();
       syncPanelTop(top);
       openPanelTab(top, sub);
+      ensurePanelGrip();   // パネル再構築で消えた境界を復元
     }
     const dock = document.getElementById('rgSaveDock');
     if (dock) { dock.remove(); buildSaveDock(); }
@@ -480,6 +489,12 @@
 
   function sanitizeState() {
     if (!state) return;
+    // エディタ幅 (右端の境界ドラッグ)
+    if (state.panelW != null) {
+      const w = Math.round(+state.panelW);
+      if (isFinite(w) && w >= 250 && w <= 640) state.panelW = w;
+      else delete state.panelW;
+    }
     // 上部メニュータブのタイトル (旧データには無い)
     if (!state.tabTitles || typeof state.tabTitles !== 'object') state.tabTitles = {};
     for (const k of TAB_KEYS) {
@@ -713,6 +728,9 @@
       banner.style.display = 'none';
       menuBody.insertAdjacentElement('afterend', banner);
     }
+
+    // エディタ幅 (境界ドラッグで変更した場合) を先に反映 — 初期描画のちらつき防止
+    if (state.panelW) applyPanelW(state.panelW, false);
 
     buildPanel();
     wirePage();
@@ -950,7 +968,7 @@
   }
   function initGameDrag() {
     document.addEventListener('dragstart', (e) => {
-      if (e.target.closest && e.target.closest('#rankgenPanel,#rgSaveDock,#rgRSMenu,#rgDialog')) return;
+      if (e.target.closest && e.target.closest('#rankgenPanel,#rgSaveDock,#rgRSMenu,#rgDialog,#rgCMenu')) return;
       if (!editModeOn()) { if (e.target.closest && e.target.closest('.EverythingMenuContainer')) e.preventDefault(); return; }
       for (const d of GAME_DRAGS) {
         const el = e.target.closest ? e.target.closest(d.sel) : null;
@@ -1485,12 +1503,19 @@
     const tileCls = rank.kind === 'super'
       ? 'StoreTile StoreSuperRankTile'
       : 'StoreTile StoreSuperRankTile StoreHyperRankTile';
-    return `<div class="${tileCls}" data-ranktile="${i}" aria-label="${esc(rank.title)}" draggable="true">` +
-      `<div class="HyperRankStage StoreHyperRankTileStage">` +
+    // Hyper タイル: 本家と同じライブステージ風 (左側に3Dプレビューのスナップショット)。
+    // Super タイル: 本家 StoreSuperRankArt と同じ位置 (右側 38%) にスナップショットを配置。
+    //   (本家CSSのタイル内ステージ幅規則は StoreHyperRankTile 専用のため、無印 Super に
+    //    ステージを置くと幅計算が破綻し 1px 未満の帯に潰れる → アート領域として配置し直す)
+    const stageHtml = rank.kind === 'super'
+      ? `<img class="RankGenTileSnapshot StoreSuperRankArt" src="${logoSrc}" alt="" draggable="false">`
+      : `<div class="HyperRankStage StoreHyperRankTileStage">` +
       `<div class="HyperRankStageGlow"></div>` +
       `<img class="HyperRankLogo HyperRankStageStandIn" src="${logoSrc}" alt="" draggable="false">` +
       `<div class="HyperRankStageLive"><div class="CharCustomisationPreview"><img class="RankGenTileSnapshot" alt="" draggable="false"></div></div>` +
-      `<div class="HyperRankStageFloor"></div></div>` +
+      `<div class="HyperRankStageFloor"></div></div>`;
+    return `<div class="${tileCls}" data-ranktile="${i}" aria-label="${esc(rank.title)}" draggable="true">` +
+      stageHtml +
       `<div class="StoreTileContent">` +
       `<div class="StoreTileTitle StoreSuperRankTitle"><img class="HyperRankLogo" src="${logoSrc}" alt="" draggable="false"> ${esc(rank.title)}</div>` +
       `<ul class="HyperRankTilePerks">${perks}</ul>` +
@@ -1762,6 +1787,7 @@
     buildSkinPicker();
     updatePanelInputs();
     buildSaveDock();
+    ensurePanelGrip();   // 右端の幅リサイズ境界
 
     // select をリッチドロップダウンに差し替え (再レンダリング後も自動追従)
     try {
@@ -1780,9 +1806,59 @@
     root.style.setProperty('--rgZoom', Math.max(0.4, (window.innerWidth - pw) / window.innerWidth));
   }
 
+  // ---- エディタ幅の変更 (右端の境界ドラッグ / ダブルクリックで初期幅へ) ----
+  const PANEL_W_DEFAULT = 336, PANEL_W_MIN = 250, PANEL_W_MAX = 640;
+  function applyPanelW(w, save) {
+    w = Math.round(+w || 0);
+    if (!w) return;
+    const maxW = Math.max(PANEL_W_MIN, Math.min(PANEL_W_MAX, Math.round(window.innerWidth * 0.7)));
+    w = Math.max(PANEL_W_MIN, Math.min(w, maxW));
+    document.documentElement.style.setProperty('--rgPanelW', w + 'px');
+    if (save && state) { state.panelW = w; persistState(); }
+    updateShift();
+  }
+  function ensurePanelGrip() {
+    const panel = $('#rankgenPanel');
+    if (!panel || document.getElementById('rgPanelGrip')) return;
+    const grip = document.createElement('div');
+    grip.id = 'rgPanelGrip';
+    grip.title = t('ドラッグで幅を変更') + ' / ' + t('ダブルクリックで初期幅に戻す');
+    panel.appendChild(grip);
+    let dragging = false;
+    grip.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      dragging = true;
+      try { grip.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      document.documentElement.classList.add('rgPanelResizing');
+    });
+    grip.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      applyPanelW(e.clientX, false);
+    });
+    const finish = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      document.documentElement.classList.remove('rgPanelResizing');
+      applyPanelW(e.clientX, true);
+    };
+    grip.addEventListener('pointerup', finish);
+    grip.addEventListener('pointercancel', finish);
+    grip.addEventListener('dblclick', () => {
+      if (state) delete state.panelW;
+      applyPanelW(PANEL_W_DEFAULT, false);
+      persistState();
+      showToast(t('初期幅に戻しました'), true);
+    });
+  }
+
   function panelHtml() {
+    // ヘッダーは2行構造 (1行目: タイトル+言語+編集+GitHub / 2行目: サブタイトル+保存状態)。
+    // 保存状態テキストは固定幅 → テキストが変わってもタイトルが折り返し↔復帰を繰り返さない。
     return `
-    <div class="rgHead"><svg viewBox="0 0 512 512" class="rgHeadIcon"><path fill="currentColor" d="M404.7 216.1c12.3-39.7-5.1-82.7-41-101.9L288 75.9V32c0-17.7-14.3-32-32-32s-32 14.3-32 32V67.1l-87.6 20.7c-37.3 8.8-58.9 46.9-47.7 83.4 5.8 18.9 5.5 39.1-.8 57.9L73.9 320.6c-10.2 32.7 3.2 68.1 32.6 83.7l82.9 43.9c21.8 11.5 45.4 18.9 69.7 21.8v8.2c0 17.7 14.3 32 32 32s32-14.3 32-32v-8.2c24.3-2.9 47.9-10.3 69.7-21.8l82.9 43.9c29.4-15.6 42.8-51 32.6-83.7l-14.1-91.5c-6.2-18.8-6.5-39-.7-57.9zM256 320c-44.2 0-80-35.8-80-80s35.8-80 80-80 80 35.8 80 80-35.8 80-80 80z"/></svg><div><b>Rank Generator</b><small>${t('BLOXD.IO (非公式)')}</small></div><span class="rgSaveState" id="rgSaveState">${t('自動保存 ON')}</span><span class="rgLang" id="rgLangBtns" title="Language / 言語"><button class="rgLangBtn${LANG === 'ja' ? ' on' : ''}" data-lang="ja" type="button">JA</button><button class="rgLangBtn${LANG === 'en' ? ' on' : ''}" data-lang="en" type="button">EN</button></span><label class="rgCheck rgEditTgl" title="${t('編集できる場所をホバーでハイライト')}"><input type="checkbox" id="rgEditMode" checked><span>${t('編集')}</span></label></div>
+    <div class="rgHead">\
+<div class="rgHeadRow"><svg viewBox="0 0 512 512" class="rgHeadIcon"><path fill="currentColor" d="M404.7 216.1c12.3-39.7-5.1-82.7-41-101.9L288 75.9V32c0-17.7-14.3-32-32-32s-32 14.3-32 32V67.1l-87.6 20.7c-37.3 8.8-58.9 46.9-47.7 83.4 5.8 18.9 5.5 39.1-.8 57.9L73.9 320.6c-10.2 32.7 3.2 68.1 32.6 83.7l82.9 43.9c21.8 11.5 45.4 18.9 69.7 21.8v8.2c0 17.7 14.3 32 32 32s32-14.3 32-32v-8.2c24.3-2.9 47.9-10.3 69.7-21.8l82.9 43.9c29.4-15.6 42.8-51 32.6-83.7l-14.1-91.5c-6.2-18.8-6.5-39-.7-57.9zM256 320c-44.2 0-80-35.8-80-80s35.8-80 80-80 80 35.8 80 80-35.8 80-80 80z"/></svg><b class="rgHeadTitle">Rank Generator</b><span class="rgLang" id="rgLangBtns" title="Language / 言語"><button class="rgLangBtn${LANG === 'ja' ? ' on' : ''}" data-lang="ja" type="button">JA</button><button class="rgLangBtn${LANG === 'en' ? ' on' : ''}" data-lang="en" type="button">EN</button></span><label class="rgCheck rgEditTgl" title="${t('編集できる場所をホバーでハイライト')}"><input type="checkbox" id="rgEditMode" checked><span>${t('編集')}</span></label><a class="rgHeadGit" href="https://github.com/imu31465/bloxd-rank-generator" target="_blank" rel="noopener noreferrer" title="${t('GitHub リポジトリ')}" aria-label="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a></div>\
+<div class="rgHeadRow rgHeadSub"><small>${t('BLOXD.IO (非公式)')}</small><span class="rgSaveState" id="rgSaveState">${t('自動保存 ON')}</span></div></div>
     <div class="rgTopTabs">
       <button class="rgTopTab on" data-top="store">${t('Store')}</button>
       <button class="rgTopTab" data-top="blockpass">${t('BlockPass')}</button>
@@ -3254,6 +3330,112 @@
     return null;
   }
 
+  // クリック / コンテキストメニューの「編集」で左パネルの該当項目を開く
+  function openRegionEditor(hit) {
+    if (!hit) return;
+    if (hit.def.id === 'rankPerks') {
+      // タイル特典リスト → 対象ランクを選択して特典タブのリストエディタへ
+      const tile = hit.el.closest('[data-ranktile]');
+      const idx = tile ? +tile.dataset.ranktile : NaN;
+      if (isFinite(idx)) {
+        state.activeRank = idx;
+        renderTilePerksEdit();
+      }
+      openPanelTab('store', 'tilePerks', '#rgTilePerks');
+      return;
+    }
+    if (hit.def.id === 'ranktile') {
+      // タイルのクリックは詳細ページを開く挙動を優先し、パネルはランク一覧へ
+      openPanelTab('store', 'ranks');
+      return;
+    }
+    if (hit.def.id === 'bpTier') {
+      const col = hit.el;
+      bpEditTier = Math.min(Math.max(0, (+col.dataset.tier || 1) - 1), state.bp.columns.length - 1);
+      openPanelTab('blockpass', 'bpRewards', '#rgBpTierSel');
+      renderBpRewardEditor();
+      const sel = $('#rgBpTierSel');
+      if (sel) sel.value = String(bpEditTier);
+      return;
+    }
+    openPanelTab(hit.def.tab[0], hit.def.tab[1], hit.def.focus);
+  }
+
+  // ---- ゲーム画面上の複製対象 (ドラッグ並べ替えと同じ領域) ----
+  const GAME_DUP_TARGETS = [
+    { sel: '#rankgenTiles > .HyperRankPerkTile', spec: i => 'tile:' + i, label: () => t('特典タイル') },
+    { sel: '#rankgenRankTiles > [data-ranktile]', spec: i => 'rank:' + i, label: () => t('ランクタイル') },
+    { sel: '#rankgenBenefitGroups > .HyperRankGameBenefitGroup', spec: i => 'group:' + i, label: () => t('ゲーム特典') },
+    { sel: '#rankgenBpRewards > .SeasonPassRewardTile', spec: i => 'bpReward:' + i, label: () => t('Block Pass 紹介報酬') },
+    { sel: '.SeasonPassTrackScroller .SeasonPassTrackColumn', spec: i => 'bpTier:' + i, label: () => t('ティア報酬') }
+  ];
+  function gameDupSpecFor(target, x, y) {
+    if (!target || !target.closest) return null;
+    for (const d of GAME_DUP_TARGETS) {
+      const el = target.closest(d.sel);
+      if (!el || !el.parentElement) continue;
+      const sibs = Array.from(el.parentElement.children).filter(c => c.matches(d.sel));
+      const i = sibs.indexOf(el);
+      if (i < 0) continue;
+      return { spec: d.spec(i), label: d.label() };
+    }
+    // ネームタグ上 → 選択中のネームタグランク
+    const hot = document.getElementById('rgNtHot');
+    if (hot && state && state.ntRanks && state.ntRanks.length) {
+      const r = hot.getBoundingClientRect();
+      if (r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
+        return { spec: 'ntRank:' + Math.max(0, state.ntSel || 0), label: t('ネームタグのランク') };
+      }
+    }
+    return null;
+  }
+
+  // ---- 右クリック コンテキストメニュー (本家の選択メニューと同じ見た目) ----
+  function closeRgCMenu() {
+    const m = document.getElementById('rgCMenu');
+    if (m) m.remove();
+    document.removeEventListener('pointerdown', rgCmOutside, true);
+    document.removeEventListener('keydown', rgCmEscKey, true);
+    window.removeEventListener('blur', rgCmOnResize);
+    window.removeEventListener('resize', rgCmOnResize);
+  }
+  function rgCmOutside(e) {
+    if (!e.target.closest || !e.target.closest('#rgCMenu')) closeRgCMenu();
+  }
+  function rgCmEscKey(e) { if (e.key === 'Escape') closeRgCMenu(); }
+  function rgCmOnResize() { closeRgCMenu(); }
+  function openRgCMenu(x, y, items) {
+    closeRgCMenu();
+    const m = document.createElement('div');
+    m.id = 'rgCMenu';
+    m.setAttribute('role', 'menu');
+    m.innerHTML = items.map((it, i) =>
+      `<button type="button" class="rgCmItem" role="menuitem" data-i="${i}">` +
+      (it.icon ? `<span class="rgCmIco">${svgIcon(it.icon)}</span>` : '') +
+      `<span class="rgCmTxt">${esc(it.label)}</span></button>`
+    ).join('');
+    document.body.appendChild(m);
+    const mw = m.offsetWidth, mh = m.offsetHeight;
+    m.style.left = Math.max(8, Math.min(x, window.innerWidth - mw - 8)) + 'px';
+    m.style.top = Math.max(8, Math.min(y, window.innerHeight - mh - 8)) + 'px';
+    m.addEventListener('click', (e) => {
+      const btn = e.target.closest('.rgCmItem');
+      if (!btn) return;
+      const it = items[+btn.dataset.i];
+      closeRgCMenu();
+      if (it && it.act) it.act();
+    });
+    // 開いた直後の同一回線操作では即閉じないよう、リスナー登録は次のフレーム以降に
+    const arm = () => {
+      document.addEventListener('pointerdown', rgCmOutside, true);
+      document.addEventListener('keydown', rgCmEscKey, true);
+    };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(arm);
+    else setTimeout(arm, 0);
+    window.addEventListener('blur', rgCmOnResize, { once: true });
+    window.addEventListener('resize', rgCmOnResize, { once: true });
+  }
+
   function showRegionOverlay(el, label) {
     let ov = document.getElementById('rgRegionOverlay');
     if (!ov) {
@@ -3307,7 +3489,7 @@
     document.addEventListener('mousemove', (e) => {
       const modeEl = $('#rgEditMode');
       if (!modeEl || !modeEl.checked) { hideRegionOverlay(); return; }
-      if (e.target.closest('#rankgenPanel,#rgSaveDock,#rgRSMenu,.rgRegionOverlay')) { hideRegionOverlay(); return; }
+      if (e.target.closest('#rankgenPanel,#rgSaveDock,#rgRSMenu,#rgCMenu,.rgRegionOverlay')) { hideRegionOverlay(); return; }
       if (!e.target.closest('.EverythingMenuContainer')) { hideRegionOverlay(); return; }
       const hit = regionFor(e.target, e.clientX, e.clientY);
       if (hit) showRegionOverlay(hit.el, t(hit.def.label));
@@ -3320,88 +3502,41 @@
     document.addEventListener('click', (e) => {
       const modeEl = $('#rgEditMode');
       if (!modeEl || !modeEl.checked) return;
-      if (e.target.closest('#rankgenPanel,#rgSaveDock,#rgRSMenu')) return;
+      if (e.target.closest('#rankgenPanel,#rgSaveDock,#rgRSMenu,#rgCMenu')) return;
       const inGame = e.target.closest('.EverythingMenuContainer');
       if (!inGame) return;
       const hit = regionFor(e.target, e.clientX, e.clientY);
       if (!hit) return;
       // ドラッグ (3D回転など) の直後は無視
       if (downPos && Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 5) return;
-      if (hit.def.id === 'rankPerks') {
-        // タイル特典リスト → 対象ランクを選択して特典タブのリストエディタへ
-        const tile = hit.el.closest('[data-ranktile]');
-        const idx = tile ? +tile.dataset.ranktile : NaN;
-        if (isFinite(idx)) {
-          state.activeRank = idx;
-          renderTilePerksEdit();
-        }
-        openPanelTab('store', 'tilePerks', '#rgTilePerks');
-        return;
-      }
-      if (hit.def.id === 'ranktile') {
-        // タイルのクリックは詳細ページを開く挙動を優先し、パネルはランク一覧へ
-        openPanelTab('store', 'ranks');
-        return;
-      }
-      if (hit.def.id === 'bpTier') {
-        const col = hit.el;
-        bpEditTier = Math.min(Math.max(0, (+col.dataset.tier || 1) - 1), state.bp.columns.length - 1);
-        openPanelTab('blockpass', 'bpRewards', '#rgBpTierSel');
-        renderBpRewardEditor();
-        const sel = $('#rgBpTierSel');
-        if (sel) sel.value = String(bpEditTier);
-        return;
-      }
-      openPanelTab(hit.def.tab[0], hit.def.tab[1], hit.def.focus);
+      openRegionEditor(hit);
     }, true);
 
-    // ---- 右クリック = 複製 (編集モード時。複数並びフィールドの要素のみ) ----
-    // 旧「画像を保存」系の独自右クリックメニューは廃止。
+    // ---- 右クリック = 本家風コンテキストメニュー (編集 / 複製 / ランダム生成) ----
+    // 旧「画像を保存」系の項目は保存ドック (右下) に集約済みのためここには置かない。
     document.addEventListener('contextmenu', (e) => {
-      // パネル内の行は data-rsdup で複製 (パネルは編集モードと無関係に有効)
+      // ツール系UIの内側は標準メニュー (開いていればメニューを閉じるだけ)
+      if (e.target.closest('#rgSaveDock,#rgRSMenu,#rgDialog,#rgCMenu,#rgPanelGrip')) { closeRgCMenu(); return; }
+      // パネル内: 編集行 (data-rsdup) のみメニュー。行以外は標準メニュー
       if (e.target.closest('#rankgenPanel')) {
         const row = e.target.closest('[data-rsdup]');
-        if (!row) return;                      // 行以外は標準メニュー
+        if (!row) { closeRgCMenu(); return; }
         e.preventDefault();
-        dupPanelRow(row.dataset.rsdup);
+        openRgCMenu(e.clientX, e.clientY, [
+          { icon: 'copy', label: fmtDup(t('この行')), act: () => dupPanelRow(row.dataset.rsdup) }
+        ]);
         return;
       }
-      if (e.target.closest('#rgSaveDock,#rgRSMenu,#rgDialog')) return;
-      if (!e.target.closest('.EverythingMenuContainer')) return;   // ゲーム外は標準メニュー
-      if (!editModeOn()) return;               // 編集オフは標準メニュー
-      // ネームタグ上 → 選択中のネームタグランクを複製
-      const hot = document.getElementById('rgNtHot');
-      if (hot) {
-        const r = hot.getBoundingClientRect();
-        if (r.width > 0 && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
-          e.preventDefault();
-          if (state.ntRanks && state.ntRanks.length) {
-            dupPanelRow('ntRank:' + Math.max(0, state.ntSel || 0));
-          } else {
-            showToast(t('ランクがありません。下のボタンから追加できます。'), false);
-          }
-          return;
-        }
-      }
-      // 並び替え可能なゲーム画面要素 → 複製
-      const dupTargets = [
-        { sel: '#rankgenTiles > .HyperRankPerkTile', spec: i => 'tile:' + i },
-        { sel: '#rankgenRankTiles > [data-ranktile]', spec: i => 'rank:' + i },
-        { sel: '#rankgenBenefitGroups > .HyperRankGameBenefitGroup', spec: i => 'group:' + i },
-        { sel: '#rankgenBpRewards > .SeasonPassRewardTile', spec: i => 'bpReward:' + i },
-        { sel: '.SeasonPassTrackScroller .SeasonPassTrackColumn', spec: i => 'bpTier:' + i }
-      ];
-      for (const d of dupTargets) {
-        const el = e.target.closest ? e.target.closest(d.sel) : null;
-        if (!el || !el.parentElement) continue;
-        const sibs = Array.from(el.parentElement.children).filter(c => c.matches(d.sel));
-        const i = sibs.indexOf(el);
-        if (i < 0) continue;
-        e.preventDefault();
-        dupPanelRow(d.spec(i));
-        return;
-      }
-      // それ以外は標準メニュー
+      if (!e.target.closest('.EverythingMenuContainer')) { closeRgCMenu(); return; }
+      // ゲーム画面: 「編集」「複製」「ランダム生成」を状況に応じて並べる
+      const items = [];
+      const hit = regionFor(e.target, e.clientX, e.clientY);
+      if (hit) items.push({ icon: 'pen-to-square', label: fmtEdit(t(hit.def.label)), act: () => openRegionEditor(hit) });
+      const dup = gameDupSpecFor(e.target, e.clientX, e.clientY);
+      if (dup) items.push({ icon: 'copy', label: fmtDup(dup.label), act: () => dupPanelRow(dup.spec) });
+      items.push({ icon: 'dice', label: t('ランダム生成'), act: randomize });
+      e.preventDefault();
+      openRgCMenu(e.clientX, e.clientY, items);
     });
 
     // ゲーム画面のドラッグ並べ替え
@@ -3562,7 +3697,7 @@
     // 縮小/オフセットを解除して等倍レイアウトに
     clone.setAttribute('style', 'left:0;top:0;transform:none;');
     // 編集用UIを複製から除外
-    clone.querySelectorAll('#rankgenPanel,#rgRSMenu,#rgSaveDock,#rgRegionOverlay,#rgToastHost,#rgDialog').forEach(x => x.remove());
+    clone.querySelectorAll('#rankgenPanel,#rgRSMenu,#rgSaveDock,#rgRegionOverlay,#rgToastHost,#rgDialog,#rgCMenu').forEach(x => x.remove());
     // canvas のビットマップは cloneNode でコピーされないため手動コピー
     const srcCv = live.querySelectorAll('canvas');
     const dstCv = clone.querySelectorAll('canvas');
