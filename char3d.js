@@ -43,6 +43,20 @@
   // アタッチメントを持てるスロット (本家 eo/update と同一)
   const ATTACH_SLOTS = ['hat', 'back', 'hands', 'head', 'body', 'legs', 'shoes'];
 
+  // ---- 本家パックアトラス対応 (2026-12 追加キャラ) ----
+  // rin / infernal / cherry ponytail のテクスチャは本家のテクスチャパックパイプラインで
+  //   横 2 倍化 (左半分 = 実コンテンツ, 右半分 = 黒い「未適用」プレースホルダ)
+  //   かつ縦に同一バンド (64px / 128px) の繰り返しとして配信されている。
+  // 本家のメッシュワーカーは 1 バンドのみをサンプルするため、ここでも
+  //   Babylon の texture uScale/vScale で同様に 1 バンドへ射影する。
+  //   texName -> [uScale, uOffset, vScale, vOffset]
+  const PACKED_ATLAS_UV = {
+    rin_attachables: [0.5, 0, 0.0625, 0],       // 256x1024: 内容 128x64 を 16 バンドで
+    infernal_attachables: [0.5, 0, 0.0625, 0], // 256x2048: 内容 128x128 を 16 バンドで
+    infernal_wings: [0.5, 0, 0.0625, 0],       // 128x1024: 内容 64x64 を 16 バンドで
+    cherry_ponytail: [1, 0, 0.0625, 0]        //  64x1024: 内容 64x64 を 16 バンドで
+  };
+
   // ---- 本家オーラ定義 (チャンク 40284 の設定と同一。単位はプレイヤールート単位) ----
   //   offset はエミッター位置 (y-1 はプレイヤールート補正)、emitRate/minSize 等は
   //   スケール倍 (gs) してから使用 — 本家 showAura と同一式。
@@ -543,6 +557,8 @@
         src = c;
       }
       const t = new BABYLON.Texture('assets/textures/' + texName + '.png', this.scene, false, false, BABYLON.Texture.NEAREST_NEAREST_MIPLINEAR);
+      const auv = PACKED_ATLAS_UV[texName];
+      if (auv) { t.uScale = auv[0]; t.uOffset = auv[1]; t.vScale = auv[2]; t.vOffset = auv[3]; }
       if (src !== img) {
         const dt = new BABYLON.DynamicTexture('tint|' + key, { width: img.width, height: img.height }, this.scene, false);
         const dc = dt.getContext();
@@ -551,6 +567,7 @@
         dt.update(false);
         dt.hasAlpha = true;
         dt.updateSamplingMode(BABYLON.Texture.NEAREST_NEAREST_MIPLINEAR);
+        if (auv) { dt.uScale = auv[0]; dt.uOffset = auv[1]; dt.vScale = auv[2]; dt.vOffset = auv[3]; }
         this._texCache[key] = dt;
         return dt;
       }
