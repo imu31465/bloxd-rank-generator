@@ -151,6 +151,16 @@
     '無料枠の色': { ja: '無料枠の色', en: 'Free-tier colour' },
     'アイコン色': { ja: 'アイコン色', en: 'Icon colour' },
     'タイル背景色': { ja: 'タイル背景色', en: 'Tile background' },
+    'テキスト / パーツの色': { ja: 'テキスト / パーツの色', en: 'Text & part colours' },
+    'ランク名の文字色': { ja: 'ランク名の文字色', en: 'Rank name text' },
+    '特典ラベルの文字色': { ja: '特典ラベルの文字色', en: 'Perk label text' },
+    'サブテキストの文字色': { ja: 'サブテキストの文字色', en: 'Sub-text' },
+    '比較グループ見出しの色': { ja: '比較グループ見出しの色', en: 'Benefit group heading' },
+    'アイコン枠の色': { ja: 'アイコン枠の色', en: 'Icon frame' },
+    'SAVE バッジ (背景)': { ja: 'SAVE バッジ (背景)', en: 'SAVE badge (bg)' },
+    'SAVE バッジ (文字)': { ja: 'SAVE バッジ (文字)', en: 'SAVE badge (text)' },
+    'BP ヘッダーの背景色': { ja: 'BP ヘッダーの背景色', en: 'BP header background' },
+    '上部メニューバーの色': { ja: '上部メニューバーの色', en: 'Top menu bar' },
     '本家(青)': { ja: '本家(青)', en: 'Default (blue)' },
     '紫': { ja: '紫', en: 'Purple' },
     '赤': { ja: '赤', en: 'Red' },
@@ -396,7 +406,10 @@
       buyPrice: '1,600',
       colors: {
         grad0: '#1a1f2e', grad1: '#222a9f', grad2: '#2e80ee', grad3: '#2671d7',
-        hyper: '#3fd2f2', tile: '#3c4b68', icon: '#85baff', free: '#cfcfcf', border: '#4f94f1'
+        hyper: '#3fd2f2', tile: '#3c4b68', icon: '#85baff', free: '#cfcfcf', border: '#4f94f1',
+        // テキスト / パーツ (既定値 = 本家の固定色 — 変えない限り見た目は変わらない)
+        title: '#ffffff', perkText: '#ffffff', subText: '#cfcfcf', groupTitle: '#cfcfcf',
+        iconRing: '#2671d7', saveBg: '#1dd06d', saveText: '#1a1f2e'
       },
       // ストアトップのランクタイルに並ぶ特典リスト (本家ストアDOMと同一)
       tilePerks: [
@@ -458,7 +471,9 @@
     r.buyPrice = '800';
     r.colors = {
       grad0: '#3d2a00', grad1: '#6e4800', grad2: '#e6b84d', grad3: '#745309',
-      hyper: '#fcd373', tile: '#3c4b68', icon: '#ffd666', free: '#cfcfcf', border: '#b6830e'
+      hyper: '#fcd373', tile: '#3c4b68', icon: '#ffd666', free: '#cfcfcf', border: '#b6830e',
+      title: '#fcd373', perkText: '#ffffff', subText: '#cfcfcf', groupTitle: '#cfcfcf',
+      iconRing: '#2671d7', saveBg: '#1dd06d', saveText: '#1a1f2e'
     };
     r.tilePerks = [
       { icon: 'house', label: 'More homes & protectors', rainbow: false },
@@ -561,10 +576,12 @@
     if (!state.bg || typeof state.bg !== 'object') state.bg = {};
     state.bg.top = normHex(state.bg.top, '#22283b');
     state.bg.bottom = normHex(state.bg.bottom, '#22283b');
+    state.bg.bar = state.bg.bar ? normHex(state.bg.bar, '') : '';
     if (!state.bpColors || typeof state.bpColors !== 'object') state.bpColors = {};
     state.bpColors.accent = normHex(state.bpColors.accent, '#ffb914');
     state.bpColors.node = normHex(state.bpColors.node, '#1a1f2e');
     state.bpColors.road = normHex(state.bpColors.road, '#1a1f2e');
+    state.bpColors.header = state.bpColors.header ? normHex(state.bpColors.header, '') : '';
     // ネームタグランク (本家モジュール 703 ZU のランク定義と同一)
     if (!Array.isArray(state.ntRanks)) {
       // 旧データ (nametagOpts.badge / badgeTop / badgeBottom) からの移行:
@@ -1465,6 +1482,13 @@
     css += `.HyperRankGameBenefitArrow{color:${r.colors.free} !important;}`;
     css += `.HyperRankPerkIcon{color:${r.colors.icon} !important;}`;
     css += `.StoreSuperRankTitle{--hyper1:${r.colors.hyper} !important;}`;
+    // テキスト / パーツの色 (本家は固定色 — ランクごとにカスタマイズ可能)
+    css += `.StoreDetailView .StoreSuperRankTitle{color:${r.colors.title} !important;}`;
+    css += `.HyperRankPerkText,.HyperRankGameBenefitText{color:${r.colors.perkText} !important;}`;
+    css += `.HyperRankPerkText small,.HyperRankGameBenefitText small,.HyperRankGameBenefitGroupTitle small{color:${r.colors.subText} !important;}`;
+    css += `.HyperRankGameBenefitGroupTitle{color:${r.colors.groupTitle} !important;}`;
+    css += `.HyperRankPerkIcon{box-shadow:inset 0 0 0 .12em ${r.colors.iconRing} !important;}`;
+    css += `.Store .StoreSubscribe .StoreSubscribeSave{background-color:${r.colors.saveBg} !important;color:${r.colors.saveText} !important;}`;
     // ランク種別ごとの詳細ページスタイル (super は本家の金色バリアント)
     const detail = document.querySelector('.Store.StoreDetailView .StoreSuperRankDetail');
     if (detail) detail.classList.toggle('StoreHyperRankDetail', r.kind !== 'super');
@@ -1472,6 +1496,10 @@
     state.ranks.forEach((rk, i) => {
       const c = rk.colors || r.colors;
       css += `[data-ranktile="${i}"]{background:${gradCss(c)} !important;border-color:${c.border || c.grad2} !important;}`;
+      css += `[data-ranktile="${i}"] .StoreTileTitle{color:${c.title} !important;}`;
+      css += `[data-ranktile="${i}"] .HyperRankTilePerks li{color:${c.perkText} !important;}`;
+      css += `[data-ranktile="${i}"] .HyperRankPerkIcon{box-shadow:inset 0 0 0 .12em ${c.iconRing} !important;}`;
+      css += `[data-ranktile="${i}"] .StoreSubscribeSave{background-color:${c.saveBg} !important;color:${c.saveText} !important;}`;
     });
     let st = $('#rankgenColors');
     if (!st) { st = document.createElement('style'); st.id = 'rankgenColors'; document.head.appendChild(st); }
@@ -1517,6 +1545,16 @@
       css += `.SeasonPassTrackRoadHalf.SeasonPassTrackRoadFilled{background-color:${bp.accent} !important;}`;
       css += `.SeasonPassTrackRoadProgress{background-color:${bp.accent} !important;}`;
       css += `.SeasonPassTrackHyperLocked .SeasonPassTicketLock{background-color:${bp.accent} !important;box-shadow:inset 0 -.25em 0 ${dark} !important;}`;
+    }
+    // BP ヘッダー / 上部メニューバー (既定値のときは本家 CSS をそのまま活かす)
+    const hdr = (state.bpColors && state.bpColors.header) || '';
+    if (hdr && hdr !== '#303a59') {
+      css += `.SeasonPassHeader{background-color:${hdr} !important;}`;
+      css += `.SeasonPassHeader .SeasonPassHeaderTitleBlock{background-color:${shadeHex(hdr, 14)} !important;}`;
+    }
+    const bar = (state.bg && state.bg.bar) || '';
+    if (bar && bar !== '#22283b') {
+      css += `.EverythingMenuTabList{background-color:${bar} !important;}`;
     }
     let st = $('#rankgenBg');
     if (!st) { st = document.createElement('style'); st.id = 'rankgenBg'; document.head.appendChild(st); }
@@ -2171,12 +2209,24 @@
               </div>
             </div>
             <div class="rgBox">
+              <div class="rgBoxTitle">${t('テキスト / パーツの色')}</div>
+              <div class="rgColorCtlWrap"><label>${t('ランク名の文字色')}</label><div class="rgColorCtl" data-cc="title"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('特典ラベルの文字色')}</label><div class="rgColorCtl" data-cc="perkText"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('サブテキストの文字色')}</label><div class="rgColorCtl" data-cc="subText"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('比較グループ見出しの色')}</label><div class="rgColorCtl" data-cc="groupTitle"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('アイコン枠の色')}</label><div class="rgColorCtl" data-cc="iconRing"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('SAVE バッジ (背景)')}</label><div class="rgColorCtl" data-cc="saveBg"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('SAVE バッジ (文字)')}</label><div class="rgColorCtl" data-cc="saveText"></div></div>
+            </div>
+            <div class="rgBox">
               <div class="rgBoxTitle">${t('画面全体 / Block Pass')}</div>
               <div class="rgColorCtlWrap"><label>${t('画面背景 (上)')}</label><div class="rgColorCtl" data-cc="gameBgTop"></div></div>
               <div class="rgColorCtlWrap"><label>${t('画面背景 (下)')}</label><div class="rgColorCtl" data-cc="gameBgBottom"></div></div>
               <div class="rgColorCtlWrap"><label>${t('BP ゴールド (進捗)')}</label><div class="rgColorCtl" data-cc="bpAccent"></div></div>
               <div class="rgColorCtlWrap"><label>${t('BP ティアノード')}</label><div class="rgColorCtl" data-cc="bpNode"></div></div>
               <div class="rgColorCtlWrap"><label>${t('BP 道 (未進捗)')}</label><div class="rgColorCtl" data-cc="bpRoad"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('BP ヘッダーの背景色')}</label><div class="rgColorCtl" data-cc="bpHeader"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('上部メニューバーの色')}</label><div class="rgColorCtl" data-cc="menuBar"></div></div>
               <div class="rgNote">${t('画面背景を好きな色に変えられます (上下でグラデも可)。')}</div>
               <button class="rgAdd" id="rgBgReset">${t('背景を初期値に戻す')}</button>
             </div>
@@ -3814,7 +3864,9 @@
     d.bpAccent = { get: () => (state.bpColors && state.bpColors.accent) || '#ffb914', set: h => { state.bpColors = state.bpColors || { accent: '#ffb914', node: '#1a1f2e', road: '#1a1f2e' }; state.bpColors.accent = h; applyBgColors(); } };
     d.bpNode = { get: () => (state.bpColors && state.bpColors.node) || '#1a1f2e', set: h => { state.bpColors = state.bpColors || { accent: '#ffb914', node: '#1a1f2e', road: '#1a1f2e' }; state.bpColors.node = h; applyBgColors(); } };
     d.bpRoad = { get: () => (state.bpColors && state.bpColors.road) || '#1a1f2e', set: h => { state.bpColors = state.bpColors || { accent: '#ffb914', node: '#1a1f2e', road: '#1a1f2e' }; state.bpColors.road = h; applyBgColors(); } };
-    for (const k of ['grad0', 'grad1', 'grad2', 'grad3', 'hyper', 'free', 'icon', 'tile']) {
+    d.bpHeader = { get: () => (state.bpColors && state.bpColors.header) || '#303a59', set: h => { state.bpColors = state.bpColors || { accent: '#ffb914', node: '#1a1f2e', road: '#1a1f2e' }; state.bpColors.header = h; applyBgColors(); } };
+    d.menuBar = { get: () => (state.bg && state.bg.bar) || '#22283b', set: h => { state.bg = state.bg || { top: '#22283b', bottom: '#22283b' }; state.bg.bar = h; applyBgColors(); } };
+    for (const k of ['grad0', 'grad1', 'grad2', 'grad3', 'hyper', 'free', 'icon', 'tile', 'title', 'perkText', 'subText', 'groupTitle', 'iconRing', 'saveBg', 'saveText']) {
       d[k] = { get: () => activeRank().colors[k], set: h => { activeRank().colors[k] = h; applyColors(); } };
     }
     return d;
@@ -5084,11 +5136,11 @@
   // ============================= パレット =============================
   const PRESETS = {
     default: {},
-    purple: { grad1: '#5a1e9f', grad2: '#a04df0', grad3: '#7a2fd7', hyper: '#d98fff' },
-    red: { grad1: '#9f1e2e', grad2: '#f05a4d', grad3: '#d72f3f', hyper: '#ff9c8f' },
-    green: { grad1: '#1e7f3f', grad2: '#4df07d', grad3: '#2fd75f', hyper: '#8fff9e' },
-    gold: { grad1: '#8f6a1e', grad2: '#f0c44d', grad3: '#d7a52f', hyper: '#ffd700' },
-    pink: { grad1: '#9f1e6e', grad2: '#f04da4', grad3: '#d72f8f', hyper: '#ff9cd9' }
+    purple: { grad1: '#5a1e9f', grad2: '#a04df0', grad3: '#7a2fd7', hyper: '#d98fff', title: '#d98fff' },
+    red: { grad1: '#9f1e2e', grad2: '#f05a4d', grad3: '#d72f3f', hyper: '#ff9c8f', title: '#ff9c8f' },
+    green: { grad1: '#1e7f3f', grad2: '#4df07d', grad3: '#2fd75f', hyper: '#8fff9e', title: '#8fff9e' },
+    gold: { grad1: '#8f6a1e', grad2: '#f0c44d', grad3: '#d7a52f', hyper: '#ffd700', title: '#ffd700' },
+    pink: { grad1: '#9f1e6e', grad2: '#f04da4', grad3: '#d72f8f', hyper: '#ff9cd9', title: '#ff9cd9' }
   };
 
   document.addEventListener('DOMContentLoaded', boot);
