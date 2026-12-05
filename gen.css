@@ -513,6 +513,18 @@ html.rgPanel .EverythingMenuContainer {
   object-fit: contain;
   image-rendering: auto;
 }
+/* 縦持ち (本家 .StorePortrait .StoreSuperRankTile と同一):
+   アート幅は 32% に縮小し、特典リスト (.StorePerks 相当) は 1 列に折り返す。
+   2 列のままでは max-content + nowrap のグリッドがコンテンツ枠 (68%) を
+   あふれてアートの下に潜り込み、「Block Pass extra rewa…」のように欠ける。 */
+.StorePortrait .StoreSuperRankTile > .StoreSuperRankArt.RankGenTileSnapshot {
+  width: 32%;
+}
+.StorePortrait .StoreSuperRankTile:not(.StoreHyperRankTile) .HyperRankTilePerks {
+  font-size: 1.35rem;
+  gap: .2rem;
+  grid-template-columns: max-content;
+}
 
 /* ===================== ホバー領域ハイライト (Canva風) ===================== */
 #rgRegionOverlay {
@@ -930,6 +942,14 @@ html.rgPanelResizing .EverythingMenuContainer { pointer-events: none; }
 @media (max-width: 700px), (orientation: landscape) and (max-height: 430px) and (pointer: coarse) {
   #rgDialog .rgLayoutBody { flex-direction: column; }
 }
+
+/* ===================== 広告バナーの縮み防止 + メニュー幅での非表示 =====================
+   728x90 バナー (CosmeticPackAd / SuperRankAd) は .AdBannerSlot 内に入れていないため
+   .AdBannerSlot>.AdBanner{flex-shrink:0} の本家規則が効かず、狭いメニュー (エディタ
+   パネルで圧縮されたタブレット幅等) で flex 縮み → 内容が折り返しタイトルが
+   「High Societ」のように途切れる。縮みを禁止し、収まらない幅では非表示にする。 */
+.AdBannerContainer > .AdBanner { flex-shrink: 0; }
+html.rgMenuNarrow .EverythingMenuContainer .EverythingMenu .EverythingMenuBannerDiv { display: none; }
 
 /* ===================== 保存用ショット (?rgShot=1: 撮影用ページ) ===================== */
 /* エディタの下シート分の余白を戻す (純粋な本家の見た目で撮る) */

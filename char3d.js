@@ -745,7 +745,10 @@
     //   本家は「旧オーラ破棄 → 新オーラ生成」で、emitter = offset*gs、
     //   box emitter = ±half*gs、サイズ/初速/重力 = ×gs。blendMode 1 = STANDARD。
     setAura(auraName) {
-      if (this._auraPS) { try { this._auraPS.dispose(); } catch (e) { /* noop */ } this._auraPS = null; }
+      // dispose(false): テクスチャは _auraTexCache で共有再利用するため
+      // 破棄しない (既定の dispose() は particleTexture ごと dispose してしまい、
+      // 2回目以降のオーラが破棄済みテクスチャを掴んで無音で描画されなくなる)。
+      if (this._auraPS) { try { this._auraPS.dispose(false); } catch (e) { /* noop */ } this._auraPS = null; }
       const def = AURA_DEFS[auraName];
       if (!def) return;
       const p = def.particles, S = SCALE;

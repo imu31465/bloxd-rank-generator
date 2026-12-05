@@ -1285,21 +1285,46 @@
   // 本家 bloxd.io は .Store にビューポートに応じたクラスを付けてレイアウトを切替える
   // (実測: portrait & 幅<=700 → StorePortrait / landscape & 高さ<=420 → StoreCompact)。
   // StorePortrait がないと縦画面で特典カード・購読ボタン・比較リストが画面右に切れる。
-  const RG_STORE_MQS = [
-    { cls: 'StorePortrait', mq: window.matchMedia('(orientation: portrait) and (max-width: 700px)') },
-    { cls: 'StoreCompact', mq: window.matchMedia('(orientation: landscape) and (max-height: 420px)') }
-  ];
+  // ただし本家はストア ≒ ビューポート幅で判定してよいのに対し、この複製版は右側の
+  // エディタパネルの分だけストア幅が詰む (例: タブレット縦 768px でストア 468px)。
+  // そのため判定はビューポート幅ではなく .Store の実測幅で行う:
+  //   ・縦向き でストアが 700px 以下 → StorePortrait (本家の縦画面スマホ相当)
+  //   ・横向き でビューポート高 420px 以下 → StoreCompact (本家の横向きスマホ相当)
+  //   ・ストアが 560px 以下なら向き不問で StorePortrait (極端に詰んだストア)
+  const RG_STORE_PORTRAIT_MQ = window.matchMedia('(orientation: portrait)');
+  const RG_STORE_COMPACT_MQ = window.matchMedia('(orientation: landscape) and (max-height: 420px)');
+  const RG_STORE_NARROW_MQ = window.matchMedia('(max-width: 700px)');
   function syncStoreResponsive() {
+    const vwNarrow = RG_STORE_NARROW_MQ.matches;
+    const compact = RG_STORE_COMPACT_MQ.matches;
+    const portraitOri = RG_STORE_PORTRAIT_MQ.matches;
     $$('.Store').forEach(el => {
-      RG_STORE_MQS.forEach(r => el.classList.toggle(r.cls, r.mq.matches));
+      // 実効幅 = 目に見える幅 (ゲームUIが --rgZoom で transform 縮小されている場合は
+      // rect が縮小後の寸法を返す)。非表示 (rect=0) のときは clientWidth → なければビューポート判定。
+      const w = el.getBoundingClientRect().width || el.clientWidth || 0;
+      const narrow = w > 0 ? w <= 700 : vwNarrow;
+      const portrait = (portraitOri && narrow) || (w > 0 && w <= 560);
+      el.classList.toggle('StorePortrait', portrait && !compact);
+      el.classList.toggle('StoreCompact', compact);
     });
+    // 728x90 の広告バナー (CosmeticPackAd / SuperRankAd) はメニュー幅に収まらないと
+    // flex 縮みで内容が折り返し、タイトルが「High Societ」のように途中で切れる。
+    // メニュー (パネル横幅の影響を受ける) が 700px 以下なら本家モバイルと同じく非表示。
+    const menu = document.querySelector('.EverythingMenu');
+    const mw = menu ? menu.getBoundingClientRect().width : 0;
+    document.documentElement.classList.toggle('rgMenuNarrow', mw > 0 && mw <= 700);
   }
-  RG_STORE_MQS.forEach(r => {
+  [RG_STORE_PORTRAIT_MQ, RG_STORE_COMPACT_MQ, RG_STORE_NARROW_MQ].forEach(mq => {
     const onChange = () => syncStoreResponsive();
-    if (r.mq.addEventListener) r.mq.addEventListener('change', onChange);
-    else if (r.mq.addListener) r.mq.addListener(onChange);
+    if (mq.addEventListener) mq.addEventListener('change', onChange);
+    else if (mq.addListener) mq.addListener(onChange);
   });
   window.addEventListener('resize', syncStoreResponsive);
+  // エディタパネルの幅ドラッグでストア/メニュー幅が変わっても追随させる
+  if (window.ResizeObserver) {
+    const roMenu = document.querySelector('.EverythingMenu');
+    if (roMenu) new ResizeObserver(() => syncStoreResponsive()).observe(roMenu);
+  }
 
   function setStoreView(view) {
     state.storeView = view;
@@ -1884,6 +1909,8 @@
     const root = document.documentElement;
     const pw = parseFloat(getComputedStyle(root).getPropertyValue('--rgPanelW')) || 336;
     root.style.setProperty('--rgZoom', Math.max(0.4, (window.innerWidth - pw) / window.innerWidth));
+    // 縮小率が変わるとストアの実効幅も変わる → レイアウトクラスを再判定
+    syncStoreResponsive();
   }
 
   // ---- エディタ幅の変更 (右端の境界ドラッグ / ダブルクリックで初期幅へ) ----
@@ -4590,15 +4617,28 @@
   }
 
   function expandShotLayout(cont) {
-    // ① あふれている縦スクロール領域をすべて展開 (全体が 1 枚に入るように)
-    $$('*', cont).forEach(el => {
-      const cs = getComputedStyle(el);
-      if ((cs.overflowY === 'auto' || cs.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 2) {
+    // ① あふれている縦スクロール領域をすべて展開 (全体が 1 枚に入るように)。
+    //    詳細ページは展開順序が重要: 内側のスクローラ (.StoreSuperRankDetailBody 等) を
+    //    伸ばすと、それを受けて外側 (overflow:hidden の StoreSuperRankDetail / 高さ100%
+    //    の .Store) が新たにはみ出す → 変化がなくなるまで反復する。
+    //    overflow:hidden は原則「装飾クリップ」(ボタン/宝石タイル/背景アート等) なので
+    //    無条件には展開しない。展開済み要素を内側に持つ (＝展開が原因ではみ出した)
+    //    ものに限り、切れ目の原因を取り除くため展開する。
+    const expanded = new Set();
+    for (let pass = 0; pass < 6; pass++) {
+      let changed = 0;
+      $$('*', cont).forEach(el => {
+        const oy = getComputedStyle(el).overflowY;
+        if (oy !== 'auto' && oy !== 'scroll' && oy !== 'hidden') return;
+        if (el.scrollHeight <= el.clientHeight + 2) return;
+        if (oy === 'hidden' && !Array.from(expanded).some(x => x !== el && el.contains(x))) return;
         el.style.setProperty('height', 'auto', 'important');
         el.style.setProperty('min-height', '0', 'important');
         el.style.setProperty('overflow', 'visible', 'important');
-      }
-    });
+        if (!expanded.has(el)) { expanded.add(el); changed++; }
+      });
+      if (!changed) break;
+    }
     // ② 外側の固定高チェーン (コンテナ/背景) も内容まで伸ばす
     [cont, $('.GameBackgroundScreen', cont), $('.EverythingMenu', cont), $('.EverythingMenuBody', cont)].forEach(el => {
       if (!el) return;
