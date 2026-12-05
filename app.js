@@ -26,6 +26,10 @@
   let snapshotTimer = null;
   let bpEditTier = 0;           // BlockPassエディタで編集中のティア (0始まり)
 
+  // 保存用ショットモード (?rgShot=1): 保存時にこのページ自体をキャプチャ用 iframe で
+  // 開き直す。エディタUI (パネル/ドック/ホット領域) を作らず、ゲーム画面だけ等倍で描く。
+  const SHOT_MODE = /[?&]rgShot(?:=|&|$)/.test(location.search);
+
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 
@@ -305,7 +309,11 @@
     'リセットする': { ja: 'リセットする', en: 'Reset' },
     '編集内容をすべて初期値に戻します。<br>自動保存された内容も消去されます。': { ja: '編集内容をすべて初期値に戻します。<br>自動保存された内容も消去されます。', en: 'This resets all edits to their defaults.<br>Saved data will also be cleared.' },
     'を複製しました': { ja: 'を複製しました', en: 'duplicated' },
-    '3Dプレビューを初期化できませんでした': { ja: '3Dプレビューを初期化できませんでした', en: 'Failed to initialize the 3D preview' }
+    '3Dプレビューを初期化できませんでした': { ja: '3Dプレビューを初期化できませんでした', en: 'Failed to initialize the 3D preview' },
+    '保存するレイアウト': { ja: '保存するレイアウト', en: 'Choose a layout' },
+    'デスクトップと同じ広いレイアウト (1280px)': { ja: 'デスクトップと同じ広いレイアウト (1280px)', en: 'Wide desktop layout (1280px)' },
+    '縦画面スマホと同じレイアウト (390px)': { ja: '縦画面スマホと同じレイアウト (390px)', en: 'Portrait phone layout (390px)' },
+    '保存用ページの起動がタイムアウトしました': { ja: '保存用ページの起動がタイムアウトしました', en: 'Timed out loading the export page' }
   };
   function t(key) {
     const e = I18N[key];
@@ -584,14 +592,15 @@
 
   function persistState() {
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      try {
-        const d = Object.assign({}, state, { v: 1 });
-        d.bpEditTier = Math.min(bpEditTier, state.bp.columns.length - 1);
-        localStorage.setItem(LS_KEY, JSON.stringify(d));
-        flashSaveState();
-      } catch (e) { /* quota など */ }
-    }, 350);
+    saveTimer = setTimeout(writeStateNow, 350);
+  }
+  function writeStateNow() {
+    try {
+      const d = Object.assign({}, state, { v: 1 });
+      d.bpEditTier = Math.min(bpEditTier, state.bp.columns.length - 1);
+      localStorage.setItem(LS_KEY, JSON.stringify(d));
+      flashSaveState();
+    } catch (e) { /* quota など */ }
   }
 
   function flashSaveState() {
@@ -752,9 +761,9 @@
     }
 
     // エディタ幅 (境界ドラッグで変更した場合) を先に反映 — 初期描画のちらつき防止
-    if (state.panelW) applyPanelW(state.panelW, false);
+    if (!SHOT_MODE && state.panelW) applyPanelW(state.panelW, false);
 
-    buildPanel();
+    if (!SHOT_MODE) buildPanel();   // 撮影用ページにはエディタパネル不要
     wirePage();
 
     // 3D プレビュー
@@ -764,22 +773,27 @@
       holder.appendChild(canvas);
       preview = new BloxdCharPreview(canvas, {});
       window.__rankgenPreview = preview;
-      preview.init().then(() => applySkin()).catch(e => {
+      // 保存用ショット (iframe) でも同じ 3D が必要 — 準備完了を promise で共有
+      const pReady = preview.init().then(() => applySkin());
+      window.__rgPreviewReady = pReady.then(() => true, () => false);
+      pReady.catch(e => {
         console.warn('3D init failed', e);
         holder.innerHTML = '<div class="RankGen3dError">3Dプレビューを初期化できませんでした</div>';
       });
-      // ネームタグ編集ホット領域 (ネームタグ実位置に追従)
-      ensureNtHot();
-      window.addEventListener('resize', () => updateNtHotRect());
-      setInterval(updateNtHotRect, 500);
-      // 3D回転ドラッグ中もハイライトがネームタグに張り付くよう毎フレーム追従 (間引き)
-      let _ntHotLast = 0;
-      preview.onAfterRender = () => {
-        const now = performance.now();
-        if (now - _ntHotLast < 66) return;
-        _ntHotLast = now;
-        updateNtHotRect();
-      };
+      // ネームタグ編集ホット領域 (ネームタグ実位置に追従) — 撮影用ページには不要
+      if (!SHOT_MODE) {
+        ensureNtHot();
+        window.addEventListener('resize', () => updateNtHotRect());
+        setInterval(updateNtHotRect, 500);
+        // 3D回転ドラッグ中もハイライトがネームタグに張り付くよう毎フレーム追従 (間引き)
+        let _ntHotLast = 0;
+        preview.onAfterRender = () => {
+          const now = performance.now();
+          if (now - _ntHotLast < 66) return;
+          _ntHotLast = now;
+          updateNtHotRect();
+        };
+      }
       // ビューポート切替 (本家 StorePortrait クラス等) でステージ寸法が変わっても
       // キャンバスが追従するよう (window resize 以外のレイアウト変化を拾う)
       if (window.ResizeObserver) {
@@ -804,8 +818,13 @@
     if (state.screen === 'store' && state.storeView === 'home') setStoreView('home');
     applyAll();
     startClock();
-    initEditorChrome();   // Canva風: ホバー枠 / 右クリックメニュー / 保存ドック
+    if (!SHOT_MODE) initEditorChrome();   // Canva風: ホバー枠 / 右クリックメニュー / 保存ドック
     document.title = 'HyperRank - bloxd.io (Rank Generator)';
+    // ショットモード (?rgShot=1): 親ページ (保存元) から呼ぶ撮影準備フックを公開
+    if (SHOT_MODE) {
+      document.documentElement.classList.add('rgShot');
+      window.__rgShotPrepare = shotPrepare;
+    }
   }
 
   function fallbackBp() {
@@ -2707,6 +2726,9 @@
 
   function renderBpEdit() {
     if (!state.bp) return;
+    // BPエディタはパネル内の入力欄に書き込む — 撮影用ショット (?rgShot) では
+    // パネルを作らないため、入力欄が無ければ何もしない (bootInner が落ちるのを防ぐ)
+    if (!$('#rgBpHTitle')) return;
     const bp = state.bp;
     const h = bp.header;
     const N = Math.max(1, bp.columns.length);
@@ -4509,57 +4531,169 @@
     }, 0);
   }
 
-  // ---------------- PNG 書き出し (オフスクリーン合成: 画面は一切動かない) ----------------
-  async function renderGameCanvas(scale) {
-    // フォント確定 + レイアウト安定を待つ
-    if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) { /* ignore */ } }
-    const live = document.querySelector('.EverythingMenuContainer');
-    if (!live) throw new Error('game area not found');
-    // ゲーム画面をそっくりそのままオフスクリーンに複製 (表示中の画面は触らない)
-    const wrap = document.createElement('div');
-    wrap.id = 'rgCloneWrap';
-    wrap.style.cssText = 'position:absolute;left:-30000px;top:0;width:' + window.innerWidth + 'px;height:' + window.innerHeight + 'px;overflow:hidden;transform:translateZ(0);';
-    const clone = live.cloneNode(true);
-    // 縮小/オフセットを解除して等倍レイアウトに
-    clone.setAttribute('style', 'left:0;top:0;transform:none;');
-    // 編集用UIを複製から除外
-    clone.querySelectorAll('#rankgenPanel,#rgRSMenu,#rgSaveDock,#rgRegionOverlay,#rgToastHost,#rgDialog,#rgCMenu').forEach(x => x.remove());
-    // canvas のビットマップは cloneNode でコピーされないため手動コピー
-    const srcCv = live.querySelectorAll('canvas');
-    const dstCv = clone.querySelectorAll('canvas');
-    srcCv.forEach((c, i) => {
-      const d = dstCv[i];
-      if (!d) return;
-      try { d.width = c.width; d.height = c.height; d.getContext('2d').drawImage(c, 0, 0); } catch (err) { /* ignore */ }
+  // ---------------- PNG 書き出し (レイアウト選択 + 全体キャプチャ) ----------------
+  // 保存時にこのページ自体を指定ビューポートの iframe で開き直して丸ごと撮る:
+  //   ・PC (1280px) / モバイル (390px 縦画面) のどちらの見た目でも撮れる
+  //   ・スクロールせず全体が入る (内部スクロール領域を展開してからキャプチャ)
+  //   ・html2canvas は内部 iframe に DOM を複製するため、相対パスの img が
+  //     ドメイン直下に解決されて 404 になる (superGem アイコン等が白抜ける原因)。
+  //     → 撮影前に src を絶対 URL 化して防ぐ。
+
+  const SHOT_LAYOUTS = {
+    pc:     { w: 1280, h: 720 },
+    mobile: { w: 390,  h: 844 }
+  };
+
+  function absShotImgSrc(root) {
+    // img.src プロパティは常に絶対 URL を返すため、属性側を見て相対表記だけ書き換える
+    $$('img[src]', root).forEach(im => {
+      const raw = im.getAttribute('src');
+      if (!raw || /^(data:|blob:|https?:)/i.test(raw)) return;
+      try {
+        im.loading = 'eager';   // 遅延読み込み指定も解除して確実に読ませる
+        im.src = new URL(raw, document.baseURI).href;
+      } catch (e) { /* ignore */ }
     });
-    // スクロール位置も同期 (BP トラックの横スクロール / ストアの縦スクロール)
-    const liveAll = live.querySelectorAll('*');
-    const cloneAll = clone.querySelectorAll('*');
-    for (let i = 0; i < liveAll.length && i < cloneAll.length; i++) {
-      const el = liveAll[i];
-      if (el.scrollTop) cloneAll[i].scrollTop = el.scrollTop;
-      if (el.scrollLeft) cloneAll[i].scrollLeft = el.scrollLeft;
+  }
+
+  // インライン style の url(...) (背景画像など) も同様に絶対 URL 化
+  // (html2canvas の内部クローンはベース URL がドメイン直下になり、相対パスが 404 になる)
+  function absShotStyleUrls(root) {
+    const re = /url\(\s*(['"]?)([^'")]+)\1\s*\)/g;
+    $$('[style]', root).forEach(el => {
+      const st = el.style;
+      if (!st) return;
+      ['backgroundImage', 'background', 'maskImage'].forEach(prop => {
+        const v = st.getPropertyValue(prop);
+        if (!v || v.indexOf('url(') < 0) return;
+        const nv = v.replace(re, (m, q, u) => {
+          if (/^(data:|blob:|https?:)/i.test(u)) return m;
+          try { return 'url(' + (q || '') + new URL(u, document.baseURI).href + (q || '') + ')'; } catch (e) { return m; }
+        });
+        if (nv !== v) st.setProperty(prop, nv);
+      });
+    });
+  }
+
+  function rafTwice() {
+    return new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  }
+
+  async function waitShotImages(root, timeoutMs) {
+    const t0 = Date.now();
+    for (;;) {
+      const pend = $$('img', root).filter(im => !im.complete);
+      if (!pend.length) return true;
+      if (Date.now() - t0 > (timeoutMs || 9000)) return false;
+      await new Promise(r => setTimeout(r, 120));
     }
-    wrap.appendChild(clone);
-    // html2canvas-pro は background-clip:text を描けないため、複製内のみ純色化
-    const st = document.createElement('style');
-    st.textContent =
-      '#rgCloneWrap .EverythingMenuTabCosmeticShopText{-webkit-text-fill-color:#fff!important;color:#fff!important;background:none!important;-webkit-mask-image:none!important;animation:none!important}' +
-      '#rgCloneWrap .EverythingMenuTabCosmeticShopText:before{display:none!important}';
-    wrap.appendChild(st);
-    document.body.appendChild(wrap);
+  }
+
+  function expandShotLayout(cont) {
+    // ① あふれている縦スクロール領域をすべて展開 (全体が 1 枚に入るように)
+    $$('*', cont).forEach(el => {
+      const cs = getComputedStyle(el);
+      if ((cs.overflowY === 'auto' || cs.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 2) {
+        el.style.setProperty('height', 'auto', 'important');
+        el.style.setProperty('min-height', '0', 'important');
+        el.style.setProperty('overflow', 'visible', 'important');
+      }
+    });
+    // ② 外側の固定高チェーン (コンテナ/背景) も内容まで伸ばす
+    [cont, $('.GameBackgroundScreen', cont), $('.EverythingMenu', cont), $('.EverythingMenuBody', cont)].forEach(el => {
+      if (!el) return;
+      el.style.setProperty('height', 'auto', 'important');
+      el.style.setProperty('min-height', '100vh', 'important');
+      if (getComputedStyle(el).position === 'fixed') el.style.setProperty('position', 'absolute', 'important');
+    });
+  }
+
+  // iframe 内で実行: 撮影準備 (フォント/3D/画像を待って全体を展開し、寸法を返す)
+  async function shotPrepare() {
+    try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) { /* ignore */ }
+    try { if (window.__rgPreviewReady) await window.__rgPreviewReady; } catch (e) { /* ignore */ }
+    const cont = document.querySelector('.EverythingMenuContainer');
+    if (!cont) throw new Error('game area not found');
+    // 3D ステージのスナップショット (ランクタイルに貼る画像) を先に確定させる
+    try { updateSnapshot(); } catch (e) { /* ignore */ }
+    await new Promise(r => setTimeout(r, 80));
+    absShotImgSrc(cont);
+    absShotStyleUrls(cont);
+    await waitShotImages(cont, 9000);
+    expandShotLayout(cont);
+    await rafTwice();
+    const rect = cont.getBoundingClientRect();
+    return {
+      w: Math.ceil(Math.max(cont.scrollWidth, rect.width)),
+      h: Math.ceil(Math.max(cont.scrollHeight, rect.height))
+    };
+  }
+
+  // 保存用 iframe を立てて描画 → html2canvas (iframe 側の window で実行)
+  // 注意: iframe を画面外に置くと rAF が絞られて html2canvas が白紙になるため、
+  // 手前 (ビューポート内) に置き「生成中…」ベールで隠す方式。
+  async function renderShotCanvas(layout, scaleHint) {
+    // 撮影対象は今見ている画面 — 保存用 iframe は localStorage から状態を読むため、
+    // 画面 (screen/storeView) を先に同期的に書き込んでおく (persistState は遅延するので直接書く)
+    try { if (state) writeStateNow(); } catch (e) { /* ignore */ }
+    const L = SHOT_LAYOUTS[layout] || SHOT_LAYOUTS.pc;
+    const ifr = document.createElement('iframe');
+    ifr.setAttribute('aria-hidden', 'true');
+    ifr.tabIndex = -1;
+    ifr.style.cssText = 'position:fixed;left:0;top:0;width:' + L.w + 'px;height:' + L.h + 'px;border:0;background:#22283b;z-index:999998;';
+    ifr.src = location.pathname + '?rgShot=1';
+    const veil = document.createElement('div');
+    veil.id = 'rgShotVeil';
+    veil.setAttribute('role', 'status');
+    veil.innerHTML =
+      '<div class="rgShotVeilInner"><div class="PreloadLoaderBox" style="font-size:4.5rem"><div class="PreloadLoaderRing"></div></div>' +
+      '<small>' + esc(t('生成中...')) + '</small></div>';
+    document.body.appendChild(ifr);
+    document.body.appendChild(veil);
+    const t0 = Date.now();
     try {
-      const rect = clone.getBoundingClientRect();
-      return await html2canvas(clone, {
-        scale: scale || 2,
+      while (!(ifr.contentWindow && ifr.contentWindow.__rgBooted)) {
+        if (Date.now() - t0 > 45000) throw new Error(t('保存用ページの起動がタイムアウトしました'));
+        await new Promise(r => setTimeout(r, 200));
+      }
+      const cw = ifr.contentWindow;
+      // ストア描画 + 画像読み込み + 全体展開
+      let dims = null;
+      while (!dims) {
+        try { dims = await cw.__rgShotPrepare(); }
+        catch (e) {
+          if (Date.now() - t0 > 60000) throw e;
+          await new Promise(r => setTimeout(r, 300));
+        }
+      }
+      const cont = ifr.contentDocument.querySelector('.EverythingMenuContainer');
+      if (!cont) throw new Error('game area not found');
+      // canvas サイズ上限 (特に iOS は ~16.7M px) に合わせてスケールを抑える
+      let scale = scaleHint || 2;
+      const MAX_PIX = 15.5e6;
+      if (dims.w * dims.h * scale * scale > MAX_PIX) {
+        scale = Math.max(1, Math.round(Math.sqrt(MAX_PIX / (dims.w * dims.h)) * 2) / 2);
+      }
+      const canvas = await cw.html2canvas(cont, {
+        scale: scale,
         useCORS: true,
         backgroundColor: null,
-        width: Math.max(1, Math.ceil(rect.width)),
-        height: Math.max(1, Math.ceil(rect.height)),
-        logging: false
+        logging: false,
+        width: dims.w,
+        height: dims.h,
+        windowWidth: dims.w,
+        windowHeight: dims.h
       });
+      // canvas は iframe 内で生成されるため、iframe を外すとビットマップが消える。
+      // 親ドキュメント側へ先に書き写してから iframe を破棄する。
+      const out = document.createElement('canvas');
+      out.width = canvas.width;
+      out.height = canvas.height;
+      out.getContext('2d').drawImage(canvas, 0, 0);
+      return out;
     } finally {
-      wrap.remove();
+      ifr.remove();
+      veil.remove();
     }
   }
 
@@ -4567,24 +4701,77 @@
     return state.screen === 'blockpass' ? 'blockpass' :
       (state.storeView === 'home' ? 'store' : (activeRank().title || 'rank'));
   }
-  window.__rgRender = renderGameCanvas;   // デバッグ/テスト用フック
+  window.__rgRender = renderShotCanvas;   // デバッグ/テスト用フック (layout, scale)
+
+  // ---- 保存するレイアウトの選択ダイアログ (PC / モバイル) ----
+  const LAYOUT_SVG_PC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="1.5"></rect><path d="M9 21h6M12 17v4"></path></svg>';
+  const LAYOUT_SVG_MOBILE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"></rect><path d="M10.5 18.5h3"></path></svg>';
+
+  function chooseSaveLayout() {
+    return new Promise((res) => {
+      closeRgDialog();
+      const wrap = document.createElement('div');
+      wrap.id = 'rgDialog';
+      wrap.innerHTML =
+        `<div class="rgDialogBox rgLayoutBox">` +
+        `<div class="rgDialogTitle">${esc(t('保存するレイアウト'))}</div>` +
+        `<div class="rgDialogBody rgLayoutBody">` +
+          `<div class="rgLayoutOpt" data-l="pc" role="button" tabindex="0">` +
+            `<span class="rgLayoutIcon">${LAYOUT_SVG_PC}</span>` +
+            `<span class="rgLayoutName">PC</span>` +
+            `<span class="rgLayoutDesc">${esc(t('デスクトップと同じ広いレイアウト (1280px)'))}</span>` +
+          `</div>` +
+          `<div class="rgLayoutOpt" data-l="mobile" role="button" tabindex="0">` +
+            `<span class="rgLayoutIcon">${LAYOUT_SVG_MOBILE}</span>` +
+            `<span class="rgLayoutName">${esc(t('モバイル'))}</span>` +
+            `<span class="rgLayoutDesc">${esc(t('縦画面スマホと同じレイアウト (390px)'))}</span>` +
+          `</div>` +
+        `</div>` +
+        `<div class="rgDialogBtns">` +
+        `<div class="NewButton BlueButton rgDialogCancel" role="button" tabindex="0"><div class="ButtonBottomBorder"></div><div class="ButtonTopBorder"></div><div class="ButtonBody">${esc(t('キャンセル'))}</div></div>` +
+        `</div></div>`;
+      document.body.appendChild(wrap);
+      const done = (v) => { closeRgDialog(); res(v); };
+      wrap.addEventListener('click', (e) => { if (e.target === wrap) done(null); });
+      wrap.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const b = e.target.closest('.rgLayoutOpt,.rgDialogCancel');
+        if (!b) return;
+        e.preventDefault();
+        done(b.dataset.l || null);
+      });
+      wrap.querySelectorAll('.rgLayoutOpt').forEach(o => o.addEventListener('click', () => done(o.dataset.l)));
+      wrap.querySelector('.rgDialogCancel').addEventListener('click', () => done(null));
+      document.addEventListener('keydown', function escKey(ev) {
+        if (ev.key === 'Escape') { document.removeEventListener('keydown', escKey); done(null); }
+      });
+    });
+  }
 
   async function exportPng(srcBtn) {
+    const layout = await chooseSaveLayout();
+    if (!layout) return;
     const doneText = srcBtn ? t('保存') : t('画像を保存');
     runWithBusy(srcBtn || '#rgSavePng', t('生成中...'), async () => {
-      const canvas = await renderGameCanvas(2);
+      const canvas = await renderShotCanvas(layout, 2);
+      const blob = await new Promise((res, rej) => canvas.toBlob(b => b ? res(b) : rej(new Error('toBlob failed')), 'image/png'));
       const a = document.createElement('a');
-      a.href = canvas.toDataURL('image/png');
-      a.download = String(exportBaseName()).replace(/[^\w-]+/g, '_') + '_' + Date.now() + '.png';
+      a.href = URL.createObjectURL(blob);
+      a.download = String(exportBaseName()).replace(/[^\w-]+/g, '_') + '_' + (layout === 'mobile' ? 'mobile' : 'pc') + '_' + Date.now() + '.png';
+      document.body.appendChild(a);
       a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
       showToast(t('PNG を保存しました'));
     }, doneText);
   }
 
   async function copyPng() {
+    const layout = await chooseSaveLayout();
+    if (!layout) return;
     showToast(t('生成中...'));
     try {
-      const canvas = await renderGameCanvas(2);
+      const canvas = await renderShotCanvas(layout, 2);
       const blob = await new Promise((res, rej) => canvas.toBlob(b => b ? res(b) : rej(new Error('toBlob failed')), 'image/png'));
       if (navigator.clipboard && window.ClipboardItem && navigator.clipboard.write) {
         await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);

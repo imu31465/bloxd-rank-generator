@@ -911,3 +911,45 @@ html.rgPanelResizing .EverythingMenuContainer { pointer-events: none; }
   /* トーストはシートに隠れないよう上寄りに */
   #rgToastHost { top: calc(.4 * var(--rgu)) !important; right: calc(.4 * var(--rgu)) !important; }
 }
+
+/* ===================== 保存レイアウト選択ダイアログ (PC / モバイル) ===================== */
+#rgDialog .rgLayoutBody { display: flex; gap: calc(.6 * var(--rgu)); }
+#rgDialog .rgLayoutOpt {
+  flex: 1 1 0; display: flex; flex-direction: column; align-items: center; text-align: center;
+  gap: calc(.35 * var(--rgu));
+  background: #303a59; border: 2px solid var(--rgBorder); border-radius: 4px;
+  padding: calc(.9 * var(--rgu)) calc(.55 * var(--rgu));
+  cursor: pointer; color: #fff; font-family: 'Rubik', sans-serif;
+  transition: background .12s ease, border-color .12s ease;
+}
+#rgDialog .rgLayoutOpt:hover, #rgDialog .rgLayoutOpt:focus-visible { background: #3c4a77; border-color: var(--rgGold); outline: none; }
+#rgDialog .rgLayoutOpt .rgLayoutIcon { display: inline-flex; color: var(--rgGold); }
+#rgDialog .rgLayoutOpt .rgLayoutIcon svg { width: calc(1.9 * var(--rgu)); height: calc(1.9 * var(--rgu)); }
+#rgDialog .rgLayoutOpt .rgLayoutName { font-weight: 800; font-size: calc(.85 * var(--rgu)); }
+#rgDialog .rgLayoutOpt .rgLayoutDesc { font-size: calc(.56 * var(--rgu)); color: #b9c2de; line-height: 1.45; }
+@media (max-width: 700px), (orientation: landscape) and (max-height: 430px) and (pointer: coarse) {
+  #rgDialog .rgLayoutBody { flex-direction: column; }
+}
+
+/* ===================== 保存用ショット (?rgShot=1: 撮影用ページ) ===================== */
+/* エディタの下シート分の余白を戻す (純粋な本家の見た目で撮る) */
+html.rgShot .Store,
+html.rgShot .SeasonPassScreen .SeasonPassScreenLoaded { padding-bottom: 8px !important; }
+/* html2canvas-pro は background-clip:text を描けないため純色化 (旧複製内スタイルと同等) */
+html.rgShot .EverythingMenuTabCosmeticShopText {
+  -webkit-text-fill-color: #fff !important; color: #fff !important;
+  background: none !important;
+  -webkit-mask-image: none !important; mask-image: none !important;
+  animation: none !important;
+}
+html.rgShot .EverythingMenuTabCosmeticShopText:before { display: none !important; }
+
+/* ===================== 保存時の「生成中…」ベール (保存用 iframe の上) ===================== */
+#rgShotVeil {
+  position: fixed; inset: 0; z-index: 999999;
+  background: #22283b;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Rubik', -apple-system, BlinkMacSystemFont, 'Segoe UI', Verdana, sans-serif;
+}
+#rgShotVeil .rgShotVeilInner { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+#rgShotVeil small { color: #cfcfcf; font-weight: 700; font-size: 1rem; }
