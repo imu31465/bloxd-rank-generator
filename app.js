@@ -140,6 +140,7 @@
     '本家ではシーズンでタブの絵文字が変わります。「なし」で消せます。': { ja: '本家ではシーズンでタブの絵文字が変わります。「なし」で消せます。', en: 'In the real game this emoji changes with the season. Pick "None" to remove it.' },
     'その他…': { ja: 'その他…', en: 'Other…' },
     'タブ名を初期値に戻しました': { ja: 'タブ名を初期値に戻しました', en: 'Tab names reset' },
+    '背景を初期値に戻しました': { ja: '背景を初期値に戻しました', en: 'Background colours reset' },
     // ---- 配色 ----
     'グラデーション (詳細ページ)': { ja: 'グラデーション (詳細ページ)', en: 'Gradient (detail page)' },
     'グラデ左下': { ja: 'グラデ左下', en: 'Gradient bottom-left' },
@@ -216,6 +217,28 @@
     '現在ティア': { ja: '現在ティア', en: 'Current tier' },
     '1ティアのXP': { ja: '1ティアのXP', en: 'XP per tier' },
     'XP表示 (「123 / 1400 XP」形式で連動)': { ja: 'XP表示 (「123 / 1400 XP」形式で連動)', en: 'XP text (syncs as "123 / 1400 XP")' },
+    // ---- 細かい編集領域 / 背景色 ----
+    '上部タブの名前': { ja: '上部タブの名前', en: 'Top menu tab name' },
+    'BPタブの絵文字': { ja: 'BPタブの絵文字', en: 'BP tab emoji' },
+    'ティア報酬 (1個)': { ja: 'ティア報酬 (1個)', en: 'Tier reward (single)' },
+    'ティア番号': { ja: 'ティア番号', en: 'Tier number' },
+    'XP表示': { ja: 'XP表示', en: 'XP text' },
+    '次のティア': { ja: '次のティア', en: 'Next tier' },
+    'ゲスト注記': { ja: 'ゲスト注記', en: 'Guest note' },
+    'Get HyperRank ボタン': { ja: 'Get HyperRank ボタン', en: 'Get HyperRank button' },
+    'ランク名 (タイル)': { ja: 'ランク名 (タイル)', en: 'Rank name (tile)' },
+    '割引バッジ (タイル)': { ja: '割引バッジ (タイル)', en: 'Discount badge (tile)' },
+    'サブスク (タイル)': { ja: 'サブスク (タイル)', en: 'Subscribe (tile)' },
+    '購入ボタン (タイル)': { ja: '購入ボタン (タイル)', en: 'Buy button (tile)' },
+    'スキン / コスメ (タイル)': { ja: 'スキン / コスメ (タイル)', en: 'Skin / cosmetics (tile)' },
+    '画面全体 / Block Pass': { ja: '画面全体 / Block Pass', en: 'Whole screen / Block Pass' },
+    '画面背景 (上)': { ja: '画面背景 (上)', en: 'Screen background (top)' },
+    '画面背景 (下)': { ja: '画面背景 (下)', en: 'Screen background (bottom)' },
+    '背景を初期値に戻す': { ja: '背景を初期値に戻す', en: 'Reset background colours' },
+    'BP ゴールド (進捗)': { ja: 'BP ゴールド (進捗)', en: 'BP gold (progress)' },
+    'BP ティアノード': { ja: 'BP ティアノード', en: 'BP tier node' },
+    'BP 道 (未進捗)': { ja: 'BP 道 (未進捗)', en: 'BP road (unreached)' },
+    '画面背景を好きな色に変えられます (上下でグラデも可)。': { ja: '画面背景を好きな色に変えられます (上下でグラデも可)。', en: 'Customise the whole screen background (top/bottom gradient supported).' },
     'XP・進捗バー・ティアは双方向で連動します。XPが満タンになると次のティアへ進み、道のノードと報酬が解放されます。総XPで一気に指定もできます。': { ja: 'XP・進捗バー・ティアは双方向で連動します。XPが満タンになると次のティアへ進み、道のノードと報酬が解放されます。総XPで一気に指定もできます。', en: 'XP, the progress bar and tiers stay in sync. Full XP rolls over to the next tier, unlocking the road node and rewards. You can also jump with total XP.' },
     '残り時間 / 注記': { ja: '残り時間 / 注記', en: 'Time left / notes' },
     '残り時間': { ja: '残り時間', en: 'Time left' },
@@ -478,6 +501,10 @@
       ntRanks: [{ id: 'hyper' }],
       ntSel: 0,                         // 編集中のランク行
       nametagOpts: { bg: '#22283b' },   // ネームタグ背景色
+      // 画面全体の背景 (上下でグラデにもできる)
+      bg: { top: '#22283b', bottom: '#22283b' },
+      // Block Pass 画面のテーマ色 (ゴールド進捗 / ティアノード / 道)
+      bpColors: { accent: '#ffb914', node: '#1a1f2e', road: '#1a1f2e' },
       // 上部メニュータブのタイトル (空文字 = 既定ラベル / bpEmoji 空文字 = 絵文字なし)
       tabTitles: { settings: '', player: '', social: '', blockpass: '', achievements: '', store: '', bpEmoji: '🎅' },
       screen: 'store',        // 'store' | 'blockpass'
@@ -533,6 +560,14 @@
     }
     if (typeof state.tabTitles.bpEmoji !== 'string') state.tabTitles.bpEmoji = '🎅';
     state.tabTitles.bpEmoji = Array.from(state.tabTitles.bpEmoji.trim()).slice(0, 8).join('');
+    // 画面全体の背景色 / Block Pass テーマ色 (旧データには無い)
+    if (!state.bg || typeof state.bg !== 'object') state.bg = {};
+    state.bg.top = normHex(state.bg.top, '#22283b');
+    state.bg.bottom = normHex(state.bg.bottom, '#22283b');
+    if (!state.bpColors || typeof state.bpColors !== 'object') state.bpColors = {};
+    state.bpColors.accent = normHex(state.bpColors.accent, '#ffb914');
+    state.bpColors.node = normHex(state.bpColors.node, '#1a1f2e');
+    state.bpColors.road = normHex(state.bpColors.road, '#1a1f2e');
     // ネームタグランク (本家モジュール 703 ZU のランク定義と同一)
     if (!Array.isArray(state.ntRanks)) {
       // 旧データ (nametagOpts.badge / badgeTop / badgeBottom) からの移行:
@@ -1232,6 +1267,7 @@
 
   function setScreen(screen, opts) {
     state.screen = screen;
+    hideRegionOverlay();   // 画面切替でハイライト枠が取り残されないように必ず消す
     const bpScreen = $('#rankgenBpScreen');
     const tabs = menuTabs();
     if (screen === 'blockpass') {
@@ -1328,6 +1364,7 @@
 
   function setStoreView(view) {
     state.storeView = view;
+    hideRegionOverlay();   // 詳細⇔トップ切替でもハイライト枠を残さない
     showStoreViews(true);
     persistState();
   }
@@ -1380,6 +1417,7 @@
   function applyAll() {
     applyText();
     applyColors();
+    applyBgColors();
     applyBenefits();
     applyBpFeatured();
     applyTiles();
@@ -1440,6 +1478,51 @@
     });
     let st = $('#rankgenColors');
     if (!st) { st = document.createElement('style'); st.id = 'rankgenColors'; document.head.appendChild(st); }
+    st.textContent = css;
+    persistState();
+  }
+
+  // ---- 画面全体の背景色 + Block Pass テーマ色 ----
+  // HEX をamt%だけ明るく(+)/暗く(-)する (進捗ゴールドのハイライト/シャドウ用)
+  function shadeHex(hex, amt) {
+    const n = String(hex || '').replace('#', '');
+    if (!/^[0-9a-fA-F]{6}$/.test(n)) return '#000000';
+    const f = v => {
+      const x = amt >= 0 ? v + (255 - v) * amt / 100 : v * (1 + amt / 100);
+      return Math.max(0, Math.min(255, Math.round(x)));
+    };
+    const ch = i => f(parseInt(n.slice(i * 2, i * 2 + 2), 16));
+    return '#' + [ch(0), ch(1), ch(2)].map(v => v.toString(16).padStart(2, '0')).join('');
+  }
+
+  function applyBgColors() {
+    const bg = state.bg || { top: '#22283b', bottom: '#22283b' };
+    const bp = state.bpColors || { accent: '#ffb914', node: '#1a1f2e', road: '#1a1f2e' };
+    const isDefaultBg = bg.top === '#22283b' && bg.bottom === '#22283b';
+    const isDefaultBp = bp.accent === '#ffb914' && bp.node === '#1a1f2e' && bp.road === '#1a1f2e';
+    const grad = bg.top === bg.bottom ? bg.top : `linear-gradient(180deg,${bg.top},${bg.bottom})`;
+    const light = shadeHex(bp.accent, 45), dark = shadeHex(bp.accent, -30);
+    let css = '';
+    // 既定色のときは背景の上書きをしない (本家の .EverythingMenuBody #2b3249 等をそのまま活かす)
+    if (!isDefaultBg) {
+      css += `body{background:${grad} !important;}`;
+      // ゲーム画面の背景は .EverythingMenuBody が塗っている (PNG 保存時も同じ)
+      css += `.EverythingMenuBody{background:${grad} !important;}`;
+      // Block Pass 画面は素の背景色を持つため同じグラデを当てる
+      css += `.SeasonPassScreen .SeasonPassScreenLoaded{background:${grad} !important;}`;
+    }
+    if (!isDefaultBp) {
+      css += `.SeasonPassTierNode{--tier-node-fill:${bp.node} !important;}`;
+      css += `.SeasonPassTierNode.SeasonPassTierNodeReached{background-color:${bp.accent} !important;}`;
+      css += `.SeasonPassTierNode.SeasonPassTierNodeLarge.SeasonPassTierNodeReached{box-shadow:inset 0 .2rem 0 ${light},inset 0 -.25rem 0 ${dark} !important;}`;
+      css += `.SeasonPassTierNode.SeasonPassTierNodeLarge.SeasonPassTierNodeEarning{border-color:${bp.accent} !important;}`;
+      css += `.SeasonPassTrackRoadHalf{background-color:${bp.road} !important;}`;
+      css += `.SeasonPassTrackRoadHalf.SeasonPassTrackRoadFilled{background-color:${bp.accent} !important;}`;
+      css += `.SeasonPassTrackRoadProgress{background-color:${bp.accent} !important;}`;
+      css += `.SeasonPassTrackHyperLocked .SeasonPassTicketLock{background-color:${bp.accent} !important;box-shadow:inset 0 -.25em 0 ${dark} !important;}`;
+    }
+    let st = $('#rankgenBg');
+    if (!st) { st = document.createElement('style'); st.id = 'rankgenBg'; document.head.appendChild(st); }
     st.textContent = css;
     persistState();
   }
@@ -1608,13 +1691,12 @@
     const tileCls = rank.kind === 'super'
       ? 'StoreTile StoreSuperRankTile'
       : 'StoreTile StoreSuperRankTile StoreHyperRankTile';
-    // Hyper タイル: 本家と同じライブステージ風 (左側に3Dプレビューのスナップショット)。
-    // Super タイル: 本家 StoreSuperRankArt と同じ位置 (右側 38%) にスナップショットを配置。
-    //   (本家CSSのタイル内ステージ幅規則は StoreHyperRankTile 専用のため、無印 Super に
-    //    ステージを置くと幅計算が破綻し 1px 未満の帯に潰れる → アート領域として配置し直す)
-    const stageHtml = rank.kind === 'super'
-      ? `<img class="RankGenTileSnapshot StoreSuperRankArt" src="${logoSrc}" alt="" draggable="false">`
-      : `<div class="HyperRankStage StoreHyperRankTileStage">` +
+    // 本家 (2026-12 のストア) と同じく、Super / Hyper どちらのタイルにも
+    // 右側に 3D キャラプレビューのライブステージを置く。
+    // (旧: 無印 Super は静的スナップショットのみ → タイルの高さが Hyper と
+    //  揃わず本家と見た目が違っていた。ステージ幅は gen.css で無印 Super にも当てる)
+    const stageHtml =
+      `<div class="HyperRankStage StoreHyperRankTileStage">` +
       `<div class="HyperRankStageGlow"></div>` +
       `<img class="HyperRankLogo HyperRankStageStandIn" src="${logoSrc}" alt="" draggable="false">` +
       `<div class="HyperRankStageLive"><div class="CharCustomisationPreview"><img class="RankGenTileSnapshot" alt="" draggable="false"></div></div>` +
@@ -2090,6 +2172,16 @@
                 <button class="rgMini" data-preset="gold">${t('金')}</button>
                 <button class="rgMini" data-preset="pink">${t('ピンク')}</button>
               </div>
+            </div>
+            <div class="rgBox">
+              <div class="rgBoxTitle">${t('画面全体 / Block Pass')}</div>
+              <div class="rgColorCtlWrap"><label>${t('画面背景 (上)')}</label><div class="rgColorCtl" data-cc="gameBgTop"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('画面背景 (下)')}</label><div class="rgColorCtl" data-cc="gameBgBottom"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('BP ゴールド (進捗)')}</label><div class="rgColorCtl" data-cc="bpAccent"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('BP ティアノード')}</label><div class="rgColorCtl" data-cc="bpNode"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('BP 道 (未進捗)')}</label><div class="rgColorCtl" data-cc="bpRoad"></div></div>
+              <div class="rgNote">${t('画面背景を好きな色に変えられます (上下でグラデも可)。')}</div>
+              <button class="rgAdd" id="rgBgReset">${t('背景を初期値に戻す')}</button>
             </div>
           </div>
 
@@ -2935,6 +3027,14 @@
       updatePanelInputs(); applyColors(); refreshColorControls();
     }));
 
+    // 画面背景 / BP テーマ色を初期値に戻す
+    $('#rgBgReset').addEventListener('click', () => {
+      state.bg = { top: '#22283b', bottom: '#22283b' };
+      state.bpColors = { accent: '#ffb914', node: '#1a1f2e', road: '#1a1f2e' };
+      applyBgColors(); refreshColorControls();
+      showToast(t('背景を初期値に戻しました'));
+    });
+
     // ランク
     $('#rgAddRank').addEventListener('click', () => {
       const r = defaultRank();
@@ -3131,6 +3231,7 @@
     ticketHypers: ['Hyper', 'Hyper Pass'],
     ticketFrees: ['Free', 'Free Track'],
     unlockPrices: ['5,500', '4,500', '6,000', '3,000'],
+    tabNames: ['Home', 'Hub', 'Arcade', 'Friends', 'Clans', 'Shop', 'Vault', 'Pass', 'Quests', 'Rewards', 'Awards', 'Profile', 'Party', 'Social', 'Stats'],
     mults: ['2×', '3×', '4×', '5×', '10×'],
     gemNames: ['500 SuperGems', '1,000 SuperGems', '2,000 SuperGems', '10,000 SuperGems'],
     promoNames: ['High Society', 'Winter Pack', 'Aurora Set', 'Candy Cane Pack'],
@@ -3283,12 +3384,18 @@
       bpNormalizeCharReward(r);
     }
   }
-  function randomizeBpColumn(col) {
+  function randomizeBpColumn(col, railOnly) {
     if (!col) return;
-    for (const rail of ['hyper', 'free']) {
+    for (const rail of (railOnly ? [railOnly] : ['hyper', 'free'])) {
       const r = col[rail] || (col[rail] = { type: 'xp', name: 'New reward', mult: '2×' });
       randomizeBpReward(r);
     }
+  }
+  // ランクタイル内の部品 → 対象ランク (タイルから特定できない場合は null)
+  function rankOfTile(el) {
+    const tile = el && el.closest ? el.closest('[data-ranktile]') : null;
+    const r = tile ? state.ranks[+tile.dataset.ranktile] : null;
+    return r || null;
   }
   // ---- 部分ランダム: ゲーム画面の編集領域 (EDIT_REGIONS) ----
   function randomizeRegionId(id, el) {
@@ -3388,6 +3495,39 @@
       case 'bpFoot': state.bp.header.hint = pick(RAND_WORDS.hints); state.bp.header.guest = pick(RAND_WORDS.guests); return true;
       case 'bpTicketH': state.bp.header.ticketHyper = pick(RAND_WORDS.ticketHypers); return true;
       case 'bpTicketF': state.bp.header.ticketFree = pick(RAND_WORDS.ticketFrees); return true;
+      case 'bpTicketNameH': state.bp.header.ticketHyper = pick(RAND_WORDS.ticketHypers); return true;
+      case 'bpTicketNameF': state.bp.header.ticketFree = pick(RAND_WORDS.ticketFrees); return true;
+      case 'bpHint': state.bp.header.hint = pick(RAND_WORDS.hints); return true;
+      case 'bpGuest': state.bp.header.guest = pick(RAND_WORDS.guests); return true;
+      case 'bpBarText':
+        state.bp.header.xpTextCustom = null;
+        bpXpSync();
+        return true;
+      case 'bpNextTier':
+        state.bp.header.xpTextCustom = null;
+        bpXpSync('tier', Math.floor(Math.random() * (state.bp.columns.length + 1)));
+        return true;
+      case 'navTab': {
+        // 右クリックした上部タブ 1 個の名前だけ引き直し
+        const tab = el && el.closest ? el.closest('.EverythingMenuTab') : null;
+        const key = tab ? tab.dataset.rgTab : '';
+        if (!TAB_KEYS.includes(key)) return false;
+        state.tabTitles[key] = pick(RAND_WORDS.tabNames);
+        applyTabTitles();
+        return true;
+      }
+      case 'bpRewardTile': {
+        // 右クリックした報酬 1 個 (Hyper / Free 枠) だけ引き直し
+        const col = el && el.closest ? el.closest('.SeasonPassTrackColumn') : null;
+        const i = col ? Math.max(0, (+col.dataset.tier || 1) - 1) : -1;
+        const c = i >= 0 ? state.bp.columns[i] : null;
+        if (!c) return false;
+        const slot = el.closest ? el.closest('.SeasonPassTrackSlot') : null;
+        const rail = (slot && slot.classList.contains('SeasonPassTrackSlot-free')) ? 'free' : 'hyper';
+        randomizeBpColumn(c, rail);
+        return true;
+      }
+      case 'bpTierNode':
       case 'bpTier': {
         const col = el && el.closest ? el.closest('.SeasonPassTrackColumn') : null;
         const i = col ? Math.max(0, (+col.dataset.tier || 1) - 1) : -1;
@@ -3395,6 +3535,29 @@
         for (const c of state.bp.columns) randomizeBpColumn(c);
         return true;
       }
+      // ---- ストアトップのランクタイル内の部品 ----
+      case 'tileTitleText': {
+        const r = rankOfTile(el) || rank; if (!r) return false;
+        r.title = randRankTitle(r);
+        return true;
+      }
+      case 'tileSubscribe': {
+        const r = rankOfTile(el) || rank; if (!r) return false;
+        r.subscribe = pick(RAND_WORDS.subscribes);
+        r.saveBadge = pick(RAND_WORDS.saves);
+        return true;
+      }
+      case 'tileSaveBadge': {
+        const r = rankOfTile(el) || rank; if (!r) return false;
+        r.saveBadge = pick(RAND_WORDS.saves);
+        return true;
+      }
+      case 'tileBuy': {
+        const r = rankOfTile(el) || rank; if (!r) return false;
+        r.buyPrice = pick(RAND_WORDS.prices);
+        return true;
+      }
+      case 'tileStage': randomizeSkins(); return true;
       case 'bpUnlock': state.bp.header.unlockPrice = pick(RAND_WORDS.unlockPrices); return true;
       // ---- 詳細ページの細かい部品: 特典タイル 1 個 / アイコン / テキスト ----
       case 'tileIcon': {
@@ -3571,7 +3734,10 @@
   const FINE_REGION_IDS = ['rankPerks', 'ntHot',
     'tileIcon', 'tileText', 'tileUnit',
     'benefitRowIcon', 'benefitRowText', 'benefitRowFree', 'benefitRowHyper', 'benefitRow',
-    'benefitGroupTitle', 'benefitGroup'];
+    'benefitGroupTitle', 'benefitGroup',
+    'tileStage', 'tileTitleText', 'tileSaveBadge', 'tileSubscribe', 'tileBuy',
+    'bpRewardTile', 'bpTierNode', 'bpTicketNameH', 'bpTicketNameF',
+    'bpHint', 'bpGuest', 'bpBarText', 'bpNextTier', 'navTab'];
   function randScopeFor(hit, dup) {
     if (hit && FINE_REGION_IDS.indexOf(hit.def.id) >= 0) {
       return { kind: 'region', id: hit.def.id, el: hit.el, label: t(hit.def.label) };
@@ -3647,6 +3813,12 @@
       }
     };
     d.ntBg = { get: () => (state.nametagOpts && state.nametagOpts.bg) || '#22283b', set: h => { state.nametagOpts = state.nametagOpts || {}; state.nametagOpts.bg = h; applySkin(); } };
+    // 画面全体の背景 / BP テーマ (ランク個別ではなく全体設定)
+    d.gameBgTop = { get: () => (state.bg && state.bg.top) || '#22283b', set: h => { state.bg = state.bg || { top: '#22283b', bottom: '#22283b' }; state.bg.top = h; applyBgColors(); } };
+    d.gameBgBottom = { get: () => (state.bg && state.bg.bottom) || '#22283b', set: h => { state.bg = state.bg || { top: '#22283b', bottom: '#22283b' }; state.bg.bottom = h; applyBgColors(); } };
+    d.bpAccent = { get: () => (state.bpColors && state.bpColors.accent) || '#ffb914', set: h => { state.bpColors = state.bpColors || { accent: '#ffb914', node: '#1a1f2e', road: '#1a1f2e' }; state.bpColors.accent = h; applyBgColors(); } };
+    d.bpNode = { get: () => (state.bpColors && state.bpColors.node) || '#1a1f2e', set: h => { state.bpColors = state.bpColors || { accent: '#ffb914', node: '#1a1f2e', road: '#1a1f2e' }; state.bpColors.node = h; applyBgColors(); } };
+    d.bpRoad = { get: () => (state.bpColors && state.bpColors.road) || '#1a1f2e', set: h => { state.bpColors = state.bpColors || { accent: '#ffb914', node: '#1a1f2e', road: '#1a1f2e' }; state.bpColors.road = h; applyBgColors(); } };
     for (const k of ['grad0', 'grad1', 'grad2', 'grad3', 'hyper', 'free', 'icon', 'tile']) {
       d[k] = { get: () => activeRank().colors[k], set: h => { activeRank().colors[k] = h; applyColors(); } };
     }
@@ -3964,16 +4136,26 @@
   }
 
   const EDIT_REGIONS = [
+    // 上部メニュータブ (Settings / Player / Social / Block Pass / Achievements / Store)
+    // タブ本体 → タブ名エディタ。絵文字は絵文字行へ (BPタブのみ)
+    { id: 'navTabEmoji', sel: '.EverythingMenuTab[data-rg-tab="blockpass"] .rgTabEmoji', label: 'BPタブの絵文字', tab: ['store', 'tabTitles'], focus: '#rgTabBpEmoji' },
+    { id: 'navTab', sel: '.EverythingMenuTab[data-rg-tab]', label: '上部タブの名前', tab: ['store', 'tabTitles'] },
     // Store 詳細ページ
     { id: 'title', sel: '#rankgenTitleBox', label: 'ランク名', tab: ['store', 'basic'], focus: '#rgTitle' },
     { id: 'subscribe', sel: '#rankgenSubscribe', label: 'サブスク文言', tab: ['store', 'basic'], focus: '#rgSubscribe' },
     { id: 'buy', sel: '.StoreDetailView .StoreCtaLabelFirst', label: '購入ボタン', tab: ['store', 'basic'], focus: '#rgBuyLabel' },
     { id: 'wallet', sel: '#rankgenWallet', label: 'ウォレット', tab: ['store', 'basic'], focus: '#rgWallet' },
+    // ストアトップのランクタイルの中身も部品単位で判定 (タイル本体より先に)
+    // タイル内のキャラプレビュー → スキン編集 / その他パーツ → 基本タブの各入力へ
+    { id: 'tileStage', sel: '[data-ranktile] .HyperRankStage', label: 'スキン / コスメ (タイル)', tab: ['store', 'skin'] },
+    { id: 'tileSaveBadge', sel: '[data-ranktile] .StoreSubscribeSave', label: '割引バッジ (タイル)', tab: ['store', 'basic'], focus: '#rgSave' },
+    { id: 'tileSubscribe', sel: '[data-ranktile] .StoreSubscribe', label: 'サブスク (タイル)', tab: ['store', 'basic'], focus: '#rgSubscribe' },
+    { id: 'tileBuy', sel: '[data-ranktile] .StoreCtaLabelFirst', label: '購入ボタン (タイル)', tab: ['store', 'basic'], focus: '#rgBuyPrice' },
+    { id: 'tileTitleText', sel: '[data-ranktile] .StoreTileTitle', label: 'ランク名 (タイル)', tab: ['store', 'basic'], focus: '#rgTitle' },
     // ランクタイル内の特典リスト (Colourful names / Unlock capes 等) は
     // タイル本体より先に判定 → 特典タブの「タイル特典リスト」エディタへ
     { id: 'rankPerks', sel: '[data-ranktile] .HyperRankTilePerks', label: 'タイル特典リスト', tab: ['store', 'tilePerks'], focus: '#rgTilePerks' },
-    // ランクタイル (ストアトップ) はステージ領域より先に判定する
-    // (タイル内のキャラプレビューをクリックしても「ランクタイル」として扱う)
+    // ランクタイル (ストアトップ) 全体
     { id: 'ranktile', sel: '[data-ranktile]', label: 'ランクタイル', tab: ['store', 'ranks'] },
     // ネームタグ実位置のホット領域 (ランク/名前の編集) — ステージより先に判定
     { id: 'ntHot', sel: '#rgNtHot', label: 'ネームタグ / ランク', tab: ['store', 'nametag'], focus: '#rgNametag' },
@@ -4004,16 +4186,27 @@
     { id: 'bpfeat', sel: '#rankgenBpRewards', label: 'Block Pass 紹介報酬', tab: ['store', 'bpTeaser'], focus: '#rgBpTitle' },
     // ストアトップ
     { id: 'promo', sel: '#rankgenBanner', label: 'プロモバナー', tab: ['blockpass', 'bpPromo'] },
-    // Block Pass 画面
+    // Block Pass 画面 — ヘッダーの細かい部品から判定
     { id: 'bpTitle', sel: '.SeasonPassHeaderTitle', label: 'Block Pass タイトル', tab: ['blockpass', 'bpProgress'], focus: '#rgBpHTitle' },
-    { id: 'bpBar', sel: '.SeasonPassHeaderBar', label: 'XP / 進捗バー', tab: ['blockpass', 'bpProgress'], focus: '#rgBpXpRange' },
     { id: 'bpTierBadge', sel: '.SeasonPassHeaderTierBadge', label: 'ティア', tab: ['blockpass', 'bpProgress'], focus: '#rgBpHTier' },
+    { id: 'bpBarText', sel: '.SeasonPassHeaderBarText', label: 'XP表示', tab: ['blockpass', 'bpProgress'], focus: '#rgBpXpText' },
+    { id: 'bpBar', sel: '.SeasonPassHeaderBar', label: 'XP / 進捗バー', tab: ['blockpass', 'bpProgress'], focus: '#rgBpXpRange' },
+    { id: 'bpNextTier', sel: '.SeasonPassHeaderNextTier', label: '次のティア', tab: ['blockpass', 'bpProgress'], focus: '#rgBpHTier' },
     { id: 'bpTime', sel: '.SeasonPassHeaderTimeLeft', label: '残り時間', tab: ['blockpass', 'bpProgress'], focus: '#rgBpHTime' },
+    { id: 'bpHint', sel: '.SeasonPassHeaderHint', label: 'ヒント', tab: ['blockpass', 'bpProgress'], focus: '#rgBpHHint' },
+    { id: 'bpGuest', sel: '.SeasonPassHeaderGuest', label: 'ゲスト注記', tab: ['blockpass', 'bpProgress'], focus: '#rgBpHGuest' },
     { id: 'bpFoot', sel: '.SeasonPassHeaderFootnotes', label: 'ヒント / 注記', tab: ['blockpass', 'bpProgress'], focus: '#rgBpHHint' },
+    // チケットの中の名前部分を先に判定 (チケット全体より先)
+    { id: 'bpTicketNameH', sel: '.SeasonPassTicket-hyper .SeasonPassTicketName', label: 'Hyperチケット名', tab: ['blockpass', 'bpTickets'], focus: '#rgBpTkHyper' },
+    { id: 'bpTicketNameF', sel: '.SeasonPassTicket-free .SeasonPassTicketName', label: 'Freeチケット名', tab: ['blockpass', 'bpTickets'], focus: '#rgBpTkFree' },
     { id: 'bpTicketH', sel: '.SeasonPassTicket-hyper', label: 'Hyper チケット', tab: ['blockpass', 'bpTickets'], focus: '#rgBpTkHyper' },
     { id: 'bpTicketF', sel: '.SeasonPassTicket-free', label: 'Free チケット', tab: ['blockpass', 'bpTickets'], focus: '#rgBpTkFree' },
+    // ティアトラック — 報酬 1 個 / ティア番号を列全体より先に判定
+    { id: 'bpRewardTile', sel: '.SeasonPassTrackScroller .SeasonPassRewardTile', label: 'ティア報酬 (1個)', tab: ['blockpass', 'bpRewards'] },
+    { id: 'bpTierNode', sel: '.SeasonPassTrackScroller .SeasonPassTierNode', label: 'ティア番号', tab: ['blockpass', 'bpRewards'] },
     { id: 'bpTier', sel: '.SeasonPassTrackColumn', label: 'ティア報酬', tab: ['blockpass', 'bpRewards'] },
     { id: 'bpUnlock', sel: '.SeasonPassTrackUnlockAll', label: 'まとめて解放', tab: ['blockpass', 'bpTickets'], focus: '#rgBpUnlock' },
+    { id: 'bpUpsell', sel: '.SeasonPassHyperUpsell, .SeasonPassScreenActions', label: 'Get HyperRank ボタン', tab: ['blockpass', 'bpTickets'], focus: '#rgBpUpsell' },
     { id: 'bgGrad', sel: '.Store.StoreDetailView .StoreHyperRankDetail', label: '背景グラデ (配色)', tab: ['store', 'colors'] }
   ];
 
@@ -4042,6 +4235,18 @@
   // クリック / コンテキストメニューの「編集」で左パネルの該当項目を開く
   function openRegionEditor(hit) {
     if (!hit) return;
+    if (hit.def.id === 'navTab' || hit.def.id === 'navTabEmoji') {
+      // 上部メニュータブ → タブ名エディタ (ゲーム画面はタブ自身の遷移に任せて変えない)
+      const tab = hit.el.closest ? hit.el.closest('.EverythingMenuTab') : null;
+      const key = tab ? tab.dataset.rgTab : '';
+      const focusMap = {
+        settings: '#rgTabSettings', player: '#rgTabPlayer', social: '#rgTabSocial',
+        blockpass: '#rgTabBlockpass', achievements: '#rgTabAchievements', store: '#rgTabStore'
+      };
+      const focus = hit.def.id === 'navTabEmoji' ? '#rgTabBpEmoji' : (focusMap[key] || '#rgTabSettings');
+      openPanelTab('store', 'tabTitles', focus, { soft: true });
+      return;
+    }
     if (hit.def.id === 'rankPerks') {
       // タイル特典リスト → 対象ランクを選択して特典タブのリストエディタへ
       const tile = hit.el.closest('[data-ranktile]');
@@ -4053,15 +4258,39 @@
       openPanelTab('store', 'tilePerks', '#rgTilePerks');
       return;
     }
+    if (hit.def.id === 'tileTitleText' || hit.def.id === 'tileSubscribe' ||
+        hit.def.id === 'tileSaveBadge' || hit.def.id === 'tileBuy') {
+      // タイル内の部品 → そのランクを選択して基本タブの対応入力へ
+      const tile = hit.el.closest('[data-ranktile]');
+      const idx = tile ? +tile.dataset.ranktile : NaN;
+      if (isFinite(idx) && state.ranks[idx]) state.activeRank = idx;
+      const focusSel = { tileTitleText: '#rgTitle', tileSubscribe: '#rgSubscribe', tileSaveBadge: '#rgSave', tileBuy: '#rgBuyPrice' }[hit.def.id];
+      openPanelTab('store', 'basic', focusSel, { soft: true });
+      return;
+    }
+    if (hit.def.id === 'tileStage') {
+      // タイル内のキャラプレビュー → スキン編集 (画面はタイル自身の遷移に任せる)
+      openPanelTab('store', 'skin', null, { soft: true });
+      return;
+    }
     if (hit.def.id === 'ranktile') {
       // タイルのクリックは詳細ページを開く挙動を優先し、パネルはランク一覧へ
       openPanelTab('store', 'ranks');
       return;
     }
-    if (hit.def.id === 'bpTier') {
-      const col = hit.el;
-      bpEditTier = Math.min(Math.max(0, (+col.dataset.tier || 1) - 1), state.bp.columns.length - 1);
-      openPanelTab('blockpass', 'bpRewards', '#rgBpTierSel');
+    if (hit.def.id === 'bpTier' || hit.def.id === 'bpTierNode' || hit.def.id === 'bpRewardTile') {
+      // ティア列 / ティア番号 / 報酬 1 個 → そのティアを選択して報酬エディタへ。
+      // 報酬 1 個の場合は Hyper 枠 / Free 枠 も判定して該当の編集欄へフォーカス
+      const col = hit.el.closest ? hit.el.closest('.SeasonPassTrackColumn') : null;
+      const tier = col ? (+col.dataset.tier || 1) : 1;
+      bpEditTier = Math.min(Math.max(0, tier - 1), state.bp.columns.length - 1);
+      let focusSel = '#rgBpTierSel';
+      if (hit.def.id === 'bpRewardTile') {
+        const slot = hit.el.closest('.SeasonPassTrackSlot');
+        focusSel = (slot && slot.classList.contains('SeasonPassTrackSlot-free'))
+          ? '#rgBpRType-f' : '#rgBpRType-h';
+      }
+      openPanelTab('blockpass', 'bpRewards', focusSel);
       renderBpRewardEditor();
       const sel = $('#rgBpTierSel');
       if (sel) sel.value = String(bpEditTier);
@@ -4195,6 +4424,7 @@
       ov.innerHTML = '<span class="rgRegionLabel"></span>';
       document.body.appendChild(ov);
     }
+    ov._target = el;   // スクロール / 再描画後に追従させるため対象を覚えておく
     const r = el.getBoundingClientRect();
     ov.style.display = 'block';
     ov.style.left = (r.left - 3) + 'px';
@@ -4205,12 +4435,27 @@
     if (lbl) lbl.textContent = label;
   }
 
-  function hideRegionOverlay() {
+  // ハイライト枠を対象要素の今の位置に合わせ直す。
+  // 対象が DOM から取り外された (画面切替 / 再描画で) 場合は枠を消す。
+  function syncRegionOverlay() {
     const ov = document.getElementById('rgRegionOverlay');
-    if (ov) ov.style.display = 'none';
+    if (!ov || ov.style.display === 'none') return;
+    const el = ov._target;
+    if (!el || !el.isConnected || el.getClientRects().length === 0) { hideRegionOverlay(); return; }
+    const r = el.getBoundingClientRect();
+    if (r.width <= 0 && r.height <= 0) { hideRegionOverlay(); return; }
+    ov.style.left = (r.left - 3) + 'px';
+    ov.style.top = (r.top - 3) + 'px';
+    ov.style.width = (r.width + 6) + 'px';
+    ov.style.height = (r.height + 6) + 'px';
   }
 
-  function openPanelTab(top, sub, focusSel) {
+  function hideRegionOverlay() {
+    const ov = document.getElementById('rgRegionOverlay');
+    if (ov) { ov.style.display = 'none'; ov._target = null; }
+  }
+
+  function openPanelTab(top, sub, focusSel, opts) {
     syncPanelTop(top);
     const pagesEl = $('.rgPages[data-top-page="' + top + '"]');
     if (!pagesEl) return;
@@ -4218,8 +4463,12 @@
     if (btn) btn.click();
     const panel = $('#rankgenPanel');
     if (panel) panel._curSub = sub;
-    if (top === 'store' && state.screen !== 'store') setScreen('store', { keepPanel: true });
-    if (top === 'blockpass' && state.screen !== 'blockpass') setScreen('blockpass', { keepPanel: true });
+    // soft = ゲーム画面は切替えずパネルだけ開く (上部タブの名前編集など
+    // タブ自身のクリックで画面遷移が起こる場合は画面を奪わない)
+    if (!(opts && opts.soft)) {
+      if (top === 'store' && state.screen !== 'store') setScreen('store', { keepPanel: true });
+      if (top === 'blockpass' && state.screen !== 'blockpass') setScreen('blockpass', { keepPanel: true });
+    }
     // モバイル: ゲーム画面の要素を編集しようとしたら下シートを開く
     // (縦持ち <=700px に加え、横持ちスマホ (高さ<=430・タッチ) もシートモード)
     if (window.matchMedia && window.matchMedia(
@@ -4229,8 +4478,15 @@
     }
     if (focusSel) {
       setTimeout(() => {
-        const el = $(focusSel);
+        let el = $(focusSel);
         if (!el) return;
+        // カスタムセレクト (ネイティブ select は非表示) の場合は
+        // 表示用の顔ボタン (.rgRSFace) を代わりにハイライト/フォーカスする
+        if (el.tagName === 'SELECT' && el.offsetParent === null) {
+          const wrap = el.closest('.rgRSWrap');
+          const face = wrap ? $('.rgRSFace', wrap) : null;
+          if (face) el = face;
+        }
         el.scrollIntoView({ block: 'center', behavior: 'smooth' });
         el.classList.add('rgFocusFlash');
         el.addEventListener('animationend', () => el.classList.remove('rgFocusFlash'), { once: true });
@@ -4242,6 +4498,20 @@
   function initEditorChrome() {
     let downPos = null;
     document.addEventListener('pointerdown', e => { downPos = { x: e.clientX, y: e.clientY }; }, true);
+
+    // ---- ハイライト枠の追従 (スクロール / リサイズ / 再描画で取り残されない) ----
+    // capture で拾うので内部スクローラー (Block Pass のトラック横スクロール等) にも対応
+    window.addEventListener('scroll', () => syncRegionOverlay(), { capture: true, passive: true });
+    window.addEventListener('resize', () => syncRegionOverlay());
+    // ゲーム画面の再描画 (画面切替 / タイル再構築) で対象要素が入れ替わったら枠を追従 or 消す
+    const rgCont = document.querySelector('.EverythingMenuContainer');
+    if (rgCont && typeof MutationObserver === 'function') {
+      new MutationObserver(() => syncRegionOverlay())
+        .observe(rgCont, { childList: true, subtree: true });
+    }
+    // 編集モードを OFF にした瞬間にも確実に枠を消す (マウスを動かすまで残るのを防ぐ)
+    const modeChk = $('#rgEditMode');
+    if (modeChk) modeChk.addEventListener('change', () => { if (!modeChk.checked) hideRegionOverlay(); });
 
     // ホバーでハイライト
     document.addEventListener('mousemove', (e) => {

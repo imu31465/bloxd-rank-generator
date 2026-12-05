@@ -19,7 +19,9 @@ track — then export the result as a PNG image.
      (name text, the original 11-colour palette plus a custom
      H/S/L-slider colour picker, HyperRank badge on/off, badge gradient
      colours, nametag background colour), 配色 (page gradient and perk
-     colours with H/S/L sliders + 6 presets), スキン (all 11 cosmetic
+     colours with H/S/L sliders + 6 presets, plus whole-screen background
+     colours — top/bottom for a vertical gradient — and Block Pass theme
+     colours: progress gold, tier node, unreached road), スキン (all 11 cosmetic
      slots and pets), 特典 (the game perk comparison groups), タイル (the
      small perk tiles on the detail page), タイル特典 (the perk list
      inside each rank tile on the store home), BP紹介 (the Block Pass
@@ -36,13 +38,22 @@ track — then export the result as a PNG image.
    a dashed highlight with a label (the nametag highlight tracks the real
    3D nametag, even while rotating); click it and the left panel jumps to
    (and flashes) the matching input. The wheel scrolls the Block Pass
-   reward track horizontally, like the game.
+   reward track horizontally, like the game. The highlight box follows its
+   element through scrolls and re-renders instead of getting stuck, and
+   clears when the screen changes. Editable down to small parts: top menu
+   tabs (name + Block Pass emoji), everything inside each rank tile
+   (title, subscribe label, discount badge, price, perk list, character
+   preview), every Block Pass header part (tier badge, XP bar text, next
+   tier, time left, hint, guest note), ticket names, single tier rewards
+   (Hyper or Free rail) and tier numbers.
 5. Direct manipulation: fields that hold several items — perk tiles, rank
    tiles, perk groups, Block Pass teaser rewards and Block Pass track
    columns, plus every list row in the panel — can be reordered by
    dragging (drag the ⠿ grip in panel rows; drag the item itself in the
    game view, while 編集 mode is on), and right-clicking an item
-   duplicates it.
+   duplicates it. Right-clicking also offers ランダム生成 scoped to the
+   smallest part under the cursor (a single tier reward, one tab name,
+   one perk row, …).
 6. Every dropdown is a custom menu with previews — images for cosmetic
    and character choices, icon previews for icon/type pickers, colour
    swatches for styles, effects and XP multipliers — so you can see what
@@ -77,7 +88,10 @@ The 3D character preview reproduces the original renderer closely:
 The store home and Block Pass screens are built from the original DOM and
 CSS (captured from the live game): the same section dividers, gem bundle
 tiles, rank tile layout, reward track with its sticky final-reward column,
-tickets, tier nodes and road progress.
+tickets, tier nodes and road progress. The rank tiles on the store home
+match the current live game: both the SuperRank and HyperRank tiles show
+the 3D character preview on the right with its nametag, and the two tiles
+share the same height.
 
 While the editor panel is open, the game view is uniformly scaled so both
 fit side by side; PNG export temporarily restores the full-size layout so

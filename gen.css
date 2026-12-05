@@ -500,31 +500,34 @@ html.rgPanel .EverythingMenuContainer {
 /* ===================== ストアトップのランクタイル (スナップショット) ===================== */
 #rankgenRankTiles { display: contents; }
 .HyperRankStageLive .RankGenTileSnapshot { width: 100%; height: 100%; object-fit: contain; }
-/* Super タイル (本家 StoreSuperRankTile) はライブステージではなく
-   本家 StoreSuperRankArt と同じ位置 (右側 38%) にスナップショットを配置。
-   本家の「.StoreHyperRankTile 内のステージ幅」規則が無印 Super には効かないため、
-   ステージを置くと幅計算が破綻して 1px 未満の帯に潰れる。
-   本家のアート要素は div (背景) で top/bottom 間で引き伸ばされるが、
-   img は置換要素のため引き伸ばされない → 高さ 88% を明示指定する。 */
-.StoreSuperRankTile > .StoreSuperRankArt.RankGenTileSnapshot {
-  position: absolute;
-  right: 3%; top: 8%; bottom: auto;
-  width: 38%; height: 88%;
-  object-fit: contain;
-  image-rendering: auto;
+/* 本家 (2026-12) と同じく、Super / Hyper どちらのランクタイルにも右側に
+   3D キャラプレビューのステージを置き、高さも両タイルで統一する。
+   (本家CSSの「.StoreHyperRankTile 内のステージ幅」規則は Hyper 専用のため、
+    無印 Super にはここで同一の配置を当てる) */
+.StoreSuperRankTile.StoreHyperRankTile { height: 22rem; }   /* 念のため明示 (本家と同一値) */
+.StoreSuperRankTile:not(.StoreHyperRankTile) {
+  align-items: stretch;
+  flex-direction: row;
+  justify-content: space-between;
+  height: 22rem;   /* Hyper タイル (22rem) と統一 → ランク行の高さが揃う */
 }
-/* 縦持ち (本家 .StorePortrait .StoreSuperRankTile と同一):
-   アート幅は 32% に縮小し、特典リスト (.StorePerks 相当) は 1 列に折り返す。
-   2 列のままでは max-content + nowrap のグリッドがコンテンツ枠 (68%) を
-   あふれてアートの下に潜り込み、「Block Pass extra rewa…」のように欠ける。 */
-.StorePortrait .StoreSuperRankTile > .StoreSuperRankArt.RankGenTileSnapshot {
-  width: 32%;
+.StoreSuperRankTile:not(.StoreHyperRankTile) .StoreTileContent { flex: 1 1; max-width: none; }
+.StoreSuperRankTile:not(.StoreHyperRankTile) .StoreHyperRankTileStage {
+  flex: none; order: 1; padding-bottom: 1rem; width: 34%;
 }
+.StoreCompact .StoreSuperRankTile:not(.StoreHyperRankTile) { height: 19rem; }   /* 本家 Hyper の Compact と同一 */
+.StorePortrait .StoreSuperRankTile:not(.StoreHyperRankTile) { height: 27rem; }  /* 本家 Hyper の Portrait と同一 */
+/* 縦持ち (本家 Hyper タイルと同一の縦持ち挙動を無印 Super にも):
+   特典は 3行 +「…& N more」だけ表示し、ステージの余白を詰める */
 .StorePortrait .StoreSuperRankTile:not(.StoreHyperRankTile) .HyperRankTilePerks {
-  font-size: 1.35rem;
+  font-size: 1.25rem;
   gap: .2rem;
   grid-template-columns: max-content;
+  margin-top: auto;
 }
+.StorePortrait .StoreSuperRankTile:not(.StoreHyperRankTile) .HyperRankTilePerks li:nth-child(n+4):not(:last-child) { display: none; }
+.StorePortrait .StoreSuperRankTile:not(.StoreHyperRankTile) .StoreHyperRankTileStage { padding-bottom: .4rem; }
+.StorePortrait .StoreSuperRankTile:not(.StoreHyperRankTile) .StoreHyperRankTileStage .HyperRankStageLive { left: -50%; }
 
 /* ===================== ホバー領域ハイライト (Canva風) ===================== */
 #rgRegionOverlay {
