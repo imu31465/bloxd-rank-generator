@@ -810,3 +810,71 @@ html.rgPanelResizing .EverythingMenuContainer { pointer-events: none; }
 .rgEmojiBtn:hover { color: #fff; border-color: var(--rgDim); }
 .rgEmojiBtn.on { color: #fff; border-color: var(--rgAccent); background: #2b355a; box-shadow: 0 0 0 1px var(--rgAccent) inset; }
 .rgEmojiBtn[data-emoji=""], .rgEmojiBtn[data-emoji="__custom"] { font-size: .72rem; }
+
+/* ===================== モバイル (max-width: 700px): 下シート式エディタ ===================== */
+/* シート開閉ボタン (デスクトップでは非表示) */
+.rgSheetTgl {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 1.45rem;
+  height: 1.45rem;
+  background: var(--rgBg);
+  color: var(--rgDim);
+  border: 1px solid var(--rgBorderSoft);
+  border-radius: .3rem;
+  cursor: pointer;
+}
+.rgSheetTgl svg { width: .8rem; height: .8rem; display: block; }
+.rgSheetTgl:active { color: #fff; }
+
+@media (max-width: 700px) {
+  /* ゲーム画面は縮小せず画面幅いっぱいに (本家CSSが画面幅でレイアウトするため) */
+  html.rgPanel .EverythingMenuContainer {
+    left: 0 !important;
+    transform: none !important;
+  }
+  /* ゲーム画面: 長押しでのテキスト選択 / コールアウトを無効化 */
+  .EverythingMenuContainer {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  /* パネル = 下シート (閉じるとヘッダー2行分だけ表示) */
+  #rankgenPanel {
+    top: auto; left: 0; right: 0; bottom: 0;
+    width: 100%;
+    height: calc(62% + env(safe-area-inset-bottom, 0px));
+    min-height: 15rem;
+    border-right: 0;
+    border-top: 2px solid var(--rgBorder);
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, .55);
+    transform: translateY(calc(100% - 3.15rem - env(safe-area-inset-bottom, 0px)));
+    transition: transform .22s ease;
+  }
+  html.rgSheetOpen #rankgenPanel { transform: none; }
+  #rgPanelGrip { display: none; }
+  .rgSheetTgl { display: inline-flex; }
+  html.rgSheetOpen .rgSheetTgl { color: var(--rgGold); border-color: var(--rgGold); }
+  html.rgSheetOpen .rgSheetTgl svg { transform: rotate(180deg); }
+  /* ヘッダーは折りたたみ時のバーに収まるよう紧凑に */
+  .rgHead { padding: .4rem .55rem .44rem; gap: .2rem; }
+  .rgHeadIcon { width: 1.02rem; height: 1.02rem; }
+  .rgHeadTitle { font-size: .66rem; }
+  .rgHeadSub { font-size: .54rem; }
+  .rgLangBtn { font-size: .56rem; padding: .17rem .3rem; }
+  .rgEditTgl { font-size: .56rem; padding: .12rem .3rem; }
+  /* タブ類も紧凑に */
+  .rgTopTab { padding: .48rem .2rem; font-size: .8rem; }
+  .rgTab { padding: .4rem .34rem; font-size: .6rem; }
+  /* 保存ドックは折りたたみヘッダーの上に浮かせる */
+  #rgSaveDock { right: .55rem; bottom: calc(3.3rem + env(safe-area-inset-bottom, 0px)); }
+  #rgSaveDock .rgDockMain { min-width: 6.2rem; font-size: .9rem; }
+  #rgSaveDock .rgDockRow { min-width: 10.5rem; font-size: .8rem; padding: .45rem .6rem; }
+  /* 操作ボタン (画像保存 / ランダム / リセット) は指で押しやすく */
+  .rgActions { padding: .5rem .55rem calc(.55rem + env(safe-area-inset-bottom, 0px)); gap: .4rem; }
+  .rgActions .rgBtn { font-size: .85rem; flex: 1 1 0; }
+  /* トーストはシートに隠れないよう上寄りに */
+  #rgToastHost { top: .4rem !important; right: .4rem !important; }
+}

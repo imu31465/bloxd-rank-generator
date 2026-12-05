@@ -49,6 +49,19 @@
     'ドラッグで幅を変更': { ja: 'ドラッグで幅を変更', en: 'Drag to resize' },
     'ダブルクリックで初期幅に戻す': { ja: 'ダブルクリックで初期幅に戻す', en: 'Double-click to reset width' },
     '初期幅に戻しました': { ja: '初期幅に戻しました', en: 'Panel width reset' },
+    'エディタを開く': { ja: 'エディタを開く', en: 'Open editor' },
+    'エディタを閉じる': { ja: 'エディタを閉じる', en: 'Close editor' },
+    // ---- 詳細ページの細かい部品 (特典タイル / ゲーム特典) ----
+    'タイルのアイコン': { ja: 'タイルのアイコン', en: 'Tile icon' },
+    'タイルのテキスト': { ja: 'タイルのテキスト', en: 'Tile text' },
+    '特典行のアイコン': { ja: '特典行のアイコン', en: 'Perk icon' },
+    '特典行のテキスト': { ja: '特典行のテキスト', en: 'Perk text' },
+    '特典行のFree値': { ja: '特典行のFree値', en: 'Perk Free value' },
+    '特典行のランク値': { ja: '特典行のランク値', en: 'Perk rank value' },
+    '特典行': { ja: '特典行', en: 'Perk row' },
+    'グループ見出し': { ja: 'グループ見出し', en: 'Group heading' },
+    '特典グループ': { ja: '特典グループ', en: 'Perk group' },
+    'ゲーム特権リスト': { ja: 'ゲーム特権リスト', en: 'Game perk limits' },
     '削除': { ja: '削除', en: 'Delete' },
     '保存': { ja: '保存', en: 'Save' },
     'ランダム': { ja: 'ランダム', en: 'Random' },
@@ -1863,7 +1876,7 @@
     // 保存状態テキストは固定幅 → テキストが変わってもタイトルが折り返し↔復帰を繰り返さない。
     return `
     <div class="rgHead">\
-<div class="rgHeadRow"><svg viewBox="0 0 512 512" class="rgHeadIcon"><path fill="currentColor" d="M404.7 216.1c12.3-39.7-5.1-82.7-41-101.9L288 75.9V32c0-17.7-14.3-32-32-32s-32 14.3-32 32V67.1l-87.6 20.7c-37.3 8.8-58.9 46.9-47.7 83.4 5.8 18.9 5.5 39.1-.8 57.9L73.9 320.6c-10.2 32.7 3.2 68.1 32.6 83.7l82.9 43.9c21.8 11.5 45.4 18.9 69.7 21.8v8.2c0 17.7 14.3 32 32 32s32-14.3 32-32v-8.2c24.3-2.9 47.9-10.3 69.7-21.8l82.9 43.9c29.4-15.6 42.8-51 32.6-83.7l-14.1-91.5c-6.2-18.8-6.5-39-.7-57.9zM256 320c-44.2 0-80-35.8-80-80s35.8-80 80-80 80 35.8 80 80-35.8 80-80 80z"/></svg><b class="rgHeadTitle">Rank Generator</b><span class="rgLang" id="rgLangBtns" title="Language / 言語"><button class="rgLangBtn${LANG === 'ja' ? ' on' : ''}" data-lang="ja" type="button">JA</button><button class="rgLangBtn${LANG === 'en' ? ' on' : ''}" data-lang="en" type="button">EN</button></span><label class="rgCheck rgEditTgl" title="${t('編集できる場所をホバーでハイライト')}"><input type="checkbox" id="rgEditMode" checked><span>${t('編集')}</span></label><a class="rgHeadGit" href="https://github.com/imu31465/bloxd-rank-generator" target="_blank" rel="noopener noreferrer" title="${t('GitHub リポジトリ')}" aria-label="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a></div>\
+<div class="rgHeadRow"><svg viewBox="0 0 512 512" class="rgHeadIcon"><path fill="currentColor" d="M404.7 216.1c12.3-39.7-5.1-82.7-41-101.9L288 75.9V32c0-17.7-14.3-32-32-32s-32 14.3-32 32V67.1l-87.6 20.7c-37.3 8.8-58.9 46.9-47.7 83.4 5.8 18.9 5.5 39.1-.8 57.9L73.9 320.6c-10.2 32.7 3.2 68.1 32.6 83.7l82.9 43.9c21.8 11.5 45.4 18.9 69.7 21.8v8.2c0 17.7 14.3 32 32 32s32-14.3 32-32v-8.2c24.3-2.9 47.9-10.3 69.7-21.8l82.9 43.9c29.4-15.6 42.8-51 32.6-83.7l-14.1-91.5c-6.2-18.8-6.5-39-.7-57.9zM256 320c-44.2 0-80-35.8-80-80s35.8-80 80-80 80 35.8 80 80-35.8 80-80 80z"/></svg><b class="rgHeadTitle">Rank Generator</b><span class="rgLang" id="rgLangBtns" title="Language / 言語"><button class="rgLangBtn${LANG === 'ja' ? ' on' : ''}" data-lang="ja" type="button">JA</button><button class="rgLangBtn${LANG === 'en' ? ' on' : ''}" data-lang="en" type="button">EN</button></span><label class="rgCheck rgEditTgl" title="${t('編集できる場所をホバーでハイライト')}"><input type="checkbox" id="rgEditMode" checked><span>${t('編集')}</span></label><a class="rgHeadGit" href="https://github.com/imu31465/bloxd-rank-generator" target="_blank" rel="noopener noreferrer" title="${t('GitHub リポジトリ')}" aria-label="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a><button type="button" class="rgSheetTgl" id="rgSheetTgl" aria-label="${t('エディタを開く')}" title="${t('エディタを開く')} / ${t('エディタを閉じる')}"><svg viewBox="0 0 320 512" aria-hidden="true"><path fill="currentColor" d="M182.6 137.4c-12.5-12.5-32.8-12.5-45.3 0l-96 96c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L160 205.3l73.4 73.4c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3l-96-96zm96 128-96 96c-12.5 12.5-32.8 12.5-45.3 0l-96-96c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0L160 306.7l73.4-73.4c12.5-12.5 32.8-12.5 45.3 0s12.5 32.8 0 45.3z"/></svg></button></div>\
 <div class="rgHeadRow rgHeadSub"><small>${t('BLOXD.IO (非公式)')}</small><span class="rgSaveState" id="rgSaveState">${t('自動保存 ON')}</span></div></div>
     <div class="rgTopTabs">
       <button class="rgTopTab on" data-top="store">${t('Store')}</button>
@@ -2939,7 +2952,14 @@
     promoCounts: ['16 Items', '12 Items', '20 Items', '8 Items'],
     promoCtas: ['View in Store', 'Get the Pack', 'See Details'],
     srCtas: ['Get It Now!', 'Get perks!', 'Subscribe!'],
-    srSubs: ['Get perks and help support the development of Bloxd!', 'Subscribe and support the devs!', 'Get perks and support Bloxd!']
+    srSubs: ['Get perks and help support the development of Bloxd!', 'Subscribe and support the devs!', 'Get perks and support Bloxd!'],
+    // 詳細ページの細かい部品用 (特典グループ / 特典行 / 特典タイル)
+    groupTitles: ['Survival & Classic', 'SMP', 'Skyblock', 'Bedwars', 'Creative', 'All games', 'Minigames', 'Economy', 'Lobby perks'],
+    groupSubs: ['', '', '', 'All modes', 'Includes Skyblock worlds', 'Every game mode'],
+    perkLabels: ['Homes', 'Protectors', 'Offline protection', 'Map votes', 'Friends', 'Market listings', 'Buy orders', 'Plots', 'Chest slots', 'Warps', 'Team size', 'Render distance', 'Private worlds', 'Priority queue', 'Chat colours'],
+    perkSubs: ['', '', '', 'per day', 'at once', 'total', 'max'],
+    tileTitles: ['Colourful names', 'Unlock capes', 'Custom chat', 'Fancy hats', 'Emotes', 'Pet friends', '2× XP', 'SuperGems bonus', 'Aurora skin', 'Party effects', 'No adverts', 'Discord role'],
+    tileSubs: ["Pick your name's colour", 'Wear any cape', 'Chat in style', 'Stand out from the crowd', 'Express yourself', 'A loyal companion', 'Level up faster', 'Earn extra gems', 'Shimmer and shine', 'Celebrate in style', 'Ad-free forever', 'Join the community']
   };
   // 他のランクと重複しないランク名を 1 個抽選
   function randRankTitle(self) {
@@ -2958,11 +2978,7 @@
   // ランク内のリスト (特典グループ / 特典タイル / タイル特典 / BP紹介) のアイコンと数値
   function randomizeRankLists(rank) {
     for (const g of rank.groups || []) {
-      for (const it of g.items || []) {
-        if (Math.random() < 0.4) it.icon = randIcon();
-        it.free = pick(RAND_WORDS.frees);
-        it.hyper = pick(RAND_WORDS.hypers);
-      }
+      randomizeGroupItems(g);
     }
     for (const tl of rank.tiles || []) if (Math.random() < 0.5) tl.icon = randIcon();
     for (const p of rank.tilePerks || []) if (Math.random() < 0.5) p.icon = randIcon();
@@ -2971,6 +2987,20 @@
       for (const rw of rank.bp.rewards || []) if (!rw.aurora && imgs.length && Math.random() < 0.6) rw.img = pick(imgs);
       for (const f of rank.bp.facts || []) if (Math.random() < 0.4) f.icon = randIcon();
     }
+  }
+  // 特典グループ 1 個分 (見出しは変えずアイコンと数値を引き直し)
+  function randomizeGroupItems(g) {
+    for (const it of g.items || []) {
+      if (Math.random() < 0.4) it.icon = randIcon();
+      it.free = pick(RAND_WORDS.frees);
+      it.hyper = pick(RAND_WORDS.hypers);
+    }
+  }
+  // 特典タイルの文言 (タイトル / 補足 / 芸色) だけ引き直し
+  function randomizeTileText(tl) {
+    tl.title = pick(RAND_WORDS.tileTitles);
+    tl.sub = Math.random() < 0.75 ? pick(RAND_WORDS.tileSubs) : (tl.sub || '');
+    tl.rainbow = Math.random() < 0.25;
   }
   // 1 個のランクを丸ごとランダム (ウォレット / スキン / ネームタグなど外側の物は触らない)
   function randomizeRank(rank) {
@@ -3174,6 +3204,73 @@
         return true;
       }
       case 'bpUnlock': state.bp.header.unlockPrice = pick(RAND_WORDS.unlockPrices); return true;
+      // ---- 詳細ページの細かい部品: 特典タイル 1 個 / アイコン / テキスト ----
+      case 'tileIcon': {
+        const tl = rank.tiles[tileIndexOf(el)];
+        if (!tl) return false;
+        tl.icon = randIcon();
+        return true;
+      }
+      case 'tileText': {
+        const tl = rank.tiles[tileIndexOf(el)];
+        if (!tl) return false;
+        randomizeTileText(tl);
+        return true;
+      }
+      case 'tileUnit': {
+        const tl = rank.tiles[tileIndexOf(el)];
+        if (!tl) return false;
+        tl.icon = randIcon();
+        randomizeTileText(tl);
+        return true;
+      }
+      // ---- 詳細ページの細かい部品: 特典グループ / 特典行 / 行内の値 ----
+      case 'benefitRowIcon': {
+        const loc = benefitLocOf(el);
+        if (!loc || !loc.item) return false;
+        loc.item.icon = randIcon();
+        return true;
+      }
+      case 'benefitRowText': {
+        const loc = benefitLocOf(el);
+        if (!loc || !loc.item) return false;
+        loc.item.label = pick(RAND_WORDS.perkLabels);
+        if (Math.random() < 0.4) loc.item.sub = pick(RAND_WORDS.perkSubs);
+        return true;
+      }
+      case 'benefitRowFree': {
+        const loc = benefitLocOf(el);
+        if (!loc || !loc.item) return false;
+        loc.item.free = pick(RAND_WORDS.frees);
+        return true;
+      }
+      case 'benefitRowHyper': {
+        const loc = benefitLocOf(el);
+        if (!loc || !loc.item) return false;
+        loc.item.hyper = pick(RAND_WORDS.hypers);
+        return true;
+      }
+      case 'benefitRow': {
+        const loc = benefitLocOf(el);
+        if (!loc || !loc.item) return false;
+        if (Math.random() < 0.6) loc.item.icon = randIcon();
+        loc.item.free = pick(RAND_WORDS.frees);
+        loc.item.hyper = pick(RAND_WORDS.hypers);
+        return true;
+      }
+      case 'benefitGroupTitle': {
+        const g = rank.groups[benefitGroupIndexOf(el)];
+        if (!g) return false;
+        g.title = pick(RAND_WORDS.groupTitles);
+        g.sub = pick(RAND_WORDS.groupSubs);
+        return true;
+      }
+      case 'benefitGroup': {
+        const g = rank.groups[benefitGroupIndexOf(el)];
+        if (!g) return false;
+        randomizeGroupItems(g);
+        return true;
+      }
       case 'bgGrad': randomizeRankColors(rank); return true;
     }
     return false;
@@ -3278,8 +3375,13 @@
   // 開いてるランク = ストアの詳細ページを表示中
   function rankOpen() { return state.screen === 'store' && state.storeView === 'detail'; }
   // ランダム対象を決める (hit = 編集領域, dup = 複製対象 → より狭い方を優先)
+  // 細分化された領域 (特典行 / タイル内パーツ等) は行単位の複製より狭いので領域を優先する
+  const FINE_REGION_IDS = ['rankPerks', 'ntHot',
+    'tileIcon', 'tileText', 'tileUnit',
+    'benefitRowIcon', 'benefitRowText', 'benefitRowFree', 'benefitRowHyper', 'benefitRow',
+    'benefitGroupTitle', 'benefitGroup'];
   function randScopeFor(hit, dup) {
-    if (hit && (hit.def.id === 'rankPerks' || hit.def.id === 'ntHot')) {
+    if (hit && FINE_REGION_IDS.indexOf(hit.def.id) >= 0) {
       return { kind: 'region', id: hit.def.id, el: hit.el, label: t(hit.def.label) };
     }
     if (dup) {
@@ -3307,11 +3409,11 @@
     randomizeAll();
   }
   // 左下のランダムボタン / 保存ドックの「ランダム生成」:
-  // 開いてるランクがあればそれだけ、無ければ全体
+  // スキン・コスメ・ネームタグなどキャラクター側も全部引き直す
+  // (開いてるランクがあればそのランク基準。何も開いて無ければ全体)
   function randomButton() {
-    const sc = randScopeFor(null, null);
-    runScopedRandom(sc);
-    const label = sc.kind === 'all' ? t('全体') : activeRank().title;
+    randomizeAll();
+    const label = rankOpen() ? activeRank().title : t('全体');
     showToast((label ? label + ' ' : '') + t('をランダムにしました'));
   }
 
@@ -3641,6 +3743,34 @@
     hot.style.height = Math.max(4, f.h * ch + PAD_Y * 2) + 'px';
   }
 
+  // ---- 詳細ページの細かい部品 → データ特定 (特典タイル / 特典グループ / 特典行) ----
+  // #rankgenTiles 内の何番目の特典タイルか
+  function tileIndexOf(el) {
+    const tile = el && el.closest ? el.closest('#rankgenTiles > .HyperRankPerkTile') : null;
+    if (!tile || !tile.parentElement) return -1;
+    const sibs = Array.from(tile.parentElement.children).filter(c => c.classList.contains('HyperRankPerkTile'));
+    return sibs.indexOf(tile);
+  }
+  // 特典行 → { g, i, group, item } (セクション内の位置)
+  function benefitLocOf(el) {
+    const li = el && el.closest ? el.closest('.HyperRankGameBenefit') : null;
+    const sec = li ? li.closest('.HyperRankGameBenefitGroup') : null;
+    if (!sec || !sec.parentElement) return null;
+    const groups = Array.from(sec.parentElement.children).filter(c => c.classList.contains('HyperRankGameBenefitGroup'));
+    const g = groups.indexOf(sec);
+    const items = Array.from(sec.querySelectorAll(':scope > ul > li'));
+    const i = items.indexOf(li);
+    const rank = activeRank();
+    if (!rank || !rank.groups[g]) return null;
+    return { g, i, group: rank.groups[g], item: rank.groups[g].items[i] || null };
+  }
+  // セクション → グループ番号
+  function benefitGroupIndexOf(el) {
+    const sec = el && el.closest ? el.closest('.HyperRankGameBenefitGroup') : null;
+    if (!sec || !sec.parentElement) return -1;
+    return Array.from(sec.parentElement.children).filter(c => c.classList.contains('HyperRankGameBenefitGroup')).indexOf(sec);
+  }
+
   const EDIT_REGIONS = [
     // Store 詳細ページ
     { id: 'title', sel: '#rankgenTitleBox', label: 'ランク名', tab: ['store', 'basic'], focus: '#rgTitle' },
@@ -3656,9 +3786,21 @@
     // ネームタグ実位置のホット領域 (ランク/名前の編集) — ステージより先に判定
     { id: 'ntHot', sel: '#rgNtHot', label: 'ネームタグ / ランク', tab: ['store', 'nametag'], focus: '#rgNametag' },
     { id: 'stage', sel: '.HyperRankStageLive, #rankgenStage3d', label: 'スキン / コスメ', tab: ['store', 'skin'] },
+    // ゲーム特典は細かい部品から判定 (行の各部 → 行 → グループ見出し → グループ → エリア全体)
+    { id: 'benefitRowIcon', sel: '#rankgenBenefitGroups .HyperRankGameBenefit .HyperRankPerkIcon', label: '特典行のアイコン', tab: ['store', 'benefits'], focus: '#rgGroups' },
+    { id: 'benefitRowText', sel: '#rankgenBenefitGroups .HyperRankGameBenefit .HyperRankGameBenefitText', label: '特典行のテキスト', tab: ['store', 'benefits'], focus: '#rgGroups' },
+    { id: 'benefitRowFree', sel: '#rankgenBenefitGroups .HyperRankGameBenefit .HyperRankGameBenefitFree', label: '特典行のFree値', tab: ['store', 'benefits'], focus: '#rgGroups' },
+    { id: 'benefitRowHyper', sel: '#rankgenBenefitGroups .HyperRankGameBenefit .HyperRankGameBenefitHyper', label: '特典行のランク値', tab: ['store', 'benefits'], focus: '#rgGroups' },
+    { id: 'benefitRow', sel: '#rankgenBenefitGroups .HyperRankGameBenefit', label: '特典行', tab: ['store', 'benefits'], focus: '#rgGroups' },
+    { id: 'benefitGroupTitle', sel: '#rankgenBenefitGroups .HyperRankGameBenefitGroupTitle', label: 'グループ見出し', tab: ['store', 'benefits'], focus: '#rgGroups' },
+    { id: 'benefitGroup', sel: '#rankgenBenefitGroups .HyperRankGameBenefitGroup', label: '特典グループ', tab: ['store', 'benefits'], focus: '#rgGroups' },
     { id: 'benefits', sel: '#rankgenBenefitGroups', label: 'ゲーム特典', tab: ['store', 'benefits'], focus: '#rgGroups' },
     // #rankgenTiles は display:contents (箱なし) だと offsetParent 判定から外れるため
     // 実体のあるタイル要素 (.HyperRankPerkTile) を直接対象にする
+    // 特典タイル (Colourful names 等) もタイル 1 個 / アイコン / テキスト単位で判定
+    { id: 'tileIcon', sel: '#rankgenTiles > .HyperRankPerkTile > .HyperRankPerkIcon', label: 'タイルのアイコン', tab: ['store', 'tiles'], focus: '#rgTilesEdit' },
+    { id: 'tileText', sel: '#rankgenTiles > .HyperRankPerkTile > .HyperRankPerkText', label: 'タイルのテキスト', tab: ['store', 'tiles'], focus: '#rgTilesEdit' },
+    { id: 'tileUnit', sel: '#rankgenTiles > .HyperRankPerkTile', label: '特典タイル', tab: ['store', 'tiles'], focus: '#rgTilesEdit' },
     { id: 'tiles', sel: '#rankgenTiles > *', label: '特典タイル', tab: ['store', 'tiles'], focus: '#rgTilesEdit' },
     // Block Pass 紹介タイルの中身は 1 個ずつ判定 (タイル全体より先にヒットさせる)
     { id: 'bpTeaserTitle', sel: '#rankgenBpTitle', label: 'Block Pass 紹介タイトル', tab: ['store', 'bpTeaser'], focus: '#rgBpTitle' },
@@ -3749,6 +3891,30 @@
       openPanelTab('store', 'bpTeaser', i >= 0 ? '#rgFactsEdit .rgItem[data-rsdup="fact:' + i + '"]' : '#rgFactsEdit');
       return;
     }
+    if (hit.def.id === 'tileIcon' || hit.def.id === 'tileText' || hit.def.id === 'tileUnit') {
+      // 特典タイル 1 個 → そのタイルの行を開いてハイライト
+      const i = tileIndexOf(hit.el);
+      openPanelTab('store', 'tiles', i >= 0 ? '#rgTilesEdit .rgItem[data-rsdup="tile:' + i + '"]' : '#rgTilesEdit');
+      return;
+    }
+    if (hit.def.id === 'benefitRowIcon' || hit.def.id === 'benefitRowText' ||
+        hit.def.id === 'benefitRowFree' || hit.def.id === 'benefitRowHyper' ||
+        hit.def.id === 'benefitRow') {
+      // 特典行 1 個 → その行を開いてハイライト
+      const loc = benefitLocOf(hit.el);
+      if (loc && loc.item) {
+        openPanelTab('store', 'benefits', '#rgGroups .rgItem[data-rsdup="groupItem:' + loc.g + ':' + loc.i + '"]');
+        return;
+      }
+    }
+    if (hit.def.id === 'benefitGroupTitle' || hit.def.id === 'benefitGroup') {
+      // 特典グループ 1 個 → そのグループの行を開いてハイライト
+      const g = benefitGroupIndexOf(hit.el);
+      if (g >= 0) {
+        openPanelTab('store', 'benefits', '#rgGroups .rgGroup[data-rsdup="group:' + g + '"]');
+        return;
+      }
+    }
     openPanelTab(hit.def.tab[0], hit.def.tab[1], hit.def.focus);
   }
 
@@ -3756,7 +3922,9 @@
   const GAME_DUP_TARGETS = [
     { sel: '#rankgenTiles > .HyperRankPerkTile', spec: i => 'tile:' + i, label: () => t('特典タイル') },
     { sel: '#rankgenRankTiles > [data-ranktile]', spec: i => 'rank:' + i, label: () => t('ランクタイル') },
-    { sel: '#rankgenBenefitGroups > .HyperRankGameBenefitGroup', spec: i => 'group:' + i, label: () => t('ゲーム特典') },
+    // 特典行 1 個 (グループ全体より先に判定)
+    { sel: '#rankgenBenefitGroups .HyperRankGameBenefit', spec: (i, el) => 'groupItem:' + benefitGroupIndexOf(el) + ':' + i, label: () => t('特典行') },
+    { sel: '#rankgenBenefitGroups > .HyperRankGameBenefitGroup', spec: i => 'group:' + i, label: () => t('特典グループ') },
     { sel: '#rankgenBpRewards > .SeasonPassRewardTile', spec: i => 'bpReward:' + i, label: () => t('Block Pass 紹介報酬') },
     { sel: '.SeasonPassTrackScroller .SeasonPassTrackColumn', spec: i => 'bpTier:' + i, label: () => t('ティア報酬') }
   ];
@@ -3768,7 +3936,7 @@
       const sibs = Array.from(el.parentElement.children).filter(c => c.matches(d.sel));
       const i = sibs.indexOf(el);
       if (i < 0) continue;
-      return { spec: d.spec(i), label: d.label() };
+      return { spec: d.spec(i, el), label: d.label() };
     }
     // ネームタグ上 → 選択中のネームタグランク
     const hot = document.getElementById('rgNtHot');
@@ -3860,6 +4028,10 @@
     if (panel) panel._curSub = sub;
     if (top === 'store' && state.screen !== 'store') setScreen('store', { keepPanel: true });
     if (top === 'blockpass' && state.screen !== 'blockpass') setScreen('blockpass', { keepPanel: true });
+    // モバイル: ゲーム画面の要素を編集しようとしたら下シートを開く
+    if (window.matchMedia && window.matchMedia('(max-width: 700px)').matches) {
+      document.documentElement.classList.add('rgSheetOpen');
+    }
     if (focusSel) {
       setTimeout(() => {
         const el = $(focusSel);
@@ -3943,6 +4115,120 @@
         exportPng();
       }
     });
+
+    // ============================= モバイル / タッチ操作 =============================
+    // 下シート開閉 (シートのヘッダー行 or 専用ボタン)
+    document.addEventListener('click', (e) => {
+      const tgl = e.target.closest ? e.target.closest('#rgSheetTgl') : null;
+      if (tgl) {
+        document.documentElement.classList.toggle('rgSheetOpen');
+        return;
+      }
+      // ヘッダー行の余白タップでも開閉 (ボタン類は除く)
+      const head = e.target.closest ? e.target.closest('#rankgenPanel .rgHead') : null;
+      if (head && !e.target.closest('button,input,a,label,select')) {
+        document.documentElement.classList.toggle('rgSheetOpen');
+      }
+    });
+
+    // タッチ長押し = 右クリック相当 (コンテキストメニューを開く)
+    let lpTimer = null, lpTgt = null, lpXY = null, lpFired = false;
+    document.addEventListener('touchstart', (e) => {
+      const tc = e.touches[0];
+      if (!tc || e.touches.length !== 1 ||
+          (tc.target.closest && tc.target.closest('#rankgenPanel,#rgSaveDock,#rgRSMenu,#rgDialog,#rgCMenu,#rgToastHost'))) {
+        clearTimeout(lpTimer); lpTimer = null; return;
+      }
+      lpTgt = tc.target; lpXY = { x: tc.clientX, y: tc.clientY }; lpFired = false;
+      clearTimeout(lpTimer);
+      lpTimer = setTimeout(() => {
+        lpTimer = null; lpFired = true;
+        const ev = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: lpXY.x, clientY: lpXY.y, button: 2 });
+        lpTgt.dispatchEvent(ev);
+      }, 480);
+    }, { passive: true, capture: true });
+    document.addEventListener('touchmove', (e) => {
+      if (!lpTimer || !lpXY) return;
+      const tc = e.touches[0];
+      if (!tc || Math.hypot(tc.clientX - lpXY.x, tc.clientY - lpXY.y) > 12) { clearTimeout(lpTimer); lpTimer = null; }
+    }, { passive: true, capture: true });
+    ['touchend', 'touchcancel'].forEach(tn => document.addEventListener(tn, () => {
+      if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; }
+    }, { passive: true, capture: true }));
+
+    // 併発防止: 短時間に contextmenu が 2 回来たら 2 回目を無視
+    let lastCtxAt = 0;
+    document.addEventListener('contextmenu', (e) => {
+      const now = Date.now();
+      if (now - lastCtxAt < 350) { e.preventDefault(); e.stopPropagation(); return; }
+      lastCtxAt = now;
+    }, { capture: true });
+
+    // タッチ: HTML5 D&D (ドラッグ並べ替え) が効かないためポインタ操作で代替
+    // (.rgDrag ハンドル / ゲーム画面の並べ替え対象を擬似 dragstart/dragover/drop で駆動)
+    (function initTouchDnd() {
+      if (!window.PointerEvent) return;
+      const fakeDT = () => ({
+        dropEffect: 'move', effectAllowed: 'move', types: ['text/plain'],
+        setData() {}, getData() { return ''; }, setDragImage() {}
+      });
+      const fireDnd = (type, x, y, target) => {
+        const ev = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 });
+        Object.defineProperty(ev, 'dataTransfer', { value: fakeDT() });
+        target.dispatchEvent(ev);
+      };
+      let t = null;   // { target, sx, sy, dragging }
+      document.addEventListener('pointerdown', (e) => {
+        if (e.pointerType !== 'touch' || !e.target.closest) { t = null; return; }
+        // パネル行のハンドル、または (編集モード時) ゲーム画面の並べ替え対象
+        const handle = e.target.closest('.rgDrag');
+        let target = handle;
+        if (!target && editModeOn() && !e.target.closest('#rankgenPanel,#rgSaveDock,#rgRSMenu,#rgCMenu,#rgDialog')) {
+          if (e.target.closest('.EverythingMenuContainer')) {
+            for (const d of GAME_DRAGS) {
+              const el = e.target.closest(d.sel);
+              if (el && el.parentElement && Array.from(el.parentElement.children).some(c => c.matches(d.sel))) { target = el; break; }
+            }
+          }
+        }
+        t = target ? { target, sx: e.clientX, sy: e.clientY, dragging: false } : null;
+      }, { capture: true });
+      document.addEventListener('pointermove', (e) => {
+        if (!t) return;
+        if (!t.dragging) {
+          if (Math.hypot(e.clientX - t.sx, e.clientY - t.sy) < 10) return;
+          t.dragging = true;
+          fireDnd('dragstart', t.sx, t.sy, t.target);
+        }
+        e.preventDefault();
+        const el = document.elementFromPoint(e.clientX, e.clientY);
+        fireDnd('dragover', e.clientX, e.clientY, el || t.target);
+      }, { capture: false });
+      const end = (e) => {
+        if (!t) return;
+        if (t.dragging) {
+          const el = document.elementFromPoint(e.clientX, e.clientY);
+          fireDnd('drop', e.clientX, e.clientY, el || t.target);
+          fireDnd('dragend', e.clientX, e.clientY, t.target);
+        }
+        t = null;
+      };
+      document.addEventListener('pointerup', end);
+      document.addEventListener('pointercancel', (e) => {
+        if (t && t.dragging) fireDnd('dragend', e.clientX, e.clientY, t.target);
+        t = null;
+      });
+    })();
+
+    // 長押しでメニューを開いた直後のタップ相当クリックを無視
+    const clickSwallow = (e) => {
+      if (!lpFired) return;
+      lpFired = false;
+      if (e.target.closest && e.target.closest('#rgCMenu')) return;  // メニュー内はそのまま
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    document.addEventListener('click', clickSwallow, { capture: true });
   }
 
   // ============================= トースト / 保存ドック =============================
