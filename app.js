@@ -315,8 +315,8 @@
     '背景グラデ (配色)': { ja: '背景グラデ (配色)', en: 'Background gradient (Colors)' },
     // ---- トースト / ダイアログ / ドック ----
     '画像を保存': { ja: '画像を保存', en: 'Save image' },
-    '画像を保存 (PNG)': { ja: '画像を保存 (PNG)', en: 'Save image (PNG)' },
-    '画像をクリップボードにコピー': { ja: '画像をクリップボードにコピー', en: 'Copy image to clipboard' },
+    '画像をコピー': { ja: '画像をコピー', en: 'Copy image' },
+    'モバイル': { ja: 'モバイル', en: 'Mobile' },
     'ランダム生成': { ja: 'ランダム生成', en: 'Randomize' },
     '全体': { ja: '全体', en: 'Everything' },
     'をランダムにしました': { ja: 'をランダムにしました', en: 'randomized' },
@@ -333,9 +333,6 @@
     '編集内容をすべて初期値に戻します。<br>自動保存された内容も消去されます。': { ja: '編集内容をすべて初期値に戻します。<br>自動保存された内容も消去されます。', en: 'This resets all edits to their defaults.<br>Saved data will also be cleared.' },
     'を複製しました': { ja: 'を複製しました', en: 'duplicated' },
     '3Dプレビューを初期化できませんでした': { ja: '3Dプレビューを初期化できませんでした', en: 'Failed to initialize the 3D preview' },
-    '保存するレイアウト': { ja: '保存するレイアウト', en: 'Choose a layout' },
-    'デスクトップと同じ広いレイアウト (1280px)': { ja: 'デスクトップと同じ広いレイアウト (1280px)', en: 'Wide desktop layout (1280px)' },
-    '縦画面スマホと同じレイアウト (390px)': { ja: '縦画面スマホと同じレイアウト (390px)', en: 'Portrait phone layout (390px)' },
     '保存用ページの起動がタイムアウトしました': { ja: '保存用ページの起動がタイムアウトしました', en: 'Timed out loading the export page' }
   };
   function t(key) {
@@ -2344,7 +2341,6 @@
       </div>
     </div>
     <div class="rgActions">
-      <div class="NewButton GoldButton rgBtn" id="rgSavePng"><div class="ButtonBottomBorder"></div><div class="ButtonTopBorder"></div><div class="ButtonBody">${t('画像を保存')}</div></div>
       <div class="NewButton BlueButton rgBtn" id="rgRandom"><div class="ButtonBottomBorder"></div><div class="ButtonTopBorder"></div><div class="ButtonBody">${t('ランダム')}</div></div>
       <div class="NewButton DarkBlueButton rgBtn" id="rgReset"><div class="ButtonBottomBorder"></div><div class="ButtonTopBorder"></div><div class="ButtonBody">${t('リセット')}</div></div>
     </div>`;
@@ -3152,7 +3148,6 @@
       refreshColorControls();
       showToast(t('初期値に戻しました'));
     });
-    $('#rgSavePng').addEventListener('click', () => exportPng());
   }
 
   // ---- Block Pass タブの絵文字クイック選択 ----
@@ -4573,11 +4568,11 @@
     // ゲーム画面のドラッグ並べ替え
     initGameDrag();
 
-    // Ctrl+S → PNG保存
+    // Ctrl+S → PNG保存 (レイアウトは画面幅から自動選択)
     window.addEventListener('keydown', (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
-        exportPng();
+        exportPng($('#rgSaveDock .rgDockMain'));
       }
     });
 
@@ -4778,15 +4773,24 @@
     $$('#rankgenPanel input[type=range]').forEach(syncRangeFill);
   }
 
+  // ---- 保存ドックの PC / モバイル タグ用アイコン ----
+  const LAYOUT_SVG_PC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="1.5"></rect><path d="M9 21h6M12 17v4"></path></svg>';
+  const LAYOUT_SVG_MOBILE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"></rect><path d="M10.5 18.5h3"></path></svg>';
+
   function buildSaveDock() {
     if (document.getElementById('rgSaveDock')) return;
     const dock = document.createElement('div');
     dock.id = 'rgSaveDock';
     // 本家 NewButton (GoldButton) をメインに、メニューは本家パネル風 (#303a59 / 枠線#0f0f0f / 角丸なし)
+    // PC / モバイルはここで直接選べる (別ダイアログは使わない)
+    const tagPc = '<span class="rgDockTag">' + LAYOUT_SVG_PC + 'PC</span>';
+    const tagMb = '<span class="rgDockTag">' + LAYOUT_SVG_MOBILE + esc(t('モバイル')) + '</span>';
     dock.innerHTML =
       `<div class="rgDockMenu">` +
-      `<div class="rgDockRow" role="button" tabindex="0" data-act="png">${svgIcon('image')}<span>${t('画像を保存 (PNG)')}</span></div>` +
-      `<div class="rgDockRow" role="button" tabindex="0" data-act="copy">${svgIcon('copy')}<span>${t('画像をクリップボードにコピー')}</span></div>` +
+      `<div class="rgDockRow" role="button" tabindex="0" data-act="png" data-l="pc">${svgIcon('image')}<span>${t('画像を保存')}</span>${tagPc}</div>` +
+      `<div class="rgDockRow" role="button" tabindex="0" data-act="png" data-l="mobile">${svgIcon('image')}<span>${t('画像を保存')}</span>${tagMb}</div>` +
+      `<div class="rgDockRow" role="button" tabindex="0" data-act="copy" data-l="pc">${svgIcon('copy')}<span>${t('画像をコピー')}</span>${tagPc}</div>` +
+      `<div class="rgDockRow" role="button" tabindex="0" data-act="copy" data-l="mobile">${svgIcon('copy')}<span>${t('画像をコピー')}</span>${tagMb}</div>` +
       `<div class="rgDockRow" role="button" tabindex="0" data-act="random">${svgIcon('dice')}<span>${t('ランダム生成')}</span></div>` +
       `<div class="rgDockRow" role="button" tabindex="0" data-act="reset">${svgIcon('rotate-left')}<span>${t('リセット')}</span></div>` +
       `</div>` +
@@ -4806,8 +4810,8 @@
       const act = btn.dataset.act;
       if (act !== 'toggle') setDockOpen(false);
       if (act === 'toggle') setDockOpen(!dock.classList.contains('open'));
-      else if (act === 'png') exportPng(dock.querySelector('.rgDockMain'));
-      else if (act === 'copy') copyPng();
+      else if (act === 'png') exportPng(dock.querySelector('.rgDockMain'), btn.dataset.l);
+      else if (act === 'copy') copyPng(btn.dataset.l);
       else if (act === 'random') randomButton();
       else if (act === 'reset') { const r = $('#rgReset'); if (r) r.click(); }
     });
@@ -5013,61 +5017,24 @@
   }
   window.__rgRender = renderShotCanvas;   // デバッグ/テスト用フック (layout, scale)
 
-  // ---- 保存するレイアウトの選択ダイアログ (PC / モバイル) ----
-  const LAYOUT_SVG_PC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="1.5"></rect><path d="M9 21h6M12 17v4"></path></svg>';
-  const LAYOUT_SVG_MOBILE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"></rect><path d="M10.5 18.5h3"></path></svg>';
-
-  function chooseSaveLayout() {
-    return new Promise((res) => {
-      closeRgDialog();
-      const wrap = document.createElement('div');
-      wrap.id = 'rgDialog';
-      wrap.innerHTML =
-        `<div class="rgDialogBox rgLayoutBox">` +
-        `<div class="rgDialogTitle">${esc(t('保存するレイアウト'))}</div>` +
-        `<div class="rgDialogBody rgLayoutBody">` +
-          `<div class="rgLayoutOpt" data-l="pc" role="button" tabindex="0">` +
-            `<span class="rgLayoutIcon">${LAYOUT_SVG_PC}</span>` +
-            `<span class="rgLayoutName">PC</span>` +
-            `<span class="rgLayoutDesc">${esc(t('デスクトップと同じ広いレイアウト (1280px)'))}</span>` +
-          `</div>` +
-          `<div class="rgLayoutOpt" data-l="mobile" role="button" tabindex="0">` +
-            `<span class="rgLayoutIcon">${LAYOUT_SVG_MOBILE}</span>` +
-            `<span class="rgLayoutName">${esc(t('モバイル'))}</span>` +
-            `<span class="rgLayoutDesc">${esc(t('縦画面スマホと同じレイアウト (390px)'))}</span>` +
-          `</div>` +
-        `</div>` +
-        `<div class="rgDialogBtns">` +
-        `<div class="NewButton BlueButton rgDialogCancel" role="button" tabindex="0"><div class="ButtonBottomBorder"></div><div class="ButtonTopBorder"></div><div class="ButtonBody">${esc(t('キャンセル'))}</div></div>` +
-        `</div></div>`;
-      document.body.appendChild(wrap);
-      const done = (v) => { closeRgDialog(); res(v); };
-      wrap.addEventListener('click', (e) => { if (e.target === wrap) done(null); });
-      wrap.addEventListener('keydown', (e) => {
-        if (e.key !== 'Enter' && e.key !== ' ') return;
-        const b = e.target.closest('.rgLayoutOpt,.rgDialogCancel');
-        if (!b) return;
-        e.preventDefault();
-        done(b.dataset.l || null);
-      });
-      wrap.querySelectorAll('.rgLayoutOpt').forEach(o => o.addEventListener('click', () => done(o.dataset.l)));
-      wrap.querySelector('.rgDialogCancel').addEventListener('click', () => done(null));
-      document.addEventListener('keydown', function escKey(ev) {
-        if (ev.key === 'Escape') { document.removeEventListener('keydown', escKey); done(null); }
-      });
-    });
+  // レイアウト未指定時 (Ctrl+S 等) は画面の向き・幅から自動選択
+  function defaultShotLayout() {
+    return (window.innerWidth < 920 || window.innerHeight > window.innerWidth) ? 'mobile' : 'pc';
+  }
+  function resolveShotLayout(layout) {
+    return (layout === 'pc' || layout === 'mobile') ? layout : defaultShotLayout();
   }
 
-  async function exportPng(srcBtn) {
-    const layout = await chooseSaveLayout();
-    if (!layout) return;
-    const doneText = srcBtn ? t('保存') : t('画像を保存');
-    runWithBusy(srcBtn || '#rgSavePng', t('生成中...'), async () => {
-      const canvas = await renderShotCanvas(layout, 2);
+  async function exportPng(srcBtn, layout) {
+    const lay = resolveShotLayout(layout);
+    const btn = srcBtn || $('#rgSaveDock .rgDockMain');
+    const doneText = btn ? t('保存') : t('画像を保存');
+    runWithBusy(btn, t('生成中...'), async () => {
+      const canvas = await renderShotCanvas(lay, 2);
       const blob = await new Promise((res, rej) => canvas.toBlob(b => b ? res(b) : rej(new Error('toBlob failed')), 'image/png'));
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = String(exportBaseName()).replace(/[^\w-]+/g, '_') + '_' + (layout === 'mobile' ? 'mobile' : 'pc') + '_' + Date.now() + '.png';
+      a.download = String(exportBaseName()).replace(/[^\w-]+/g, '_') + '_' + (lay === 'mobile' ? 'mobile' : 'pc') + '_' + Date.now() + '.png';
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -5076,12 +5043,11 @@
     }, doneText);
   }
 
-  async function copyPng() {
-    const layout = await chooseSaveLayout();
-    if (!layout) return;
+  async function copyPng(layout) {
+    const lay = resolveShotLayout(layout);
     showToast(t('生成中...'));
     try {
-      const canvas = await renderShotCanvas(layout, 2);
+      const canvas = await renderShotCanvas(lay, 2);
       const blob = await new Promise((res, rej) => canvas.toBlob(b => b ? res(b) : rej(new Error('toBlob failed')), 'image/png'));
       if (navigator.clipboard && window.ClipboardItem && navigator.clipboard.write) {
         await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);

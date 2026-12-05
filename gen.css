@@ -919,32 +919,27 @@ html.rgPanelResizing .EverythingMenuContainer { pointer-events: none; }
   #rgSaveDock { right: calc(.5 * var(--rgu)); bottom: calc(var(--rgPeek, 56px) + calc(.45 * var(--rgu)) + env(safe-area-inset-bottom, 0px)); }
   #rgSaveDock .rgDockMain { min-width: 0; font-size: calc(.78 * var(--rgu)); }
   #rgSaveDock .rgDockMain .ButtonBody { padding: calc(.34 * var(--rgu)) calc(.7 * var(--rgu)); }
-  #rgSaveDock .rgDockRow { min-width: calc(10.5 * var(--rgu)); font-size: calc(.78 * var(--rgu)); padding: calc(.45 * var(--rgu)) calc(.6 * var(--rgu)); }
-  /* 操作ボタン (画像保存 / ランダム / リセット) は指で押しやすく */
+  #rgSaveDock .rgDockRow { min-width: calc(12 * var(--rgu)); font-size: calc(.78 * var(--rgu)); padding: calc(.45 * var(--rgu)) calc(.6 * var(--rgu)); }
+  #rgSaveDock .rgDockTag { font-size: calc(.56 * var(--rgu)); padding: calc(.1 * var(--rgu)) calc(.32 * var(--rgu)); }
+  #rgSaveDock .rgDockTag svg { width: calc(.8 * var(--rgu)); height: calc(.8 * var(--rgu)); }
+  /* 操作ボタン (ランダム / リセット) は指で押しやすく */
   .rgActions { padding: calc(.5 * var(--rgu)) calc(.55 * var(--rgu)) calc(calc(.55 * var(--rgu)) + env(safe-area-inset-bottom, 0px)); gap: calc(.4 * var(--rgu)); }
   .rgActions .rgBtn { font-size: calc(.85 * var(--rgu)); flex: 1 1 0; }
   /* トーストはシートに隠れないよう上寄りに */
   #rgToastHost { top: calc(.4 * var(--rgu)) !important; right: calc(.4 * var(--rgu)) !important; }
 }
 
-/* ===================== 保存レイアウト選択ダイアログ (PC / モバイル) ===================== */
-#rgDialog .rgLayoutBody { display: flex; gap: calc(.6 * var(--rgu)); }
-#rgDialog .rgLayoutOpt {
-  flex: 1 1 0; display: flex; flex-direction: column; align-items: center; text-align: center;
-  gap: calc(.35 * var(--rgu));
-  background: #303a59; border: 2px solid var(--rgBorder); border-radius: 4px;
-  padding: calc(.9 * var(--rgu)) calc(.55 * var(--rgu));
-  cursor: pointer; color: #fff; font-family: 'Rubik', sans-serif;
-  transition: background .12s ease, border-color .12s ease;
+/* ===================== 保存ドック行の PC / モバイル タグ ===================== */
+#rgSaveDock .rgDockTag {
+  margin-left: auto;
+  display: inline-flex; align-items: center; gap: calc(.3 * var(--rgu));
+  color: #b9c2de; font-size: calc(.62 * var(--rgu)); font-weight: 800;
+  padding: calc(.14 * var(--rgu)) calc(.4 * var(--rgu));
+  background: var(--rgBg); border: 1px solid var(--rgBorder);
+  white-space: nowrap;
 }
-#rgDialog .rgLayoutOpt:hover, #rgDialog .rgLayoutOpt:focus-visible { background: #3c4a77; border-color: var(--rgGold); outline: none; }
-#rgDialog .rgLayoutOpt .rgLayoutIcon { display: inline-flex; color: var(--rgGold); }
-#rgDialog .rgLayoutOpt .rgLayoutIcon svg { width: calc(1.9 * var(--rgu)); height: calc(1.9 * var(--rgu)); }
-#rgDialog .rgLayoutOpt .rgLayoutName { font-weight: 800; font-size: calc(.85 * var(--rgu)); }
-#rgDialog .rgLayoutOpt .rgLayoutDesc { font-size: calc(.56 * var(--rgu)); color: #b9c2de; line-height: 1.45; }
-@media (max-width: 700px), (orientation: landscape) and (max-height: 430px) and (pointer: coarse) {
-  #rgDialog .rgLayoutBody { flex-direction: column; }
-}
+#rgSaveDock .rgDockTag svg { width: calc(.9 * var(--rgu)); height: calc(.9 * var(--rgu)); color: var(--rgGold); }
+#rgSaveDock .rgDockRow > span:first-of-type { flex: 1 1 auto; }
 
 /* ===================== 広告バナーの縮み防止 + メニュー幅での非表示 =====================
    728x90 バナー (CosmeticPackAd / SuperRankAd) は .AdBannerSlot 内に入れていないため
