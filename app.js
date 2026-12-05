@@ -166,6 +166,9 @@
     '靴': { ja: '靴', en: 'Shoes' },
     'ケープ': { ja: 'ケープ', en: 'Cape' },
     'ペット': { ja: 'ペット', en: 'Pet' },
+    'オーラ': { ja: 'オーラ', en: 'Aura' },
+    'キャラ': { ja: 'キャラ', en: 'Character' },
+    'キャラクターセット (まとめて着替え)': { ja: 'キャラクターセット (まとめて着替え)', en: 'Character sets (change all at once)' },
     // ---- ゲーム特典 / タイル ----
     'ゲーム特典': { ja: 'ゲーム特典', en: 'Game perks' },
     '詳細ページ下部の Free / ランク値 比較リスト': { ja: '詳細ページ下部の Free / ランク値 比較リスト', en: 'Free / rank value comparison list at the bottom of the detail page' },
@@ -477,7 +480,7 @@
         // 本家ストア表示中のキャラ (seasonPass1 Snowman セット) と同一
         skin: 'skin_7', head: 'head_22', eyebrows: 'eyebrows_0', eyes: 'eyes_11',
         hat: 'hat_37', back: 'back_none', body: 'body_48', legs: 'legs_32', shoes: 'shoes_21',
-        hands: 'hands_0', cape: 'cape_none', pet: 'pet_brown_reindeer'
+        hands: 'hands_0', cape: 'cape_none', pet: 'pet_brown_reindeer', aura: 'aura_none'
       },
       bp: null   // boot() で assets/bp_default.json から読み込み
     };
@@ -777,7 +780,25 @@
         _ntHotLast = now;
         updateNtHotRect();
       };
+      // ビューポート切替 (本家 StorePortrait クラス等) でステージ寸法が変わっても
+      // キャンバスが追従するよう (window resize 以外のレイアウト変化を拾う)
+      if (window.ResizeObserver) {
+        const ro = new ResizeObserver(() => {
+          try { preview.engine.resize(); } catch (e) { /* 初期化前は無視 */ }
+          updateNtHotRect();
+        });
+        ro.observe(holder.closest('.HyperRankStageLive') || holder);
+      }
     }
+
+    // モバイル下シート: 折りたたみ時に見せる高さ = ヘッダー実測高 (CSS の --rgPeek)
+    if (window.ResizeObserver) {
+      const head = document.querySelector('#rankgenPanel .rgHead');
+      if (head) new ResizeObserver(() => {
+        document.documentElement.style.setProperty('--rgPeek', Math.ceil(head.getBoundingClientRect().height) + 'px');
+      }).observe(head);
+    }
+    syncStoreResponsive();
 
     setScreen(state.screen === 'blockpass' ? 'blockpass' : 'store');
     if (state.screen === 'store' && state.storeView === 'home') setStoreView('home');
@@ -1241,6 +1262,26 @@
     }
   }
 
+  // ============================= 本家と同一のレスポンシブクラス (モバイルUI崩れ修正) =============================
+  // 本家 bloxd.io は .Store にビューポートに応じたクラスを付けてレイアウトを切替える
+  // (実測: portrait & 幅<=700 → StorePortrait / landscape & 高さ<=420 → StoreCompact)。
+  // StorePortrait がないと縦画面で特典カード・購読ボタン・比較リストが画面右に切れる。
+  const RG_STORE_MQS = [
+    { cls: 'StorePortrait', mq: window.matchMedia('(orientation: portrait) and (max-width: 700px)') },
+    { cls: 'StoreCompact', mq: window.matchMedia('(orientation: landscape) and (max-height: 420px)') }
+  ];
+  function syncStoreResponsive() {
+    $$('.Store').forEach(el => {
+      RG_STORE_MQS.forEach(r => el.classList.toggle(r.cls, r.mq.matches));
+    });
+  }
+  RG_STORE_MQS.forEach(r => {
+    const onChange = () => syncStoreResponsive();
+    if (r.mq.addEventListener) r.mq.addEventListener('change', onChange);
+    else if (r.mq.addListener) r.mq.addListener(onChange);
+  });
+  window.addEventListener('resize', syncStoreResponsive);
+
   function setStoreView(view) {
     state.storeView = view;
     showStoreViews(true);
@@ -1504,6 +1545,7 @@
     host.className = 'Store';
     host.style.cssText = '';
     host.style.display = '';
+    syncStoreResponsive();   // クラスを付け直したので portrait/compact を再同期
   }
 
   function hideStoreHome() {
@@ -2172,17 +2214,94 @@
 
   // ---------------- パネル: スキン ----------------
   const SKIN_CATS = [
+    ['char', 'キャラ'],
     ['skin', 'スキン'], ['head', 'ヘア'], ['eyebrows', 'まゆげ'], ['eyes', '目'],
     ['hat', '帽子'], ['back', '背中'], ['body', 'トップス'], ['hands', '手'],
-    ['legs', 'ボトムス'], ['shoes', '靴'], ['cape', 'ケープ'], ['pet', 'ペット']
+    ['legs', 'ボトムス'], ['shoes', '靴'], ['cape', 'ケープ'], ['pet', 'ペット'], ['aura', 'オーラ']
   ];
   let curSkinCat = 'skin';
+
+  // 本家メインバンドルのキャラクターセット定義 (52種)。
+  // 1 タップで全身を着替えられる (Infernal は relatedAura: aura_rising_embers も同時装備)。
+  const CHAR_SETS = {
+    bob: { tier:'common', cosmetics:{ skin:'skin_0_12', hat:'hat_none', head:'head_1_2', eyebrows:'eyebrows_1_2', eyes:'eyes_0_0', back:'back_none', body:'body_4_3', hands:'hands_none', legs:'legs_0_1', shoes:'shoes_0_1' } },
+    sara: { tier:'common', cosmetics:{ skin:'skin_0_3', hat:'hat_none', head:'head_7_2', eyebrows:'eyebrows_2_2', eyes:'eyes_0_3', back:'back_none', body:'body_5_1', hands:'hands_none', legs:'legs_2_1', shoes:'shoes_2_0' } },
+    emma: { tier:'common', cosmetics:{ skin:'skin_0_18', hat:'hat_none', head:'head_4_1', eyebrows:'eyebrows_2_1', eyes:'eyes_0_1', back:'back_none', body:'body_3_2', hands:'hands_none', legs:'legs_0_2', shoes:'shoes_0_1' } },
+    sanjay: { tier:'common', cosmetics:{ skin:'skin_0_5', hat:'hat_none', head:'head_2_0', eyebrows:'eyebrows_2_0', eyes:'eyes_0_2', back:'back_none', body:'body_6_5', hands:'hands_none', legs:'legs_0_2', shoes:'shoes_0_0' } },
+    leo: { tier:'common', cosmetics:{ skin:'skin_0_18', hat:'hat_none', head:'head_2_2', eyebrows:'eyebrows_3_2', eyes:'eyes_0_0', back:'back_none', body:'body_0_1', hands:'hands_none', legs:'legs_0_0', shoes:'shoes_0_0' } },
+    enoch: { tier:'common', cosmetics:{ skin:'skin_0_3', hat:'hat_none', head:'head_2_0', eyebrows:'eyebrows_1_0', eyes:'eyes_0_2', back:'back_none', body:'body_0_1', hands:'hands_none', legs:'legs_0_2', shoes:'shoes_0_0' } },
+    isabel: { tier:'common', cosmetics:{ skin:'skin_0_12', hat:'hat_none', head:'head_7_2', eyebrows:'eyebrows_3_2', eyes:'eyes_0_1', back:'back_none', body:'body_3_6', hands:'hands_none', legs:'legs_2_2', shoes:'shoes_0_1' } },
+    imara: { tier:'common', cosmetics:{ skin:'skin_0_5', hat:'hat_none', head:'head_3_0', eyebrows:'eyebrows_3_0', eyes:'eyes_0_3', back:'back_none', body:'body_2_7', hands:'hands_none', legs:'legs_2_1', shoes:'shoes_2_1' } },
+    alice: { tier:'epic', cosmetics:{ skin:'skin_0_0', hat:'hat_0_2', head:'head_8_0', eyebrows:'eyebrows_2_0', eyes:'eyes_5_4', back:'back_none', body:'body_7_4', hands:'hands_none', legs:'legs_3_0', shoes:'shoes_3_0' } },
+    roy: { tier:'epic', cosmetics:{ skin:'skin_0_14', hat:'hat_1_0', head:'head_10_0', eyebrows:'eyebrows_2_0', eyes:'eyes_0_2', back:'back_none', body:'body_8_0', hands:'hands_none', legs:'legs_4_2', shoes:'shoes_4_5' } },
+    ela: { tier:'epic', cosmetics:{ skin:'skin_0_3', hat:'hat_none', head:'head_11_6', eyebrows:'eyebrows_0', eyes:'eyes_0_1', back:'back_none', body:'body_9_0', hands:'hands_none', legs:'legs_5_0', shoes:'shoes_5_0' } },
+    tilly: { tier:'epic', cosmetics:{ skin:'skin_0_15', hat:'hat_2_0', head:'head_12_1', eyebrows:'eyebrows_0', eyes:'eyes_0_0', back:'back_none', body:'body_10_3', hands:'hands_none', legs:'legs_6_4', shoes:'shoes_0_0' } },
+    harry: { tier:'epic', cosmetics:{ skin:'skin_0_12', hat:'hat_13_3', head:'head_7_2', eyebrows:'eyebrows_2_2', eyes:'eyes_0_1', back:'back_0_3', body:'body_11_3', hands:'hands_none', legs:'legs_7_3', shoes:'shoes_6_3' } },
+    gnome: { tier:'epic', cosmetics:{ skin:'skin_0_16', hat:'hat_14_6', head:'head_13_5', eyebrows:'eyebrows_0', eyes:'eyes_6_0', back:'back_none', body:'body_12_6', hands:'hands_none', legs:'legs_8_6', shoes:'shoes_7_0' } },
+    poppy: { tier:'epic', cosmetics:{ skin:'skin_0_3', hat:'hat_15_2', head:'head_4_0', eyebrows:'eyebrows_3_0', eyes:'eyes_0_1', back:'back_none', body:'body_13_3', hands:'hands_none', legs:'legs_9_5', shoes:'shoes_8_4' } },
+    daisy: { tier:'epic', cosmetics:{ skin:'skin_0_18', hat:'hat_16_0', head:'head_14_4', eyebrows:'eyebrows_3_1', eyes:'eyes_0_0', back:'back_none', body:'body_14_3', hands:'hands_none', legs:'legs_10_2', shoes:'shoes_9_4' } },
+    zara: { tier:'epic', cosmetics:{ skin:'skin_1_3', hat:'hat_17_3', head:'head_0', eyebrows:'eyebrows_0', eyes:'eyes_6_3', back:'back_none', body:'body_15_1', hands:'hands_none', legs:'legs_11_1', shoes:'shoes_10_3' } },
+    nova: { tier:'epic', cosmetics:{ skin:'skin_0_10', hat:'hat_18_5', head:'head_2_4', eyebrows:'eyebrows_2_4', eyes:'eyes_2_1', back:'back_none', body:'body_16_5', hands:'hands_none', legs:'legs_12_5', shoes:'shoes_11_5' } },
+    rex: { tier:'epic', cosmetics:{ skin:'skin_1_4', hat:'hat_19_4', head:'head_15_0', eyebrows:'eyebrows_0', eyes:'eyes_0_0', back:'back_none', body:'body_17_0', hands:'hands_none', legs:'legs_13_0', shoes:'shoes_12_3' } },
+    vex: { tier:'epic', cosmetics:{ skin:'skin_0_5', hat:'hat_20_4', head:'head_9_1', eyebrows:'eyebrows_2_1', eyes:'eyes_9_0', back:'back_1_4', body:'body_18_4', hands:'hands_none', legs:'legs_12_4', shoes:'shoes_13_4' } },
+    jean: { tier:'rare', cosmetics:{ skin:'skin_0_3', hat:'hat_21_0', head:'head_16_0', eyebrows:'eyebrows_2_0', eyes:'eyes_8_2', back:'back_none', body:'body_19_3', hands:'hands_none', legs:'legs_15_3', shoes:'shoes_0_0' } },
+    jane: { tier:'rare', cosmetics:{ skin:'skin_0_18', hat:'hat_22_7', head:'head_17_4', eyebrows:'eyebrows_3_1', eyes:'eyes_0_0', back:'back_none', body:'body_20_7', hands:'hands_none', legs:'legs_16_7', shoes:'shoes_14_7' } },
+    john: { tier:'epic', cosmetics:{ skin:'skin_0_12', hat:'hat_none', head:'head_18_0', eyebrows:'eyebrows_2_0', eyes:'eyes_8_0', back:'back_none', body:'body_21_0', hands:'hands_none', legs:'legs_17_0', shoes:'shoes_0_0' } },
+    joe: { tier:'rare', cosmetics:{ skin:'skin_0_16', hat:'hat_none', head:'head_19_3', eyebrows:'eyebrows_1_3', eyes:'eyes_8_1', back:'back_none', body:'body_22_3', hands:'hands_none', legs:'legs_18_0', shoes:'shoes_0_0' } },
+    bee: { tier:'epic', cosmetics:{ skin:'skin_2_0', hat:'hat_23_0', head:'head_0', eyebrows:'eyebrows_0', eyes:'eyes_10', back:'back_2', body:'body_23_0', hands:'hands_none', legs:'legs_19', shoes:'shoes_none' } },
+    beeKeeper: { tier:'epic', cosmetics:{ skin:'skin_0_3', hat:'hat_24_0', head:'head_1_0', eyebrows:'eyebrows_1_0', eyes:'eyes_0_1', back:'back_none', body:'body_24_0', hands:'hands_none', legs:'legs_20_0', shoes:'shoes_15_0' } },
+    gardener: { tier:'epic', cosmetics:{ skin:'skin_0_11', hat:'hat_25_1', head:'head_0', eyebrows:'eyebrows_3_2', eyes:'eyes_0_0', back:'back_3', body:'body_25_1', hands:'hands_none', legs:'legs_21_1', shoes:'shoes_16_1' } },
+    brent: { tier:'epic', cosmetics:{ skin:'skin_0_18', hat:'hat_26_0', head:'head_20_0', eyebrows:'eyebrows_2_0', eyes:'eyes_0_0', back:'back_none', body:'body_26_0', hands:'hands_none', legs:'legs_22_0', shoes:'shoes_17_0' } },
+    knight: { tier:'legendary', cosmetics:{ skin:'skin_0_10', hat:'hat_27_1', head:'head_0', eyebrows:'eyebrows_2_0', eyes:'eyes_0_1', back:'back_none', body:'body_27_1', hands:'hands_none', legs:'legs_23', shoes:'shoes_18' } },
+    king: { tier:'legendary', cosmetics:{ skin:'skin_0_18', hat:'hat_28_2', head:'head_2_2', eyebrows:'eyebrows_1_2', eyes:'eyes_0_0', back:'back_4_2', body:'body_28_2', hands:'hands_none', legs:'legs_24_2', shoes:'shoes_19_1' } },
+    jester: { tier:'legendary', cosmetics:{ skin:'skin_0_18', hat:'hat_29_1', head:'head_8_0', eyebrows:'eyebrows_0', eyes:'eyes_4_0', back:'back_none', body:'body_29_1', hands:'hands_none', legs:'legs_25_1', shoes:'shoes_20_1' } },
+    queen: { tier:'legendary', cosmetics:{ skin:'skin_0_5', hat:'hat_30_1', head:'head_21_0', eyebrows:'eyebrows_3_0', eyes:'eyes_0_3', back:'back_none', body:'body_30_1', hands:'hands_none', legs:'legs_26_1', shoes:'shoes_0_0' } },
+    bear: { tier:'epic', cosmetics:{ skin:'skin_0_6', hat:'hat_31', head:'head_0', eyebrows:'eyebrows_0', eyes:'eyes_0_4', back:'back_5', body:'body_31', hands:'hands_none', legs:'legs_27', shoes:'shoes_none' } },
+    kitsune: { tier:'legendary', cosmetics:{ skin:'skin_0_10', hat:'hat_32', head:'head_8_3', eyebrows:'eyebrows_0', eyes:'eyes_0_4', back:'back_7', body:'body_32', hands:'hands_none', legs:'legs_28', shoes:'shoes_none' } },
+    shark: { tier:'legendary', cosmetics:{ skin:'skin_0_14', hat:'hat_33', head:'head_0', eyebrows:'eyebrows_0', eyes:'eyes_0_4', back:'back_8', body:'body_33', hands:'hands_none', legs:'legs_29', shoes:'shoes_none' } },
+    wolfKnight: { tier:'legendary', cosmetics:{ skin:'skin_0_6', hat:'hat_34', head:'head_6_0', eyebrows:'eyebrows_0', eyes:'eyes_0_4', back:'back_9', body:'body_34', hands:'hands_none', legs:'legs_30', shoes:'shoes_none' } },
+    elf: { tier:'epic', cosmetics:{ skin:'skin_0_12', hat:'hat_36', head:'head_0', eyebrows:'eyebrows_2_0', eyes:'eyes_0_0', back:'back_12', body:'body_45', hands:'hands_none', legs:'legs_31', shoes:'shoes_23' } },
+    jolly: { tier:'uncommon', cosmetics:{ skin:'skin_0_12', hat:'hat_none', head:'head_23', eyebrows:'eyebrows_2_0', eyes:'eyes_0_0', back:'back_none', body:'body_47', hands:'hands_none', legs:'legs_33', shoes:'shoes_25' } },
+    snowman: { tier:'epic', cosmetics:{ skin:'skin_7', hat:'hat_37', head:'head_22', eyebrows:'eyebrows_0', eyes:'eyes_11', back:'back_none', body:'body_48', hands:'hands_0', legs:'legs_32', shoes:'shoes_24' } },
+    nutcracker: { tier:'legendary', cosmetics:{ skin:'skin_8', hat:'hat_38', head:'head_24', eyebrows:'eyebrows_4', eyes:'eyes_12', back:'back_14', body:'body_50', hands:'hands_none', legs:'legs_34', shoes:'shoes_26' } },
+    infernal: { tier:'mythic', cosmetics:{ skin:'skin_0_0', hat:'hat_39', head:'head_0', eyebrows:'eyebrows_0', eyes:'eyes_13', back:'back_15', body:'body_51', hands:'hands_none', legs:'legs_35', shoes:'shoes_27' }, aura:'aura_rising_embers' },
+    cherry: { tier:'mythic', cosmetics:{ skin:'skin_0_4', hat:'hat_none', head:'head_25', eyebrows:'eyebrows_5', eyes:'eyes_0_0', back:'back_none', body:'body_52', hands:'hands_none', legs:'legs_36', shoes:'shoes_28' } },
+    rin: { tier:'mythic', cosmetics:{ skin:'skin_0_4', hat:'hat_none', head:'head_26', eyebrows:'eyebrows_2_0', eyes:'eyes_0_0', back:'back_none', body:'body_53', hands:'hands_none', legs:'legs_37', shoes:'shoes_29' } },
+    edgar: { tier:'uncommon', cosmetics:{ skin:'skin_0_4', hat:'hat_none', head:'head_27', eyebrows:'eyebrows_2_0', eyes:'eyes_0_0', back:'back_none', body:'body_54', hands:'hands_none', legs:'legs_38', shoes:'shoes_30' } },
+    sable: { tier:'uncommon', cosmetics:{ skin:'skin_0_4', hat:'hat_none', head:'head_28', eyebrows:'eyebrows_2_0', eyes:'eyes_0_0', back:'back_none', body:'body_55', hands:'hands_none', legs:'legs_39', shoes:'shoes_31' } },
+    camilla: { tier:'uncommon', cosmetics:{ skin:'skin_0_4', hat:'hat_none', head:'head_29', eyebrows:'eyebrows_2_0', eyes:'eyes_0_0', back:'back_none', body:'body_56', hands:'hands_none', legs:'legs_40', shoes:'shoes_32' } },
+    ron: { tier:'uncommon', cosmetics:{ skin:'skin_0_4', hat:'hat_none', head:'head_30', eyebrows:'eyebrows_2_0', eyes:'eyes_0_0', back:'back_none', body:'body_57', hands:'hands_none', legs:'legs_41', shoes:'shoes_33' } },
+    robin: { tier:'uncommon', cosmetics:{ skin:'skin_0_4', hat:'hat_none', head:'head_31', eyebrows:'eyebrows_2_0', eyes:'eyes_0_0', back:'back_none', body:'body_58', hands:'hands_none', legs:'legs_42', shoes:'shoes_34' } },
+    wrongBob: { tier:'rare', cosmetics:{ skin:'skin_10', hat:'hat_none', head:'head_32', eyebrows:'eyebrows_2_0', eyes:'eyes_14', back:'back_none', body:'body_59', hands:'hands_none', legs:'legs_43', shoes:'shoes_35' } },
+    yeti: { tier:'rare', cosmetics:{ skin:'skin_9', hat:'hat_none', head:'head_33', eyebrows:'eyebrows_2_0', eyes:'eyes_0_0', back:'back_none', body:'body_60', hands:'hands_none', legs:'legs_44', shoes:'shoes_36' } },
+    snorkleson: { tier:'rare', cosmetics:{ skin:'skin_0_4', hat:'hat_40', head:'head_0', eyebrows:'eyebrows_2_0', eyes:'eyes_0_0', back:'back_none', body:'body_61', hands:'hands_none', legs:'legs_45', shoes:'shoes_37' } },
+    bubbles: { tier:'legendary', cosmetics:{ skin:'skin_0_4', hat:'hat_41', head:'head_0', eyebrows:'eyebrows_2_0', eyes:'eyes_0_0', back:'back_16', body:'body_62', hands:'hands_none', legs:'legs_46', shoes:'shoes_38' } }
+  };
+  const CHAR_SET_ORDER = Object.keys(CHAR_SETS);
+  function charSetMatches(id) {
+    const s = CHAR_SETS[id]; if (!s) return false;
+    return Object.keys(s.cosmetics).every(k => state.skin[k] === s.cosmetics[k]);
+  }
+  function applyCharSet(id) {
+    const s = CHAR_SETS[id]; if (!s) return;
+    Object.assign(state.skin, s.cosmetics);
+    if (s.aura) state.skin.aura = s.aura;   // セット専属オーラ (Infernal = rising embers)
+  }
 
   function cosmeticItems(cat) {
     if (cat === 'pet') {
       const pets = Object.keys(PET_DEFS || {});
       return [{ name: 'pet_none', def: { previewTex: petPreviewTex('pet_none') } }]
         .concat(pets.map(p => ({ name: p, def: { previewTex: petPreviewTex(p), clientIdx: 1 } })));
+    }
+    if (cat === 'aura') {
+      // オーラ: previewTex の有無に関わらず全項目 (rising_embers は後から追加されたので
+      // カタログに previewTex が無い → ファイル名規則へフォールバック)
+      const m = COSMETICS.aura || {};
+      return Object.keys(m).map(name => ({
+        name,
+        def: { previewTex: m[name].previewTex || (name + '_preview'), clientIdx: m[name].clientIdx }
+      })).sort((a, b) => (a.def.clientIdx || 0) - (b.def.clientIdx || 0));
     }
     const m = COSMETICS[cat] || {};
     return Object.keys(m).map(name => ({ name, def: m[name] }))
@@ -2218,6 +2337,23 @@
   function renderSkinGrid() {
     const grid = $('#rgSkinGrid');
     if (!grid) return;
+    // キャラタブ: セット単位で全身着替え (本家ストアの Characters と同じ一覧)
+    if (curSkinCat === 'char') {
+      let html = '';
+      for (const id of CHAR_SET_ORDER) {
+        const isSel = charSetMatches(id);
+        html += `<button class="rgSkinCell rgSkinCellChar${isSel ? ' on' : ''}" data-set="${esc(id)}" title="${esc(id)}">` +
+          `<img loading="lazy" src="textures/charSkins/previews/character_${esc(id)}_preview.png" alt="">` +
+          `<span class="rgSkinCellCharName">${esc(id)}</span></button>`;
+      }
+      grid.innerHTML = html;
+      $$('.rgSkinCell', grid).forEach(b => b.addEventListener('click', () => {
+        applyCharSet(b.dataset.set);
+        $$('.rgSkinCell', grid).forEach(x => x.classList.toggle('on', x === b));
+        applySkin();
+      }));
+      return;
+    }
     const items = cosmeticItems(curSkinCat);
     const sel = curSkinCat === 'pet' ? state.skin.pet : state.skin[curSkinCat];
     let html = '';
@@ -3013,14 +3149,21 @@
     randomizeRankLists(rank);
   }
   function randomizeSkins() {
-    // スキン / ケープ / ペット — 「なし」は選ばない
-    const cats = ['skin', 'head', 'eyebrows', 'eyes', 'hat', 'back', 'body', 'legs', 'shoes', 'cape'];
-    for (const cat of cats) {
-      const items = cosmeticItems(cat).filter(x => x.name !== cat + '_none');
-      if (items.length) state.skin[cat] = pick(items).name;
+    // 65% はキャラクターセット丸ごと (統制の取れた見た目)、35% はパーツ単位のカオス混ぜ
+    if (CHAR_SET_ORDER.length && Math.random() < 0.65) {
+      applyCharSet(pick(CHAR_SET_ORDER));
+    } else {
+      const cats = ['skin', 'head', 'eyebrows', 'eyes', 'hat', 'back', 'body', 'legs', 'shoes', 'cape'];
+      for (const cat of cats) {
+        const items = cosmeticItems(cat).filter(x => x.name !== cat + '_none');
+        if (items.length) state.skin[cat] = pick(items).name;
+      }
     }
     const pets = cosmeticItems('pet').filter(x => x.name !== 'pet_none');
     if (pets.length) state.skin.pet = pick(pets).name;
+    // オーラは希少コスメなので「なし」を多めに (本家でもaura持ちが並ぶことは稀)
+    const auras = cosmeticItems('aura').filter(x => x.name !== 'aura_none');
+    state.skin.aura = (auras.length && Math.random() < 0.4) ? pick(auras).name : 'aura_none';
   }
   // ネームタグのランク 1 個 (種類と色を引き直し、個数は変えない)
   function randomizeNtRankEntry(e) {
@@ -4029,7 +4172,10 @@
     if (top === 'store' && state.screen !== 'store') setScreen('store', { keepPanel: true });
     if (top === 'blockpass' && state.screen !== 'blockpass') setScreen('blockpass', { keepPanel: true });
     // モバイル: ゲーム画面の要素を編集しようとしたら下シートを開く
-    if (window.matchMedia && window.matchMedia('(max-width: 700px)').matches) {
+    // (縦持ち <=700px に加え、横持ちスマホ (高さ<=430・タッチ) もシートモード)
+    if (window.matchMedia && window.matchMedia(
+      '(max-width: 700px), (orientation: landscape) and (max-height: 430px) and (pointer: coarse)'
+    ).matches) {
       document.documentElement.classList.add('rgSheetOpen');
     }
     if (focusSel) {

@@ -43,6 +43,42 @@
   // アタッチメントを持てるスロット (本家 eo/update と同一)
   const ATTACH_SLOTS = ['hat', 'back', 'hands', 'head', 'body', 'legs', 'shoes'];
 
+  // ---- 本家オーラ定義 (チャンク 40284 の設定と同一。単位はプレイヤールート単位) ----
+  //   offset はエミッター位置 (y-1 はプレイヤールート補正)、emitRate/minSize 等は
+  //   スケール倍 (gs) してから使用 — 本家 showAura と同一式。
+  const AURA_DEFS = {
+    aura_rising_embers: {
+      offset: [0, -0.51, 0],
+      particles: {
+        blendMode: 1, capacity: 64,
+        colorGradients: [
+          { timeFraction: 0.06, minColor: [254, 11, 11, 1] },
+          { timeFraction: 1, minColor: [254, 192, 57, 0] }
+        ],
+        depth: 0.5, dir1: [-0.2, -1, -0.2], dir2: [0.2, 1, 0.2],
+        emitRate: 12, gravity: [0, 1.5, 0], height: 0.5,
+        maxEmitPower: 0.35, maxLifeTime: 2.5, maxSize: 0.08,
+        minEmitPower: 0.3, minLifeTime: 1.5, minSize: 0.08,
+        texture: 'square_particle', width: 2
+      }
+    },
+    aura_snowfall: {
+      offset: [0, 2.6, 0],
+      particles: {
+        blendMode: 1, capacity: 64,
+        colorGradients: [
+          { timeFraction: 0, minColor: [255, 255, 255, 0.9] },
+          { timeFraction: 1, minColor: [255, 255, 255, 0] }
+        ],
+        depth: 3, dir1: [-0.2, -1, -0.2], dir2: [0.2, -1, 0.2],
+        emitRate: 12, gravity: [0, -1.5, 0], height: 0.2,
+        maxEmitPower: 0.6, maxLifeTime: 2.5, maxSize: 0.15,
+        minEmitPower: 0.3, minLifeTime: 1.5, minSize: 0.08,
+        texture: 'snowflake', width: 3
+      }
+    }
+  };
+
   // ---- 本家ネームタグ定数 (モジュール 39129 nU と同一) ----
   const NT = {
     FONT_SIZE: 47,
@@ -705,6 +741,73 @@
       }
     }
 
+    // 本家 HU.setAura: オーラ (パーティクル) の切替。
+    //   本家は「旧オーラ破棄 → 新オーラ生成」で、emitter = offset*gs、
+    //   box emitter = ±half*gs、サイズ/初速/重力 = ×gs。blendMode 1 = STANDARD。
+    setAura(auraName) {
+      if (this._auraPS) { try { this._auraPS.dispose(); } catch (e) { /* noop */ } this._auraPS = null; }
+      const def = AURA_DEFS[auraName];
+      if (!def) return;
+      const p = def.particles, S = SCALE;
+      const ps = new BABYLON.ParticleSystem('aura|' + auraName, p.capacity, this.scene);
+      ps.particleTexture = this._auraTexture(p.texture);
+      ps.blendMode = p.blendMode;   // 1 = BLENDMODE_STANDARD (本家の設定値をそのまま使用)
+      ps.minLifeTime = p.minLifeTime;
+      ps.maxLifeTime = p.maxLifeTime;
+      ps.minSize = p.minSize * S;
+      ps.maxSize = p.maxSize * S;
+      ps.minEmitPower = p.minEmitPower * S;
+      ps.maxEmitPower = p.maxEmitPower * S;
+      const g = p.gravity || [0, 0, 0];
+      ps.gravity = new BABYLON.Vector3(g[0] * S, g[1] * S, g[2] * S);
+      ps.emitRate = p.emitRate;
+      for (const cg of p.colorGradients) {
+        ps.addColorGradient(
+          cg.timeFraction,
+          new BABYLON.Color4(cg.minColor[0] / 255, cg.minColor[1] / 255, cg.minColor[2] / 255, cg.minColor[3])
+        );
+      }
+      const half = [p.width / 2, p.height / 2, p.depth / 2];
+      ps.createBoxEmitter(
+        new BABYLON.Vector3(p.dir1[0] * S, p.dir1[1] * S, p.dir1[2] * S),
+        new BABYLON.Vector3(p.dir2[0] * S, p.dir2[1] * S, p.dir2[2] * S),
+        new BABYLON.Vector3(-half[0] * S, -half[1] * S, -half[2] * S),
+        new BABYLON.Vector3(half[0] * S, half[1] * S, half[2] * S)
+      );
+      const o = def.offset;
+      ps.emitter = new BABYLON.Vector3(o[0] * S, (o[1] - 1) * S, o[2] * S);
+      ps.start();
+      this._auraPS = ps;
+    }
+
+    // オーラ用パーティクルテクスチャ (本家エンジン内蔵テクスチャ相当をキャンバスで生成)
+    _auraTexture(kind) {
+      if (this._auraTexCache && this._auraTexCache[kind]) return this._auraTexCache[kind];
+      const size = kind === 'snowflake' ? 16 : 8;
+      const tex = new BABYLON.DynamicTexture('auraTex_' + kind, { width: size, height: size }, this.scene, false);
+      const ctx = tex.getContext();
+      ctx.clearRect(0, 0, size, size);
+      ctx.fillStyle = '#ffffff';
+      if (kind === 'snowflake') {
+        // ピクセルアートの雪の結晶 (中心から 8 方向の腕 + 先端の枝)
+        const px = (x, y) => ctx.fillRect(x, y, 1, 1);
+        const c = 7;
+        for (let i = -6; i <= 6; i++) { px(c + i, c); px(c, c + i); }                          // 十字
+        for (let i = -5; i <= 5; i++) { px(c + i, c + i); px(c + i, c - i); }                  // 斜め
+        for (const [dx, dy] of [[6, 0], [-6, 0], [0, 6], [0, -6], [5, 5], [-5, -5], [5, -5], [-5, 5]]) {
+          px(c + dx, c + dy - 1); px(c + dx, c + dy + 1);                                       // 先端の枝
+        }
+      } else {
+        // square_particle: 素朴な正方形 (本家エンジンと同様)
+        ctx.fillRect(0, 0, size, size);
+      }
+      tex.update(false);
+      tex.hasAlpha = true;
+      if (!this._auraTexCache) this._auraTexCache = {};
+      this._auraTexCache[kind] = tex;
+      return tex;
+    }
+
     _animTick() {
       const t = performance.now() / 1000;
       // ペット: 本家 writePose (bob + fly クリップ)
@@ -999,6 +1102,7 @@
       }
       this.setCape(state.cape);
       this.setPet(state.pet || 'pet_none', petDefs);
+      this.setAura(state.aura || 'aura_none');
       // ---- カメラ rise (本家 iU カメラコントローラと同一式) ----
       try {
         let worn = 0;
