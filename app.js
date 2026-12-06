@@ -102,7 +102,7 @@
     'Storeタブに「NEW」バッジを表示': { ja: 'Storeタブに「NEW」バッジを表示', en: 'Show "NEW" badge on Store tab' },
     'ランク一覧 — ストアトップに並びます': { ja: 'ランク一覧 — ストアトップに並びます', en: 'Ranks — listed on the store home' },
     '+ ランクを追加': { ja: '+ ランクを追加', en: '+ Add rank' },
-    '選択中のランクが「基本 / 配色 / 特典」タブの編集対象です。ストアトップのランクタイルをクリックすると詳細ページが開きます (戻るボタンでトップへ)。': { ja: '選択中のランクが「基本 / 配色 / 特典」タブの編集対象です。ストアトップのランクタイルをクリックすると詳細ページが開きます (戻るボタンでトップへ)。', en: 'The Basic / Colors / Perks tabs edit the selected rank. Click a rank tile on the store home to open its detail page (back button returns home).' },
+    '選択中のランクが「基本 / ランク / 特典 / タイル」タブの編集対象です。ストアトップのランクタイルをクリックすると詳細ページが開きます (戻るボタンでトップへ)。': { ja: '選択中のランクが「基本 / ランク / 特典 / タイル」タブの編集対象です。ストアトップのランクタイルをクリックすると詳細ページが開きます (戻るボタンでトップへ)。', en: 'The Basic / Ranks / Perks / Tiles tabs edit the selected rank. Click a rank tile on the store home to open its detail page (back button returns home).' },
     // ---- ネームタグ ----
     'ランク — ネームタグの左に並びます': { ja: 'ランク — ネームタグの左に並びます', en: 'Ranks — shown left of the nametag' },
     'ランクを追加': { ja: 'ランクを追加', en: 'Add rank' },
@@ -140,9 +140,8 @@
     '本家ではシーズンでタブの絵文字が変わります。「なし」で消せます。': { ja: '本家ではシーズンでタブの絵文字が変わります。「なし」で消せます。', en: 'In the real game this emoji changes with the season. Pick "None" to remove it.' },
     'その他…': { ja: 'その他…', en: 'Other…' },
     'タブ名を初期値に戻しました': { ja: 'タブ名を初期値に戻しました', en: 'Tab names reset' },
-    '背景を初期値に戻しました': { ja: '背景を初期値に戻しました', en: 'Background colours reset' },
-    // ---- 配色 ----
-    'グラデーション (詳細ページ)': { ja: 'グラデーション (詳細ページ)', en: 'Gradient (detail page)' },
+    // ---- 色 (配色タブは廃止 — 各機能タブに直接配置) ----
+    '選択中のランクのグラデ / タイル枠': { ja: '選択中のランクのグラデ / タイル枠', en: 'Gradient / tile border of the selected rank' },
     'グラデ左下': { ja: 'グラデ左下', en: 'Gradient bottom-left' },
     'グラデ中間': { ja: 'グラデ中間', en: 'Gradient middle' },
     '右上グラデ': { ja: '右上グラデ', en: 'Gradient top-right' },
@@ -152,7 +151,8 @@
     'アイコン色': { ja: 'アイコン色', en: 'Icon colour' },
     'タイル背景色': { ja: 'タイル背景色', en: 'Tile background' },
     'タイルの枠線の色': { ja: 'タイルの枠線の色', en: 'Tile border' },
-    'テキスト / パーツの色': { ja: 'テキスト / パーツの色', en: 'Text & part colours' },
+    '比較リストの色': { ja: '比較リストの色', en: 'Comparison list colours' },
+    'タイル / アイコンの色': { ja: 'タイル / アイコンの色', en: 'Tile & icon colours' },
     'ランク名の文字色': { ja: 'ランク名の文字色', en: 'Rank name text' },
     '特典ラベルの文字色': { ja: '特典ラベルの文字色', en: 'Perk label text' },
     'サブテキストの文字色': { ja: 'サブテキストの文字色', en: 'Sub-text' },
@@ -168,6 +168,12 @@
     '閉じるボタンの色': { ja: '閉じるボタンの色', en: 'Close button' },
     'BP ヘッダーの背景色': { ja: 'BP ヘッダーの背景色', en: 'BP header background' },
     '上部メニューバーの色': { ja: '上部メニューバーの色', en: 'Top menu bar' },
+    'これらの色はストアトップのランクタイルにも使われます。': { ja: 'これらの色はストアトップのランクタイルにも使われます。', en: 'These colours also apply to the rank tiles on the store home.' },
+    'グラデは詳細ページの背景とストアトップのランクタイルの両方に使われます。プリセットはグラデ・枠線に加えてランク名や特典数値の色も一緒に変えます。': { ja: 'グラデは詳細ページの背景とストアトップのランクタイルの両方に使われます。プリセットはグラデ・枠線に加えてランク名や特典数値の色も一緒に変えます。', en: 'The gradient is used for both the detail-page background and the rank tile on the store home. Presets also change the rank name and perk value colours together.' },
+    '特典数値の色は、BP 紹介タイルの報酬枠やスーパーランクのタイトルにも使われます。': { ja: '特典数値の色は、BP 紹介タイルの報酬枠やスーパーランクのタイトルにも使われます。', en: 'The perk value colour is also used for the reward frames in the Block Pass teaser and the super-rank title.' },
+    'ストアトップのタイル内リスト (タイル特典タブ) の文字色・アイコン枠にも同じ色が使われます。': { ja: 'ストアトップのタイル内リスト (タイル特典タブ) の文字色・アイコン枠にも同じ色が使われます。', en: 'These colours are also used by the perk list inside rank tiles on the store home (Tile perks tab).' },
+    '文字色・アイコン枠の色は「タイル」タブで編集します。': { ja: '文字色・アイコン枠の色は「タイル」タブで編集します。', en: 'Edit the text and icon-frame colours in the Tiles tab.' },
+    '紹介タイルの背景グラデは「ランク」タブ、報酬タイルの枠の色は「特典」タブの設定を使います。': { ja: '紹介タイルの背景グラデは「ランク」タブ、報酬タイルの枠の色は「特典」タブの設定を使います。', en: 'The teaser tile gradient comes from the Ranks tab; reward frame colours come from the Perks tab.' },
     '本家(青)': { ja: '本家(青)', en: 'Default (blue)' },
     '紫': { ja: '紫', en: 'Purple' },
     '赤': { ja: '赤', en: 'Red' },
@@ -248,14 +254,22 @@
     'サブスク (タイル)': { ja: 'サブスク (タイル)', en: 'Subscribe (tile)' },
     '購入ボタン (タイル)': { ja: '購入ボタン (タイル)', en: 'Buy button (tile)' },
     'スキン / コスメ (タイル)': { ja: 'スキン / コスメ (タイル)', en: 'Skin / cosmetics (tile)' },
-    '画面全体 / Block Pass': { ja: '画面全体 / Block Pass', en: 'Whole screen / Block Pass' },
+    '画面': { ja: '画面', en: 'Screen' },
     '画面背景 (上)': { ja: '画面背景 (上)', en: 'Screen background (top)' },
     '画面背景 (下)': { ja: '画面背景 (下)', en: 'Screen background (bottom)' },
-    '背景を初期値に戻す': { ja: '背景を初期値に戻す', en: 'Reset background colours' },
+    '画面の背景 / メニューバー': { ja: '画面の背景 / メニューバー', en: 'Screen background / menu bar' },
+    'ストアの装飾 (全画面共通)': { ja: 'ストアの装飾 (全画面共通)', en: 'Store decorations (all screens)' },
+    '背景と装飾を初期値に戻す': { ja: '背景と装飾を初期値に戻す', en: 'Reset background & decorations' },
+    '背景と装飾を初期値に戻しました': { ja: '背景と装飾を初期値に戻しました', en: 'Background & decorations reset' },
+    'Block Pass のテーマ色': { ja: 'Block Pass のテーマ色', en: 'Block Pass theme colours' },
+    'Block Pass 画面のヘッダー・進捗バー・ティアノード・道の色です。': { ja: 'Block Pass 画面のヘッダー・進捗バー・ティアノード・道の色です。', en: 'Colours of the Block Pass header, progress bar, tier nodes and road.' },
+    'テーマ色を初期値に戻す': { ja: 'テーマ色を初期値に戻す', en: 'Reset theme colours' },
+    'テーマ色を初期値に戻しました': { ja: 'テーマ色を初期値に戻しました', en: 'Theme colours reset' },
+    '画面背景を好きな色に変えられます (上下でグラデも可)。Store / Block Pass どちらの画面にも適用されます。': { ja: '画面背景を好きな色に変えられます (上下でグラデも可)。Store / Block Pass どちらの画面にも適用されます。', en: 'Customise the screen background (top/bottom gradient supported). Applies to both the Store and Block Pass screens.' },
+    'ゴールド部分は値引きタグ・購入ボタン・南京錠・リボンなど、画面共通の金装飾です。': { ja: 'ゴールド部分は値引きタグ・購入ボタン・南京錠・リボンなど、画面共通の金装飾です。', en: 'Gold accents cover deal tags, buy buttons, padlocks, ribbons and other golden parts shared across screens.' },
     'BP ゴールド (進捗)': { ja: 'BP ゴールド (進捗)', en: 'BP gold (progress)' },
     'BP ティアノード': { ja: 'BP ティアノード', en: 'BP tier node' },
     'BP 道 (未進捗)': { ja: 'BP 道 (未進捗)', en: 'BP road (unreached)' },
-    '画面背景を好きな色に変えられます (上下でグラデも可)。': { ja: '画面背景を好きな色に変えられます (上下でグラデも可)。', en: 'Customise the whole screen background (top/bottom gradient supported).' },
     'XP・進捗バー・ティアは双方向で連動します。XPが満タンになると次のティアへ進み、道のノードと報酬が解放されます。総XPで一気に指定もできます。': { ja: 'XP・進捗バー・ティアは双方向で連動します。XPが満タンになると次のティアへ進み、道のノードと報酬が解放されます。総XPで一気に指定もできます。', en: 'XP, the progress bar and tiers stay in sync. Full XP rolls over to the next tier, unlocking the road node and rewards. You can also jump with total XP.' },
     '残り時間 / 注記': { ja: '残り時間 / 注記', en: 'Time left / notes' },
     '残り時間': { ja: '残り時間', en: 'Time left' },
@@ -329,7 +343,7 @@
     'Free チケット': { ja: 'Free チケット', en: 'Free ticket' },
     'ティア報酬': { ja: 'ティア報酬', en: 'Tier rewards' },
     'まとめて解放': { ja: 'まとめて解放', en: 'Unlock all' },
-    '背景グラデ (配色)': { ja: '背景グラデ (配色)', en: 'Background gradient (Colors)' },
+    '背景グラデ (ランク)': { ja: '背景グラデ (ランク)', en: 'Background gradient (Ranks)' },
     // ---- トースト / ダイアログ / ドック ----
     '画像を保存': { ja: '画像を保存', en: 'Save image' },
     '画像をコピー': { ja: '画像をコピー', en: 'Copy image' },
@@ -2198,7 +2212,7 @@
           <button class="rgTab" data-tab="tabTitles">${t('タブ名')}</button>
           <button class="rgTab" data-tab="ranks">${t('ランク')}</button>
           <button class="rgTab" data-tab="nametag">${t('ネームタグ')}</button>
-          <button class="rgTab" data-tab="colors">${t('配色')}</button>
+          <button class="rgTab" data-tab="screen">${t('画面')}</button>
           <button class="rgTab" data-tab="skin">${t('スキン')}</button>
           <button class="rgTab" data-tab="benefits">${t('特典')}</button>
           <button class="rgTab" data-tab="tiles">${t('タイル')}</button>
@@ -2210,14 +2224,26 @@
             <div class="rgBox">
               <div class="rgBoxTitle">${t('ランク表示 (詳細ページ)')}</div>
               <label>${t('ランク名')}</label><input type="text" id="rgTitle">
+              <div class="rgColorCtlWrap"><label>${t('ランク名の文字色')}</label><div class="rgColorCtl" data-cc="title"></div></div>
               <div class="rgRow">
-                <div><label>${t('サブスク文言')}</label><input type="text" id="rgSubscribe"></div>
-                <div><label>${t('割引バッジ')}</label><input type="text" id="rgSave"></div>
+                <div>
+                  <label>${t('サブスク文言')}</label><input type="text" id="rgSubscribe">
+                  <div class="rgColorCtlWrap"><label>${t('購読ボタンの色')}</label><div class="rgColorCtl" data-cc="subBtn"></div></div>
+                </div>
+                <div>
+                  <label>${t('割引バッジ')}</label><input type="text" id="rgSave">
+                  <div class="rgColorCtlWrap"><label>${t('SAVE バッジ (背景)')}</label><div class="rgColorCtl" data-cc="saveBg"></div></div>
+                  <div class="rgColorCtlWrap"><label>${t('SAVE バッジ (文字)')}</label><div class="rgColorCtl" data-cc="saveText"></div></div>
+                </div>
               </div>
               <div class="rgRow">
-                <div><label>${t('購入ボタン文言')}</label><input type="text" id="rgBuyLabel"></div>
+                <div>
+                  <label>${t('購入ボタン文言')}</label><input type="text" id="rgBuyLabel">
+                  <div class="rgColorCtlWrap"><label>${t('購入ボタンの色')}</label><div class="rgColorCtl" data-cc="buyBtn"></div></div>
+                </div>
                 <div><label>${t('価格 (ジェム)')}</label><input type="text" id="rgBuyPrice"></div>
               </div>
+              <div class="rgNote">${t('これらの色はストアトップのランクタイルにも使われます。')}</div>
             </div>
             <div class="rgBox">
               <div class="rgBoxTitle">${t('ウォレット / タブ')}</div>
@@ -2262,7 +2288,24 @@
               <div class="rgBoxTitle">${t('ランク一覧 — ストアトップに並びます')}</div>
               <div id="rgRankList"></div>
               <button class="rgAdd" id="rgAddRank">${t('+ ランクを追加')}</button>
-              <div class="rgNote">${t('選択中のランクが「基本 / 配色 / 特典」タブの編集対象です。ストアトップのランクタイルをクリックすると詳細ページが開きます (戻るボタンでトップへ)。')}</div>
+              <div class="rgNote">${t('選択中のランクが「基本 / ランク / 特典 / タイル」タブの編集対象です。ストアトップのランクタイルをクリックすると詳細ページが開きます (戻るボタンでトップへ)。')}</div>
+            </div>
+            <div class="rgBox">
+              <div class="rgBoxTitle">${t('選択中のランクのグラデ / タイル枠')}</div>
+              <div class="rgColorCtlWrap"><label>${t('グラデ左下')}</label><div class="rgColorCtl" data-cc="grad0"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('グラデ中間')}</label><div class="rgColorCtl" data-cc="grad1"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('右上グラデ')}</label><div class="rgColorCtl" data-cc="grad2"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('グラデ右下')}</label><div class="rgColorCtl" data-cc="grad3"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('タイルの枠線の色')}</label><div class="rgColorCtl" data-cc="border"></div></div>
+              <div class="rgPresets">
+                <button class="rgMini" data-preset="default">${t('本家(青)')}</button>
+                <button class="rgMini" data-preset="purple">${t('紫')}</button>
+                <button class="rgMini" data-preset="red">${t('赤')}</button>
+                <button class="rgMini" data-preset="green">${t('緑')}</button>
+                <button class="rgMini" data-preset="gold">${t('金')}</button>
+                <button class="rgMini" data-preset="pink">${t('ピンク')}</button>
+              </div>
+              <div class="rgNote">${t('グラデは詳細ページの背景とストアトップのランクタイルの両方に使われます。プリセットはグラデ・枠線に加えてランク名や特典数値の色も一緒に変えます。')}</div>
             </div>
           </div>
 
@@ -2292,54 +2335,22 @@
             </div>
           </div>
 
-          <div class="rgPage" data-page="colors" style="display:none">
+          <div class="rgPage" data-page="screen" style="display:none">
             <div class="rgBox">
-              <div class="rgBoxTitle">${t('グラデーション (詳細ページ)')}</div>
-              <div class="rgColorCtlWrap"><label>${t('グラデ左下')}</label><div class="rgColorCtl" data-cc="grad0"></div></div>
-              <div class="rgColorCtlWrap"><label>${t('グラデ中間')}</label><div class="rgColorCtl" data-cc="grad1"></div></div>
-              <div class="rgColorCtlWrap"><label>${t('右上グラデ')}</label><div class="rgColorCtl" data-cc="grad2"></div></div>
-              <div class="rgColorCtlWrap"><label>${t('グラデ右下')}</label><div class="rgColorCtl" data-cc="grad3"></div></div>
-              <div class="rgColorCtlWrap"><label>${t('特典数値色')}</label><div class="rgColorCtl" data-cc="hyper"></div></div>
-              <div class="rgColorCtlWrap"><label>${t('無料枠の色')}</label><div class="rgColorCtl" data-cc="free"></div></div>
-              <div class="rgColorCtlWrap"><label>${t('アイコン色')}</label><div class="rgColorCtl" data-cc="icon"></div></div>
-              <div class="rgColorCtlWrap"><label>${t('タイル背景色')}</label><div class="rgColorCtl" data-cc="tile"></div></div>
-              <div class="rgColorCtlWrap"><label>${t('タイルの枠線の色')}</label><div class="rgColorCtl" data-cc="border"></div></div>
-              <div class="rgPresets">
-                <button class="rgMini" data-preset="default">${t('本家(青)')}</button>
-                <button class="rgMini" data-preset="purple">${t('紫')}</button>
-                <button class="rgMini" data-preset="red">${t('赤')}</button>
-                <button class="rgMini" data-preset="green">${t('緑')}</button>
-                <button class="rgMini" data-preset="gold">${t('金')}</button>
-                <button class="rgMini" data-preset="pink">${t('ピンク')}</button>
-              </div>
-            </div>
-            <div class="rgBox">
-              <div class="rgBoxTitle">${t('テキスト / パーツの色')}</div>
-              <div class="rgColorCtlWrap"><label>${t('ランク名の文字色')}</label><div class="rgColorCtl" data-cc="title"></div></div>
-              <div class="rgColorCtlWrap"><label>${t('特典ラベルの文字色')}</label><div class="rgColorCtl" data-cc="perkText"></div></div>
-              <div class="rgColorCtlWrap"><label>${t('サブテキストの文字色')}</label><div class="rgColorCtl" data-cc="subText"></div></div>
-              <div class="rgColorCtlWrap"><label>${t('比較グループ見出しの色')}</label><div class="rgColorCtl" data-cc="groupTitle"></div></div>
-              <div class="rgColorCtlWrap"><label>${t('アイコン枠の色')}</label><div class="rgColorCtl" data-cc="iconRing"></div></div>
-              <div class="rgColorCtlWrap"><label>${t('SAVE バッジ (背景)')}</label><div class="rgColorCtl" data-cc="saveBg"></div></div>
-              <div class="rgColorCtlWrap"><label>${t('SAVE バッジ (文字)')}</label><div class="rgColorCtl" data-cc="saveText"></div></div>
-              <div class="rgColorCtlWrap"><label>${t('購読ボタンの色')}</label><div class="rgColorCtl" data-cc="subBtn"></div></div>
-              <div class="rgColorCtlWrap"><label>${t('購入ボタンの色')}</label><div class="rgColorCtl" data-cc="buyBtn"></div></div>
-            </div>
-            <div class="rgBox">
-              <div class="rgBoxTitle">${t('画面全体 / Block Pass')}</div>
+              <div class="rgBoxTitle">${t('画面の背景 / メニューバー')}</div>
               <div class="rgColorCtlWrap"><label>${t('画面背景 (上)')}</label><div class="rgColorCtl" data-cc="gameBgTop"></div></div>
               <div class="rgColorCtlWrap"><label>${t('画面背景 (下)')}</label><div class="rgColorCtl" data-cc="gameBgBottom"></div></div>
-              <div class="rgColorCtlWrap"><label>${t('BP ゴールド (進捗)')}</label><div class="rgColorCtl" data-cc="bpAccent"></div></div>
-              <div class="rgColorCtlWrap"><label>${t('BP ティアノード')}</label><div class="rgColorCtl" data-cc="bpNode"></div></div>
-              <div class="rgColorCtlWrap"><label>${t('BP 道 (未進捗)')}</label><div class="rgColorCtl" data-cc="bpRoad"></div></div>
-              <div class="rgColorCtlWrap"><label>${t('BP ヘッダーの背景色')}</label><div class="rgColorCtl" data-cc="bpHeader"></div></div>
               <div class="rgColorCtlWrap"><label>${t('上部メニューバーの色')}</label><div class="rgColorCtl" data-cc="menuBar"></div></div>
+              <div class="rgNote">${t('画面背景を好きな色に変えられます (上下でグラデも可)。Store / Block Pass どちらの画面にも適用されます。')}</div>
+            </div>
+            <div class="rgBox">
+              <div class="rgBoxTitle">${t('ストアの装飾 (全画面共通)')}</div>
               <div class="rgColorCtlWrap"><label>${t('ゴールド部分の色')}</label><div class="rgColorCtl" data-cc="storeAccent"></div></div>
               <div class="rgColorCtlWrap"><label>${t('おまけバッジの色')}</label><div class="rgColorCtl" data-cc="storeSplit"></div></div>
               <div class="rgColorCtlWrap"><label>${t('セール帯の色')}</label><div class="rgColorCtl" data-cc="storeBanner"></div></div>
               <div class="rgColorCtlWrap"><label>${t('閉じるボタンの色')}</label><div class="rgColorCtl" data-cc="storeClose"></div></div>
-              <div class="rgNote">${t('画面背景を好きな色に変えられます (上下でグラデも可)。')}</div>
-              <button class="rgAdd" id="rgBgReset">${t('背景を初期値に戻す')}</button>
+              <div class="rgNote">${t('ゴールド部分は値引きタグ・購入ボタン・南京錠・リボンなど、画面共通の金装飾です。')}</div>
+              <button class="rgAdd" id="rgBgReset">${t('背景と装飾を初期値に戻す')}</button>
             </div>
           </div>
 
@@ -2357,6 +2368,13 @@
               <div id="rgGroups"></div>
               <button class="rgAdd" id="rgAddGroup">${t('+ グループを追加')}</button>
             </div>
+            <div class="rgBox">
+              <div class="rgBoxTitle">${t('比較リストの色')}</div>
+              <div class="rgColorCtlWrap"><label>${t('比較グループ見出しの色')}</label><div class="rgColorCtl" data-cc="groupTitle"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('特典数値色')}</label><div class="rgColorCtl" data-cc="hyper"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('無料枠の色')}</label><div class="rgColorCtl" data-cc="free"></div></div>
+              <div class="rgNote">${t('特典数値の色は、BP 紹介タイルの報酬枠やスーパーランクのタイトルにも使われます。')}</div>
+            </div>
           </div>
 
           <div class="rgPage" data-page="tiles" style="display:none">
@@ -2365,6 +2383,15 @@
               <div id="rgTilesEdit"></div>
               <button class="rgAdd" id="rgAddTile">${t('+ タイルを追加')}</button>
             </div>
+            <div class="rgBox">
+              <div class="rgBoxTitle">${t('タイル / アイコンの色')}</div>
+              <div class="rgColorCtlWrap"><label>${t('タイル背景色')}</label><div class="rgColorCtl" data-cc="tile"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('アイコン色')}</label><div class="rgColorCtl" data-cc="icon"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('アイコン枠の色')}</label><div class="rgColorCtl" data-cc="iconRing"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('特典ラベルの文字色')}</label><div class="rgColorCtl" data-cc="perkText"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('サブテキストの文字色')}</label><div class="rgColorCtl" data-cc="subText"></div></div>
+              <div class="rgNote">${t('ストアトップのタイル内リスト (タイル特典タブ) の文字色・アイコン枠にも同じ色が使われます。')}</div>
+            </div>
           </div>
 
           <div class="rgPage" data-page="tilePerks" style="display:none">
@@ -2372,6 +2399,7 @@
               <div class="rgBoxTitle">${t('ランクタイルの特典リスト')} <small class="rgBoxSub">${t('ストアトップのタイル内リスト')}</small></div>
               <div id="rgTilePerks"></div>
               <button class="rgAdd" id="rgAddTilePerk">${t('+ 項目を追加')}</button>
+              <div class="rgNote">${t('文字色・アイコン枠の色は「タイル」タブで編集します。')}</div>
             </div>
           </div>
 
@@ -2389,6 +2417,7 @@
               <div class="rgRow" style="margin-top:.4rem">
                 <div><label>${t('+N 表示')}</label><input type="text" id="rgBpMore"></div>
               </div>
+              <div class="rgNote">${t('紹介タイルの背景グラデは「ランク」タブ、報酬タイルの枠の色は「特典」タブの設定を使います。')}</div>
             </div>
           </div>
         </div>
@@ -2426,6 +2455,15 @@
               <label>${t('残り時間')}</label><input type="text" id="rgBpHTime">
               <label>${t('ヒント')}</label><input type="text" id="rgBpHHint">
               <label>${t('ゲスト注記 (空で非表示)')}</label><input type="text" id="rgBpHGuest">
+            </div>
+            <div class="rgBox">
+              <div class="rgBoxTitle">${t('Block Pass のテーマ色')}</div>
+              <div class="rgColorCtlWrap"><label>${t('BP ヘッダーの背景色')}</label><div class="rgColorCtl" data-cc="bpHeader"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('BP ゴールド (進捗)')}</label><div class="rgColorCtl" data-cc="bpAccent"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('BP ティアノード')}</label><div class="rgColorCtl" data-cc="bpNode"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('BP 道 (未進捗)')}</label><div class="rgColorCtl" data-cc="bpRoad"></div></div>
+              <div class="rgNote">${t('Block Pass 画面のヘッダー・進捗バー・ティアノード・道の色です。')}</div>
+              <button class="rgAdd" id="rgBpThemeReset">${t('テーマ色を初期値に戻す')}</button>
             </div>
           </div>
 
@@ -3133,15 +3171,17 @@
         $$('.rgPage', pages).forEach(p => p.style.display = p.dataset.page === b.dataset.tab ? '' : 'none');
         const panelEl = $('#rankgenPanel');
         if (panelEl) panelEl._curSub = b.dataset.tab;
+        if (b.dataset.tab === 'nametag') { renderNtRanksEdit(); renderNamePalette(); }
         if (b.dataset.tab === 'ranks') renderRanksEdit();
         if (b.dataset.tab === 'tabTitles') renderEmojiRow();
-        if (b.dataset.tab === 'nametag') { renderNtRanksEdit(); renderNamePalette(); refreshColorControls(); }
-        if (b.dataset.tab === 'colors') refreshColorControls();
         if (b.dataset.tab === 'skin') renderSkinGrid();
         if (b.dataset.tab === 'benefits') renderGroupsEdit();
         if (b.dataset.tab === 'tiles') renderTilesEdit();
         if (b.dataset.tab === 'tilePerks') renderTilePerksEdit();
         if (b.dataset.tab === 'bpTeaser') { renderBpFeaturedEdit(); renderFactsEdit(); }
+        // 色コントロールを含むタブは開いたタイミングで表示を最新化 (配色タブ廃止で各タブに分散したため)
+        const _pg = $$('.rgPage', pages).find(p => p.dataset.page === b.dataset.tab);
+        if (_pg && $('.rgColorCtl', _pg)) refreshColorControls();
         refreshPanelSelects();
       }));
     });
@@ -3185,13 +3225,19 @@
       updatePanelInputs(); applyColors(); refreshColorControls();
     }));
 
-    // 画面背景 / BP テーマ色を初期値に戻す
+    // 画面背景 / ストア装飾を初期値に戻す (BP テーマ色は Block Pass 側のリセット担当)
     $('#rgBgReset').addEventListener('click', () => {
       state.bg = { top: '#22283b', bottom: '#22283b' };
-      state.bpColors = { accent: '#ffb914', node: '#1a1f2e', road: '#1a1f2e' };
       state.storeColors = { accent: '', split: '', banner: '', close: '' };
       applyBgColors(); refreshColorControls();
-      showToast(t('背景を初期値に戻しました'));
+      showToast(t('背景と装飾を初期値に戻しました'));
+    });
+
+    // Block Pass のテーマ色を初期値に戻す
+    $('#rgBpThemeReset').addEventListener('click', () => {
+      state.bpColors = { accent: '#ffb914', node: '#1a1f2e', road: '#1a1f2e', header: '#303a59' };
+      applyBgColors(); refreshColorControls();
+      showToast(t('テーマ色を初期値に戻しました'));
     });
 
     // ランク
@@ -4569,7 +4615,7 @@
     { id: 'bpTier', sel: '.SeasonPassTrackColumn', label: 'ティア報酬', tab: ['blockpass', 'bpRewards'] },
     { id: 'bpUnlock', sel: '.SeasonPassTrackUnlockAll', label: 'まとめて解放', tab: ['blockpass', 'bpTickets'], focus: '#rgBpUnlock' },
     { id: 'bpUpsell', sel: '.SeasonPassHyperUpsell, .SeasonPassScreenActions', label: 'Get HyperRank ボタン', tab: ['blockpass', 'bpTickets'], focus: '#rgBpUpsell' },
-    { id: 'bgGrad', sel: '.Store.StoreDetailView .StoreHyperRankDetail', label: '背景グラデ (配色)', tab: ['store', 'colors'] }
+    { id: 'bgGrad', sel: '.Store.StoreDetailView .StoreHyperRankDetail', label: '背景グラデ (ランク)', tab: ['store', 'ranks'] }
   ];
 
   function regionFor(target, x, y) {

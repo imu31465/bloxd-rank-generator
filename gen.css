@@ -222,6 +222,8 @@ html.rgPanel .EverythingMenuContainer {
 
 /* ===================== カラーコントロール (スウォッチ + HEX + HSLスライダー) ===================== */
 .rgColorCtlWrap { display: flex; flex-direction: column; gap: calc(.25 * var(--rgu)); }
+/* 二列 (.rgRow) の中: 直前のテキスト入力欄との間に隙間を空ける (ラベルと同程度) */
+.rgRow .rgColorCtlWrap { margin-top: calc(.45 * var(--rgu)); }
 .rgColorCtl { background: var(--rgBgDark); border: 1px solid var(--rgBorder); border-radius: var(--rgRadius); padding: calc(.35 * var(--rgu)) calc(.45 * var(--rgu)); }
 .rgCcRow { display: flex; align-items: center; gap: calc(.45 * var(--rgu)); }
 .rgCcSwatch { width: calc(1.5 * var(--rgu)); height: calc(1.5 * var(--rgu)); flex: none; border-radius: calc(.25 * var(--rgu)); border: 1px solid rgba(255,255,255,.25); background: #000; }

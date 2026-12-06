@@ -14,18 +14,23 @@ track — then export the result as a PNG image.
    the game view moves over, so the two never overlap.
 3. The panel is split into two top-level tabs that follow the game screen:
    - **Store** — 基本 (rank name, subscribe text, discount badge, price,
-     wallet, NEW badge), ランク (add, duplicate, rename or delete ranks —
-     every rank gets its own tile on the store home page), ネームタグ
-     (name text, the original 11-colour palette plus a custom
+     wallet, NEW badge — each with the colours of that exact part right
+     next to its text input: rank-name text, subscribe/buy buttons, SAVE
+     badge background & text), ランク (add, duplicate, rename or delete
+     ranks — every rank gets its own tile on the store home page — plus
+     the selected rank's gradient, tile border and 6 colour presets),
+     ネームタグ (name text, the original 11-colour palette plus a custom
      H/S/L-slider colour picker, HyperRank badge on/off, badge gradient
-     colours, nametag background colour), 配色 (page gradient and perk
-     colours with H/S/L sliders + 6 presets, plus whole-screen background
-     colours — top/bottom for a vertical gradient — and Block Pass theme
-     colours: progress gold, tier node, unreached road), スキン (all 11 cosmetic
-     slots and pets), 特典 (the game perk comparison groups), タイル (the
-     small perk tiles on the detail page), タイル特典 (the perk list
-     inside each rank tile on the store home), BP紹介 (the Block Pass
-     teaser tile: title, notes, rewards)
+     colours, nametag background colour), 画面 (whole-screen background
+     colours — top/bottom for a vertical gradient — the top menu bar and
+     the store-wide decorations: gold accents, bonus badge, sale banner,
+     close button), スキン (all 11 cosmetic
+     slots and pets), 特典 (the game perk comparison groups and their
+     colours: group headings, rank values, free-tier values), タイル (the
+     small perk tiles on the detail page and their colours: tile
+     background, icon, icon frame, label and sub-text), タイル特典 (the
+     perk list inside each rank tile on the store home), BP紹介 (the
+     Block Pass teaser tile: title, notes, rewards)
    - **BlockPass** — 進捗 (title, tier, XP, progress bar — all linked
      bidirectionally: XP fills the bar, a full bar rolls into the next
      tier up to tier 20, total XP jumps anywhere, and the XP text stays
