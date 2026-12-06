@@ -151,6 +151,7 @@
     '無料枠の色': { ja: '無料枠の色', en: 'Free-tier colour' },
     'アイコン色': { ja: 'アイコン色', en: 'Icon colour' },
     'タイル背景色': { ja: 'タイル背景色', en: 'Tile background' },
+    'タイルの枠線の色': { ja: 'タイルの枠線の色', en: 'Tile border' },
     'テキスト / パーツの色': { ja: 'テキスト / パーツの色', en: 'Text & part colours' },
     'ランク名の文字色': { ja: 'ランク名の文字色', en: 'Rank name text' },
     '特典ラベルの文字色': { ja: '特典ラベルの文字色', en: 'Perk label text' },
@@ -1855,6 +1856,9 @@
         state.activeRank = +el.dataset.ranktile;
         if (state.storeView !== 'detail') setStoreView('detail');
         applyAll();
+        // パネルが配色タブ等を開いたままでも表示中ランクの値に追従させる
+        // (色コントロール全てが前のランクの古い値のままになるのを防ぐ)
+        updatePanelInputs();
       });
     });
     updateSnapshot();
@@ -2299,6 +2303,7 @@
               <div class="rgColorCtlWrap"><label>${t('無料枠の色')}</label><div class="rgColorCtl" data-cc="free"></div></div>
               <div class="rgColorCtlWrap"><label>${t('アイコン色')}</label><div class="rgColorCtl" data-cc="icon"></div></div>
               <div class="rgColorCtlWrap"><label>${t('タイル背景色')}</label><div class="rgColorCtl" data-cc="tile"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('タイルの枠線の色')}</label><div class="rgColorCtl" data-cc="border"></div></div>
               <div class="rgPresets">
                 <button class="rgMini" data-preset="default">${t('本家(青)')}</button>
                 <button class="rgMini" data-preset="purple">${t('紫')}</button>
@@ -2690,6 +2695,7 @@
       state.activeRank = +row.dataset.i;
       renderRanksEdit();
       applyAll();
+      updatePanelInputs();   // 色コントロール等を新しいランクの値に追従させる
     }));
     $$('.rgRankName', host).forEach(el => el.addEventListener('input', () => {
       state.ranks[+el.dataset.i].title = el.value;
@@ -4176,6 +4182,8 @@
     for (const k of ['grad0', 'grad1', 'grad2', 'grad3', 'hyper', 'free', 'icon', 'tile', 'title', 'perkText', 'subText', 'groupTitle', 'iconRing', 'saveBg', 'saveText', 'subBtn', 'buyBtn']) {
       d[k] = { get: () => activeRank().colors[k], set: h => { activeRank().colors[k] = h; applyColors(); } };
     }
+    // ランクタイルの枠線 (未設定の旧データは grad2 相当の見た目なので同じ値を表示する)
+    d.border = { get: () => activeRank().colors.border || activeRank().colors.grad2, set: h => { activeRank().colors.border = h; applyColors(); } };
     return d;
   }
 
@@ -5443,11 +5451,11 @@
   // ============================= パレット =============================
   const PRESETS = {
     default: {},
-    purple: { grad1: '#5a1e9f', grad2: '#a04df0', grad3: '#7a2fd7', hyper: '#d98fff', title: '#d98fff' },
-    red: { grad1: '#9f1e2e', grad2: '#f05a4d', grad3: '#d72f3f', hyper: '#ff9c8f', title: '#ff9c8f' },
-    green: { grad1: '#1e7f3f', grad2: '#4df07d', grad3: '#2fd75f', hyper: '#8fff9e', title: '#8fff9e' },
-    gold: { grad1: '#8f6a1e', grad2: '#f0c44d', grad3: '#d7a52f', hyper: '#ffd700', title: '#ffd700' },
-    pink: { grad1: '#9f1e6e', grad2: '#f04da4', grad3: '#d72f8f', hyper: '#ff9cd9', title: '#ff9cd9' }
+    purple: { grad1: '#5a1e9f', grad2: '#a04df0', grad3: '#7a2fd7', hyper: '#d98fff', title: '#d98fff', border: '#c47df5' },
+    red: { grad1: '#9f1e2e', grad2: '#f05a4d', grad3: '#d72f3f', hyper: '#ff9c8f', title: '#ff9c8f', border: '#f77f73' },
+    green: { grad1: '#1e7f3f', grad2: '#4df07d', grad3: '#2fd75f', hyper: '#8fff9e', title: '#8fff9e', border: '#6df591' },
+    gold: { grad1: '#8f6a1e', grad2: '#f0c44d', grad3: '#d7a52f', hyper: '#ffd700', title: '#ffd700', border: '#f7d76e' },
+    pink: { grad1: '#9f1e6e', grad2: '#f04da4', grad3: '#d72f8f', hyper: '#ff9cd9', title: '#ff9cd9', border: '#f773bd' }
   };
 
   document.addEventListener('DOMContentLoaded', boot);
