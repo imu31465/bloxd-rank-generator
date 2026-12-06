@@ -3251,6 +3251,33 @@
   // 左下のランダムボタンは開いてるランク (開いてなければ全体) を対象にする
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
   function randHex() { return '#' + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0'); }
+  function randInt(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+  // HSL → HEX (色相は自由、彩度/明度を範囲で縛って「どんな Hue でも読める色」を出す)
+  function hslHex(h, s, l) {
+    h = ((Math.round(h) % 360) + 360) % 360;
+    s = Math.max(0, Math.min(100, s)) / 100; l = Math.max(0, Math.min(100, l)) / 100;
+    const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2;
+    const seg = [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][Math.floor(h / 60) % 6];
+    return '#' + seg.map(v => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');
+  }
+  // 2 色のコントラスト比 (WCAG)
+  function contrastRatio(hexA, hexB) {
+    const rgb = (h) => [0, 2, 4].map(i => parseInt(String(h).replace('#', '').slice(i, i + 2), 16) / 255);
+    const L = (v) => { v = v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); return v; };
+    const lum = (h) => { const [r, g, b] = rgb(h).map(L); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const a = lum(hexA), b = lum(hexB);
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  }
+  // 上に乗せる濃文字とのコントラストが min を満たすまで明度を上げる
+  // (青系など「HSL 明度の割に暗く見える」Hue の救済。黄色系は最初から十分明るいので据え置き)
+  function liftForDarkText(h, s, l, darkHex, min) {
+    let out = hslHex(h, s, l);
+    for (let li = l; li <= 92; li += 3) {
+      out = hslHex(h, s, li);
+      if (contrastRatio(out, darkHex) >= min) return out;
+    }
+    return out;
+  }
   function randIcon() { return pick(Object.keys(ICONS)); }
   // 語彙集 — どのスコープでも同じ候補から抽選
   const RAND_WORDS = {
@@ -3298,12 +3325,26 @@
     const opts = RAND_WORDS.titles.filter(x => !used.has(x));
     return pick(opts.length ? opts : RAND_WORDS.titles);
   }
-  // ランクの配色 — 土台 (grad0/tile/icon/free) は残して grad1〜3 / hyper / border を抽選
+  // ランクの配色 — 全パーツを抽選。テーマの Hue を 1 個決めて全体を統一しつつ、
+  // 暗い所は暗く / 文字は明るく縛るのでどんな Hue でも読める (グラデ中間だけ完全ランダム)
   function randomizeRankColors(rank) {
     const c = Object.assign({}, rank.colors || {});
+    const h = Math.floor(Math.random() * 360);
     c.grad1 = randHex(); c.grad2 = randHex(); c.grad3 = randHex();
-    c.hyper = pick(RAND_WORDS.hyperColors);
-    c.border = pick(RAND_WORDS.borders);
+    c.grad0 = hslHex(h, randInt(30, 55), randInt(8, 16));            // タイル土台 (暗いテーマ色)
+    c.hyper = hslHex(h + randInt(-25, 25), randInt(75, 100), randInt(68, 82));
+    c.border = hslHex(h + randInt(-20, 20), randInt(70, 100), randInt(45, 60));
+    c.tile = hslHex(h, randInt(25, 45), randInt(17, 25));            // 特典タイル背景 (暗め)
+    c.icon = hslHex(h + randInt(15, 45), randInt(70, 100), randInt(68, 82));
+    c.free = hslHex(h, randInt(8, 22), randInt(72, 84));
+    c.title = hslHex(h + randInt(10, 35), randInt(55, 95), randInt(82, 94)); // 明るい色味付き白 (グラデの上でも白文字並み)
+    c.perkText = hslHex(h, randInt(8, 18), randInt(88, 96));         // ほぼ白 + ほのかにテーマ色
+    c.subText = hslHex(h, randInt(6, 16), randInt(68, 78));
+    c.groupTitle = hslHex(h, randInt(6, 16), randInt(74, 84));
+    c.iconRing = hslHex(h + randInt(-15, 15), randInt(70, 100), randInt(46, 60));
+    const hSave = (h + randInt(140, 220)) % 360;                     // SAVE バッジは補色で映える
+    c.saveText = hslHex(hSave, randInt(25, 45), randInt(6, 12));     // ほぼ黒 (バッジ上の太字)
+    c.saveBg = liftForDarkText(hSave, randInt(60, 95), randInt(48, 58), c.saveText, 4);
     rank.colors = c;
   }
   // ランク内のリスト (特典グループ / 特典タイル / タイル特典 / BP紹介) のアイコンと数値
@@ -3759,7 +3800,9 @@
   }
   // 全体ランダム (開いてるランクが無いときの左下ボタン)
   function randomizeAll() {
-    randomizeRank(activeRank());
+    // 開いてるランクがあればその 1 個だけ、無ければ (ストアトップ等) 全ランクを引き直す
+    if (rankOpen()) randomizeRank(activeRank());
+    else (state.ranks || []).forEach(r => randomizeRank(r));
     state.wallet = pick(RAND_WORDS.wallets);
     state.nametag = pick(RAND_WORDS.names) + (Math.random() < 0.5 ? Math.floor(Math.random() * 100) : '');
     state.nameColour = pick(Object.keys(NAME_COLOUR_HEX));
@@ -3768,6 +3811,18 @@
     randomizeNtRanks();
     state.nametagOpts = state.nametagOpts || {};
     state.nametagOpts.bg = pick(RAND_WORDS.ntBg.concat([randHex()]));
+    // 画面背景 / 上部メニューバー / Block Pass テーマも引き直す (明度を暗く縛って文字は読めるまま)
+    const hBg = Math.floor(Math.random() * 360);
+    state.bg = state.bg || {};
+    state.bg.top = hslHex(hBg, randInt(22, 42), randInt(13, 21));
+    state.bg.bottom = hslHex(hBg, randInt(22, 42), randInt(17, 27));
+    state.bg.bar = hslHex(hBg, randInt(22, 42), randInt(15, 23));
+    const hBp = (hBg + randInt(100, 260)) % 360;
+    state.bpColors = state.bpColors || {};
+    state.bpColors.accent = liftForDarkText(hBp, randInt(75, 100), randInt(46, 56), '#1a1f2e', 3);
+    state.bpColors.node = hslHex(hBp, randInt(25, 45), randInt(12, 18));
+    state.bpColors.road = hslHex(hBp, randInt(25, 45), randInt(14, 20));
+    state.bpColors.header = hslHex(hBp, randInt(25, 45), randInt(20, 28));
     // Block Pass タブの絵文字もランダム (なし含む)
     state.tabTitles.bpEmoji = pick(BP_EMOJI_PRESETS);
     finishRandom();
