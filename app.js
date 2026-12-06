@@ -161,6 +161,10 @@
     'SAVE バッジ (文字)': { ja: 'SAVE バッジ (文字)', en: 'SAVE badge (text)' },
     '購読ボタンの色': { ja: '購読ボタンの色', en: 'Subscribe button' },
     '購入ボタンの色': { ja: '購入ボタンの色', en: 'Buy button' },
+    'ゴールド部分の色': { ja: 'ゴールド部分の色', en: 'Gold accents' },
+    'おまけバッジの色': { ja: 'おまけバッジの色', en: 'Bonus badge' },
+    'セール帯の色': { ja: 'セール帯の色', en: 'Sale banner' },
+    '閉じるボタンの色': { ja: '閉じるボタンの色', en: 'Close button' },
     'BP ヘッダーの背景色': { ja: 'BP ヘッダーの背景色', en: 'BP header background' },
     '上部メニューバーの色': { ja: '上部メニューバーの色', en: 'Top menu bar' },
     '本家(青)': { ja: '本家(青)', en: 'Default (blue)' },
@@ -587,6 +591,13 @@
     state.bpColors.node = normHex(state.bpColors.node, '#1a1f2e');
     state.bpColors.road = normHex(state.bpColors.road, '#1a1f2e');
     state.bpColors.header = state.bpColors.header ? normHex(state.bpColors.header, '') : '';
+    // ストアの固定色 (ゴールド強調 / おまけバッジ / セール帯 / 閉じる × ボタン)。
+    // 空 = 本家の素色 (#ffb914 / #1dd06d / 放射グラデ / #e34f4f) のまま
+    if (!state.storeColors || typeof state.storeColors !== 'object') state.storeColors = {};
+    state.storeColors.accent = state.storeColors.accent ? normHex(state.storeColors.accent, '') : '';
+    state.storeColors.split = state.storeColors.split ? normHex(state.storeColors.split, '') : '';
+    state.storeColors.banner = state.storeColors.banner ? normHex(state.storeColors.banner, '') : '';
+    state.storeColors.close = state.storeColors.close ? normHex(state.storeColors.close, '') : '';
     // ネームタグランク (本家モジュール 703 ZU のランク定義と同一)
     if (!Array.isArray(state.ntRanks)) {
       // 旧データ (nametagOpts.badge / badgeTop / badgeBottom) からの移行:
@@ -1482,6 +1493,18 @@
     let css = '';
     css += `.StoreHyperRankDetail,.StoreSuperRankDetail{background:${gradCss(r.colors)} !important;}`;
     css += `.HyperRankPerkTile{background-color:${r.colors.tile} !important;}`;
+    // BP 紹介タイル (+2 の More 枠) は本家 CSS が background: (グラデ画像) で塗るので
+    // background-color だけでは下に隠れて効かない → グラデごと上書きする
+    css += `.StoreDetailView .HyperRankBattlePassPerk{background:radial-gradient(circle at 78% 42%,${r.colors.hyper},transparent 50%),linear-gradient(135deg,${r.colors.grad0},${r.colors.grad1} 58%,${r.colors.grad3}) !important;}`;
+    css += `.HyperRankBattlePassMore{background:linear-gradient(165deg,${shadeHex(r.colors.grad2, 12)},${r.colors.grad1} 55%,${r.colors.grad0}) !important;border-color:${r.colors.hyper} !important;}`;
+    // 紹介タイル内の報酬タイルも本家は固定 (hyper 台 #545efa→#222a9f グラデ /
+    // 金枠 #fcd373 / アイコン台 #2e80ee / locked #3c4b68) → ランク色で塗り直す
+    css += `.StoreDetailView #rankgenBpRewards .SeasonPassRewardTile-large{border-color:${r.colors.hyper} !important;}`;
+    css += `.StoreDetailView #rankgenBpRewards .SeasonPassRewardTile-hyper{background:linear-gradient(165deg,${r.colors.grad1},${r.colors.grad3} 55%,${r.colors.grad0}) !important;}`;
+    css += `.StoreDetailView #rankgenBpRewards .SeasonPassRewardTile-hyper .SeasonPassRewardIcon{background:radial-gradient(circle closest-side,${r.colors.hyper},transparent) !important;}`;
+    css += `.StoreDetailView #rankgenBpRewards .SeasonPassRewardTile-locked{background:linear-gradient(165deg,${r.colors.tile},${r.colors.grad0}) !important;}`;
+    // 詳細ページ最下部のアクション帯 (購読 / 購入ボタンの台) も固定 #1a1f2e → grad0 に
+    css += `.StoreDetailView .StoreTileActions{background-color:${r.colors.grad0} !important;}`;
     css += `.HyperRankGameBenefitHyper{color:${r.colors.hyper} !important;}`;
     css += `.HyperRankGameBenefitFree{color:${r.colors.free} !important;}`;
     css += `.HyperRankGameBenefitArrow{color:${r.colors.free} !important;}`;
@@ -1495,7 +1518,9 @@
     css += `.HyperRankPerkIcon{box-shadow:inset 0 0 0 .12em ${r.colors.iconRing} !important;}`;
     css += `.Store .StoreSubscribe .StoreSubscribeSave{background-color:${r.colors.saveBg} !important;color:${r.colors.saveText} !important;}`;
     // 購読 / 購入ボタン (本家 NewButton の CSS 変数をランク色で上書き)
-    const btnVars = (col) => `--buttonNormalColour:${col};--buttonHoverColour:${shadeHex(col, 18)};--buttonTopColour:${shadeHex(col, 28)};--buttonBottomColour:${shadeHex(col, -22)}`;
+    // ※ 本家の .HyperButton 等は後から @import で読み込まれるため、
+    //    同一詳細度だと負ける → 変数に !important を付けて確実に勝たせる
+    const btnVars = (col) => `--buttonNormalColour:${col} !important;--buttonHoverColour:${shadeHex(col, 18)} !important;--buttonTopColour:${shadeHex(col, 28)} !important;--buttonBottomColour:${shadeHex(col, -22)} !important;`;
     css += `.StoreDetailView .StoreSubscribeButton{${btnVars(r.colors.subBtn || '#2e80ee')}}`;
     css += `.StoreDetailView .StoreCtaButton{${btnVars(r.colors.buyBtn || '#3c4b68')}}`;
     css += `.SeasonPassHyperUpsellButton{${btnVars(r.colors.subBtn || '#2e80ee')}}`;
@@ -1564,6 +1589,22 @@
       css += `.SeasonPassTrackRoadHalf.SeasonPassTrackRoadFilled{background-color:${bp.accent} !important;}`;
       css += `.SeasonPassTrackRoadProgress{background-color:${bp.accent} !important;}`;
       css += `.SeasonPassTrackHyperLocked .SeasonPassTicketLock{background-color:${bp.accent} !important;box-shadow:inset 0 -.25em 0 ${dark} !important;}`;
+      // レール背景の縞 (本家は固定 --seasonPassHyperRail:#2e80ee / --seasonPassFreeRail:#26345d)
+      // も BP テーマに追従。コレが残ってると BP 画面の大半が青のまま凍る
+      css += `.SeasonPassTrack{--seasonPassHyperRail:${shadeHex(bp.accent, -20)} !important;--seasonPassFreeRail:${bp.road} !important;}`;
+      // XP 倍率の青文字 (#85baff 固定) / 最終ティアのロックタイル締めグラデも accent 系に
+      css += `.SeasonPassRewardIconMultiplier{color:${bp.accent} !important;}`;
+      css += `.SeasonPassTrackColumnFinal .SeasonPassRewardTile-locked{background:linear-gradient(165deg,${shadeHex(bp.road, 14)},${bp.road}) !important;}`;
+      // Free レール側の報酬タイル台 (固定 #2b3249) と、ロック中の報酬名 (灰色) も road の色味に
+      css += `.SeasonPassTrackSlot-free .SeasonPassRewardTile{background-color:${shadeHex(bp.road, 8)} !important;}`;
+      // ハイパー報酬タイルの台 (固定 #545efa→#222a9f グラデ) / アイコン台 (#2e80ee /
+      // #b6830e) / 金枠 (#fcd373) も BP テーマに追従させる
+      css += `.SeasonPassTrack .SeasonPassRewardTile-hyper{background:linear-gradient(165deg,${shadeHex(bp.accent, -6)},${shadeHex(bp.accent, -26)} 55%,${bp.node}) !important;}`;
+      css += `.SeasonPassTrack .SeasonPassRewardTile-hyper .SeasonPassRewardIcon{background:radial-gradient(circle closest-side,${bp.accent},transparent) !important;}`;
+      css += `.SeasonPassTrack .SeasonPassRewardTile-large .SeasonPassRewardIcon{background:radial-gradient(circle closest-side,${shadeHex(bp.accent, -25)},transparent) !important;}`;
+      css += `.SeasonPassTrack .SeasonPassRewardTile-large{border-color:${shadeHex(bp.accent, 25)} !important;}`;
+      const rhsl = hexToHsl(bp.road);
+      css += `.SeasonPassRewardTile-locked .SeasonPassRewardTileNameText{color:${hslToHex(rhsl[0], Math.max(rhsl[1], 18), 76)} !important;}`;
     }
     // BP ヘッダー / 上部メニューバー (既定値のときは本家 CSS をそのまま活かす)
     const hdr = (state.bpColors && state.bpColors.header) || '';
@@ -1574,6 +1615,44 @@
     const bar = (state.bg && state.bg.bar) || '';
     if (bar && bar !== '#22283b') {
       css += `.EverythingMenuTabList{background-color:${bar} !important;}`;
+      // 選択中タブのハイライト台 (固定 #3c4b68) もバー色から自動で (少し明るく)
+      css += `.EverythingMenuTab.EverythingMenuTabActive{background-color:${shadeHex(bar, 18)} !important;}`;
+      // 「Buying for / Me / 検索」の帯も固定 #2b3249+#22283b → メニューバーと同じ系統に
+      css += `.StoreRecipientStrip{background-color:${bar} !important;}`;
+      css += `.StoreRecipientSearch{background-color:${shadeHex(bar, -6)} !important;}`;
+    }
+    // ストアの固定色 (ゴールド強調 / おまけバッジ / セール帯 / 閉じる × ボタン)
+    const sc = (state.storeColors || {});
+    if (sc.accent) {
+      const acc = sc.accent;
+      css += `.NewPlayerDealTag{background-color:${acc} !important;}`;
+      css += `.NewPlayerDealLimit{background-color:${acc} !important;}`;
+      css += `.NewPlayerDealPacks .NewPlayerDealDivider i{background-color:${acc} !important;}`;
+      css += `.NewPlayerDealBanner{border-color:${acc} !important;}`;
+      css += `.NewPlayerDealBuy,.DailyDropTileOpen,.GoldButton.PremiumCurrencyBundleBuy,.SeasonPassTrackUnlockAll .GoldButton{--buttonNormalColour:${acc} !important;--buttonHoverColour:${shadeHex(acc, 18)} !important;--buttonTopColour:${shadeHex(acc, 28)} !important;--buttonBottomColour:${shadeHex(acc, -22)} !important;}`;
+      css += `.SeasonPassRewardTilePadlock{background-color:${acc} !important;color:#1a1f2e !important;}`;
+      css += `.SeasonPassTrackFinalRibbon{background-color:${acc} !important;color:#1a1f2e !important;box-shadow:inset 0 -.2rem 0 ${shadeHex(acc, -30)} !important;}`;
+      css += `.DailyDropTile.DailyDropTileReady{border-color:${acc} !important;}`;
+      css += `.DailyDropTile.DailyDropTileReady:before{background:radial-gradient(circle at 50% 48%,${acc}73,transparent 60%) !important;}`;
+      css += `.StoreRecipientChecked{color:${acc} !important;}`;
+    }
+    if (sc.split) {
+      css += `.NewPlayerDealSplit{background-color:${sc.split} !important;color:#1a1f2e !important;}`;
+      css += `.PremiumCurrencyBundleBonus{background-color:${sc.split} !important;color:#1a1f2e !important;}`;
+    }
+    if (sc.banner) {
+      const ban = sc.banner;
+      css += `.NewPlayerDealBanner{background:radial-gradient(circle at 50% 52%,${shadeHex(ban, 22)},${ban} 45%,${shadeHex(ban, -24)}) !important;}`;
+      css += `.DailyDropTile{background:radial-gradient(circle at 50% 52%,${shadeHex(ban, -6)},${shadeHex(ban, -20)} 55%,${shadeHex(ban, -32)}) !important;}`;
+      css += `.NewPlayerDealClock{background-color:${shadeHex(ban, -34)} !important;}`;
+      css += `.NewPlayerDealPack{background-color:${ban}66 !important;}`;
+      css += `.DailyDropTileWait{background-color:${ban}59 !important;}`;
+      css += `.StoreRecipientChecked{background-color:${ban}59 !important;}`;
+    }
+    if (sc.close) {
+      const cls = sc.close;
+      // ×ボタンも本家 RedButton の定義が後読み (@import) なので !important で勝つ
+      css += `.EverythingMenuCloseButton{--buttonNormalColour:${cls} !important;--buttonHoverColour:${shadeHex(cls, 18)} !important;--buttonTopColour:${shadeHex(cls, 28)} !important;--buttonBottomColour:${shadeHex(cls, -22)} !important;}`;
     }
     let st = $('#rankgenBg');
     if (!st) { st = document.createElement('style'); st.id = 'rankgenBg'; document.head.appendChild(st); }
@@ -2250,6 +2329,10 @@
               <div class="rgColorCtlWrap"><label>${t('BP 道 (未進捗)')}</label><div class="rgColorCtl" data-cc="bpRoad"></div></div>
               <div class="rgColorCtlWrap"><label>${t('BP ヘッダーの背景色')}</label><div class="rgColorCtl" data-cc="bpHeader"></div></div>
               <div class="rgColorCtlWrap"><label>${t('上部メニューバーの色')}</label><div class="rgColorCtl" data-cc="menuBar"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('ゴールド部分の色')}</label><div class="rgColorCtl" data-cc="storeAccent"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('おまけバッジの色')}</label><div class="rgColorCtl" data-cc="storeSplit"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('セール帯の色')}</label><div class="rgColorCtl" data-cc="storeBanner"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('閉じるボタンの色')}</label><div class="rgColorCtl" data-cc="storeClose"></div></div>
               <div class="rgNote">${t('画面背景を好きな色に変えられます (上下でグラデも可)。')}</div>
               <button class="rgAdd" id="rgBgReset">${t('背景を初期値に戻す')}</button>
             </div>
@@ -3100,6 +3183,7 @@
     $('#rgBgReset').addEventListener('click', () => {
       state.bg = { top: '#22283b', bottom: '#22283b' };
       state.bpColors = { accent: '#ffb914', node: '#1a1f2e', road: '#1a1f2e' };
+      state.storeColors = { accent: '', split: '', banner: '', close: '' };
       applyBgColors(); refreshColorControls();
       showToast(t('背景を初期値に戻しました'));
     });
@@ -3327,9 +3411,12 @@
     ntBg: ['#22283b', '#1a1f2e', '#0f0f0f', '#2e2e4a'],
     ntIds: ['hyper', 'hyper', 'hyper', 'super', 'youtuber', 'creatorLevel1', 'creatorLevel2', 'creatorLevel3', 'developer', 'admin'],
     bpTitles: ['Block Pass · Christmas', 'Block Pass · Halloween', 'Block Pass · Summer', 'Block Pass · Easter'],
-    teaserTitles: ['Block Pass · Christmas: Hyper track', 'Block Pass · Christmas: extra rewards', 'Block Pass · Halloween: Hyper track', 'Block Pass · Summer: Hyper track'],
-    teaserSubs: ['20 tiers · ends January 1', '12 tiers · ends February 14', '30 tiers · ends March 20', '40 tiers · ends July 4'],
-    mores: ['+1', '+2', '+3', '+5'],
+    teaserTitles: ['Block Pass · Christmas: Hyper track', 'Block Pass · Christmas: extra rewards', 'Block Pass · Halloween: Hyper track', 'Block Pass · Summer: Hyper track', 'Block Pass · Spring: extra rewards', 'Block Pass · Autumn: Hyper track', 'Block Pass · Anniversary: extra rewards', 'Block Pass · Winter: Hyper track'],
+    teaserSubs: ['20 tiers · ends January 1', '12 tiers · ends February 14', '30 tiers · ends March 20', '40 tiers · ends July 4', '15 tiers · ends April 1', '25 tiers · ends June 21', '10 tiers · ends September 9', '35 tiers · ends December 25'],
+    mores: ['+1', '+2', '+3', '+4', '+5', '+8', '+12'],
+    factTexts: ['2× XP boosts', "Extra rewards from tiers you've already reached unlock at once", 'Rewards apply instantly on purchase', 'Stacks with every XP boost', 'Includes exclusive cosmetics', 'Includes SuperGems bonus', 'One-time purchase, lifetime perks', 'Gift to a friend anytime'],
+    dropInfos: ['Basic items', 'Skins', 'Blocks', 'Cosmetics', 'Charms', 'Hat sets'],
+    dealRecipients: ['Buying for', 'Gifting to', 'Sending to'],
     timeLefts: ['Ends in 28d 21h', 'Ends in 13d 4h', 'Ends in 2d 12h', 'Ends in 7d 0h'],
     hints: ['Play any game to earn XP', 'Complete quests for bonus XP', 'Win games to earn XP faster'],
     guests: ['Log in to keep your pass progress', 'Log in to sync your progress', 'Log in to claim rewards'],
@@ -3401,12 +3488,20 @@
     for (const p of rank.tilePerks || []) if (Math.random() < 0.5) p.icon = randIcon();
     if (rank.bp) {
       const imgs = collectPreviewImages();
+      // 紹介タイルの文言 (見出し / サブ / +N) も毎回引き直す
+      // (ここを拾わないと詳細ページの BP 紹介タイルが永遠に同じ文言のまま)
+      rank.bp.title = pick(RAND_WORDS.teaserTitles);
+      rank.bp.sub = pick(RAND_WORDS.teaserSubs);
+      rank.bp.more = pick(RAND_WORDS.mores);
       // 報酬はタイプごと引き直し (オーロラ / エフェクト枠も毎回変わる。
       // 旧ロジックは画像差し替えのみで、エフェクト系が一度も変わらなかった)
       for (const rw of rank.bp.rewards || []) {
         if (imgs.length && Math.random() < 0.8) randomizeBpReward(rw);
       }
-      for (const f of rank.bp.facts || []) if (Math.random() < 0.4) f.icon = randIcon();
+      for (const f of rank.bp.facts || []) {
+        f.text = pick(RAND_WORDS.factTexts);
+        if (Math.random() < 0.4) f.icon = randIcon();
+      }
     }
   }
   // 特典グループ 1 個分 (見出しは変えずアイコンと数値を引き直し)
@@ -3910,9 +4005,17 @@
       }
       if (limit) limit.textContent = pick(RAND_WORDS.dealLimits);
     });
-    // デイリードロップのタイトル
+    // デイリードロップのタイトル / 収集状況の行 / 受取人ラベル
     const dd = host.querySelector('.DailyDropTileTitle');
     if (dd) dd.textContent = pick(RAND_WORDS.dailyDrops);
+    const info = host.querySelector('.DailyDropTileInfo');
+    if (info) {
+      const spans = info.querySelectorAll('span');
+      if (spans[0]) spans[0].textContent = pick(RAND_WORDS.dropInfos) + ' ·';
+      if (spans[1]) spans[1].textContent = randInt(0, 140) + ' of ' + randInt(141, 260) + ' collected';
+    }
+    const recip = host.querySelector('.StoreRecipientLabel');
+    if (recip) recip.textContent = pick(RAND_WORDS.dealRecipients);
   }
   // 全体ランダム (開いてるランクが無いときの左下ボタン)
   function randomizeAll() {
@@ -3939,6 +4042,14 @@
     state.bpColors.node = hslHex(hBp, randInt(25, 45), randInt(12, 18));
     state.bpColors.road = hslHex(hBp, randInt(25, 45), randInt(14, 20));
     state.bpColors.header = hslHex(hBp, randInt(25, 45), randInt(20, 28));
+    // ストアの固定色 (ゴールド強調 / おまけ / セール帯 / ×ボタン) も毎回引き直す。
+    // ゴールド系は暗字 #1a1f2e を乗せるので、コントラストが取れるまで明度を上げる。
+    // ×ボタンは白字なので逆に落とす (dropForLightText)。
+    state.storeColors = state.storeColors || {};
+    state.storeColors.accent = liftForDarkText(Math.floor(Math.random() * 360), randInt(78, 100), randInt(56, 64), '#1a1f2e', 3);
+    state.storeColors.split = liftForDarkText((Math.floor(Math.random() * 360) + randInt(60, 300)) % 360, randInt(65, 100), randInt(52, 62), '#1a1f2e', 3);
+    state.storeColors.banner = hslHex(Math.floor(Math.random() * 360), randInt(45, 75), randInt(28, 40));
+    state.storeColors.close = dropForLightText(Math.floor(Math.random() * 360), randInt(70, 100), randInt(42, 52), 3);
     // Block Pass 画面 (ヘッダー文言 / 進捗 / 全ティア報酬) とプロモバナーも引き直し
     if (state.bp) {
       randomizePromo();
@@ -4056,6 +4167,12 @@
     d.bpRoad = { get: () => (state.bpColors && state.bpColors.road) || '#1a1f2e', set: h => { state.bpColors = state.bpColors || { accent: '#ffb914', node: '#1a1f2e', road: '#1a1f2e' }; state.bpColors.road = h; applyBgColors(); } };
     d.bpHeader = { get: () => (state.bpColors && state.bpColors.header) || '#303a59', set: h => { state.bpColors = state.bpColors || { accent: '#ffb914', node: '#1a1f2e', road: '#1a1f2e' }; state.bpColors.header = h; applyBgColors(); } };
     d.menuBar = { get: () => (state.bg && state.bg.bar) || '#22283b', set: h => { state.bg = state.bg || { top: '#22283b', bottom: '#22283b' }; state.bg.bar = h; applyBgColors(); } };
+    // ストアの固定色 (空 = 本家の素色のまま)
+    const SC_DEF = { accent: '#ffb914', split: '#1dd06d', banner: '#463bd9', close: '#e34f4f' };
+    d.storeAccent = { get: () => (state.storeColors && state.storeColors.accent) || SC_DEF.accent, set: h => { state.storeColors = state.storeColors || {}; state.storeColors.accent = h; applyBgColors(); } };
+    d.storeSplit = { get: () => (state.storeColors && state.storeColors.split) || SC_DEF.split, set: h => { state.storeColors = state.storeColors || {}; state.storeColors.split = h; applyBgColors(); } };
+    d.storeBanner = { get: () => (state.storeColors && state.storeColors.banner) || SC_DEF.banner, set: h => { state.storeColors = state.storeColors || {}; state.storeColors.banner = h; applyBgColors(); } };
+    d.storeClose = { get: () => (state.storeColors && state.storeColors.close) || SC_DEF.close, set: h => { state.storeColors = state.storeColors || {}; state.storeColors.close = h; applyBgColors(); } };
     for (const k of ['grad0', 'grad1', 'grad2', 'grad3', 'hyper', 'free', 'icon', 'tile', 'title', 'perkText', 'subText', 'groupTitle', 'iconRing', 'saveBg', 'saveText', 'subBtn', 'buyBtn']) {
       d[k] = { get: () => activeRank().colors[k], set: h => { activeRank().colors[k] = h; applyColors(); } };
     }
