@@ -159,6 +159,8 @@
     'アイコン枠の色': { ja: 'アイコン枠の色', en: 'Icon frame' },
     'SAVE バッジ (背景)': { ja: 'SAVE バッジ (背景)', en: 'SAVE badge (bg)' },
     'SAVE バッジ (文字)': { ja: 'SAVE バッジ (文字)', en: 'SAVE badge (text)' },
+    '購読ボタンの色': { ja: '購読ボタンの色', en: 'Subscribe button' },
+    '購入ボタンの色': { ja: '購入ボタンの色', en: 'Buy button' },
     'BP ヘッダーの背景色': { ja: 'BP ヘッダーの背景色', en: 'BP header background' },
     '上部メニューバーの色': { ja: '上部メニューバーの色', en: 'Top menu bar' },
     '本家(青)': { ja: '本家(青)', en: 'Default (blue)' },
@@ -409,7 +411,9 @@
         hyper: '#3fd2f2', tile: '#3c4b68', icon: '#85baff', free: '#cfcfcf', border: '#4f94f1',
         // テキスト / パーツ (既定値 = 本家の固定色 — 変えない限り見た目は変わらない)
         title: '#ffffff', perkText: '#ffffff', subText: '#cfcfcf', groupTitle: '#cfcfcf',
-        iconRing: '#2671d7', saveBg: '#1dd06d', saveText: '#1a1f2e'
+        iconRing: '#2671d7', saveBg: '#1dd06d', saveText: '#1a1f2e',
+        // 購読 (HyperButton) / 購入 (DarkBlueButton) の既定値 = 本家 CSS 変数の素色
+        subBtn: '#2e80ee', buyBtn: '#3c4b68'
       },
       // ストアトップのランクタイルに並ぶ特典リスト (本家ストアDOMと同一)
       tilePerks: [
@@ -473,7 +477,8 @@
       grad0: '#3d2a00', grad1: '#6e4800', grad2: '#e6b84d', grad3: '#745309',
       hyper: '#fcd373', tile: '#3c4b68', icon: '#ffd666', free: '#cfcfcf', border: '#b6830e',
       title: '#fcd373', perkText: '#ffffff', subText: '#cfcfcf', groupTitle: '#cfcfcf',
-      iconRing: '#2671d7', saveBg: '#1dd06d', saveText: '#1a1f2e'
+      iconRing: '#2671d7', saveBg: '#1dd06d', saveText: '#1a1f2e',
+      subBtn: '#2e80ee', buyBtn: '#3c4b68'
     };
     r.tilePerks = [
       { icon: 'house', label: 'More homes & protectors', rainbow: false },
@@ -1489,6 +1494,11 @@
     css += `.HyperRankGameBenefitGroupTitle{color:${r.colors.groupTitle} !important;}`;
     css += `.HyperRankPerkIcon{box-shadow:inset 0 0 0 .12em ${r.colors.iconRing} !important;}`;
     css += `.Store .StoreSubscribe .StoreSubscribeSave{background-color:${r.colors.saveBg} !important;color:${r.colors.saveText} !important;}`;
+    // 購読 / 購入ボタン (本家 NewButton の CSS 変数をランク色で上書き)
+    const btnVars = (col) => `--buttonNormalColour:${col};--buttonHoverColour:${shadeHex(col, 18)};--buttonTopColour:${shadeHex(col, 28)};--buttonBottomColour:${shadeHex(col, -22)}`;
+    css += `.StoreDetailView .StoreSubscribeButton{${btnVars(r.colors.subBtn || '#2e80ee')}}`;
+    css += `.StoreDetailView .StoreCtaButton{${btnVars(r.colors.buyBtn || '#3c4b68')}}`;
+    css += `.SeasonPassHyperUpsellButton{${btnVars(r.colors.subBtn || '#2e80ee')}}`;
     // ランク種別ごとの詳細ページスタイル (super は本家の金色バリアント)
     const detail = document.querySelector('.Store.StoreDetailView .StoreSuperRankDetail');
     if (detail) detail.classList.toggle('StoreHyperRankDetail', r.kind !== 'super');
@@ -1500,6 +1510,8 @@
       css += `[data-ranktile="${i}"] .HyperRankTilePerks li{color:${c.perkText} !important;}`;
       css += `[data-ranktile="${i}"] .HyperRankPerkIcon{box-shadow:inset 0 0 0 .12em ${c.iconRing} !important;}`;
       css += `[data-ranktile="${i}"] .StoreSubscribeSave{background-color:${c.saveBg} !important;color:${c.saveText} !important;}`;
+      css += `[data-ranktile="${i}"] .StoreSubscribeButton{${btnVars(c.subBtn || '#2e80ee')}}`;
+      css += `[data-ranktile="${i}"] .StoreCtaButton{${btnVars(c.buyBtn || '#3c4b68')}}`;
     });
     let st = $('#rankgenColors');
     if (!st) { st = document.createElement('style'); st.id = 'rankgenColors'; document.head.appendChild(st); }
@@ -1531,6 +1543,13 @@
     // 既定色のときは背景の上書きをしない (本家の .EverythingMenuBody #2b3249 等をそのまま活かす)
     if (!isDefaultBg) {
       css += `body{background:${grad} !important;}`;
+      // 本家の全画面下地 (.WholeAppBackground: ビューポート全体を #22283b で塗る
+      // fixed + pointer-events:none レイヤー) も同じ色に。コレが残ってると
+      // メニューの外 (画面下部) が永遠に #22283b のままになる。
+      css += `.WholeAppBackground{background:${bg.bottom} !important;}`;
+      // プロモバナーの台 (.EverythingMenuBannerDiv: pointer-events:none の全幅帯) は
+      // 固定 #22283b で塗られているので透明にして下地 (上の WholeAppBackground) を通す
+      css += `.EverythingMenuBannerDiv{background:transparent !important;}`;
       // ゲーム画面の背景は .EverythingMenuBody が塗っている (PNG 保存時も同じ)
       css += `.EverythingMenuBody{background:${grad} !important;}`;
       // Block Pass 画面は素の背景色を持つため同じグラデを当てる
@@ -1703,6 +1722,8 @@
       // 新着セールのカウントダウン表示を開始
       host.querySelectorAll('.DaysClockCountdown').forEach(el => { el.dataset.clock = '1'; });
       renderRankTiles();
+      // ランダム生成済みなら静的パーツ (SuperGems / 新規セール) も抽選結果を反映
+      if (host.dataset.storeStaticRand) randomizeStoreStatic();
     }
     host.className = 'Store';
     host.style.cssText = '';
@@ -2217,6 +2238,8 @@
               <div class="rgColorCtlWrap"><label>${t('アイコン枠の色')}</label><div class="rgColorCtl" data-cc="iconRing"></div></div>
               <div class="rgColorCtlWrap"><label>${t('SAVE バッジ (背景)')}</label><div class="rgColorCtl" data-cc="saveBg"></div></div>
               <div class="rgColorCtlWrap"><label>${t('SAVE バッジ (文字)')}</label><div class="rgColorCtl" data-cc="saveText"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('購読ボタンの色')}</label><div class="rgColorCtl" data-cc="subBtn"></div></div>
+              <div class="rgColorCtlWrap"><label>${t('購入ボタンの色')}</label><div class="rgColorCtl" data-cc="buyBtn"></div></div>
             </div>
             <div class="rgBox">
               <div class="rgBoxTitle">${t('画面全体 / Block Pass')}</div>
@@ -3278,6 +3301,16 @@
     }
     return out;
   }
+  // 逆パターン: 白文字を乗せるためコントラストが min を満たすまで明度を下げる
+  // (黄色系など明るすぎる Hue の救済)
+  function dropForLightText(h, s, l, min) {
+    let out = hslHex(h, s, l);
+    for (let li = l; li >= 12; li -= 3) {
+      out = hslHex(h, s, li);
+      if (contrastRatio(out, '#ffffff') >= min) return out;
+    }
+    return out;
+  }
   function randIcon() { return pick(Object.keys(ICONS)); }
   // 語彙集 — どのスコープでも同じ候補から抽選
   const RAND_WORDS = {
@@ -3317,7 +3350,16 @@
     perkLabels: ['Homes', 'Protectors', 'Offline protection', 'Map votes', 'Friends', 'Market listings', 'Buy orders', 'Plots', 'Chest slots', 'Warps', 'Team size', 'Render distance', 'Private worlds', 'Priority queue', 'Chat colours'],
     perkSubs: ['', '', '', 'per day', 'at once', 'total', 'max'],
     tileTitles: ['Colourful names', 'Unlock capes', 'Custom chat', 'Fancy hats', 'Emotes', 'Pet friends', '2× XP', 'SuperGems bonus', 'Aurora skin', 'Party effects', 'No adverts', 'Discord role'],
-    tileSubs: ["Pick your name's colour", 'Wear any cape', 'Chat in style', 'Stand out from the crowd', 'Express yourself', 'A loyal companion', 'Level up faster', 'Earn extra gems', 'Shimmer and shine', 'Celebrate in style', 'Ad-free forever', 'Join the community']
+    tileSubs: ["Pick your name's colour", 'Wear any cape', 'Chat in style', 'Stand out from the crowd', 'Express yourself', 'A loyal companion', 'Level up faster', 'Earn extra gems', 'Shimmer and shine', 'Celebrate in style', 'Ad-free forever', 'Join the community'],
+    // ストアトップの静的パーツ (SuperGems バンドル / 新規セール / BP 進捗)
+    gemAmts: ['150', '450', '650', '900', '1,000', '1,200', '2,100', '3,000', '5,250', '6,500', '11,000'],
+    usdPrices: ['$0.99', '$1.99', '$4.99', '$9.99', '$14.99', '$19.99', '$49.99', '$99.99'],
+    gemBonuses: ['+5% bonus', '+8% bonus', '+11% bonus', '+16% bonus', '+22% bonus', '+50% bonus'],
+    clockTimes: ['0d 23:59:59', '1d 12:00:00', '3d 04:30:00', '5d 18:00:12', '9d 02:15:00', '13d 00:00:01'],
+    xpTexts: ['0 / 1,400 XP', '260 / 1,400 XP', '740 / 1,400 XP', '1,180 / 1,400 XP', '1,398 / 1,400 XP', '55 / 2,000 XP', '990 / 2,000 XP', '1,530 / 2,000 XP'],
+    dailyDrops: ['Lucky Skin Block', 'Mystery Block', 'Daily Skin Drop', 'Gem Drop Block', 'Rainbow Block'],
+    dealTitles: ['New player deal', 'Starter deal', 'Welcome pack deal', 'First purchase bonus'],
+    dealLimits: ['Limit 1/1', 'Limit 1/3', 'Limit 2/5', 'Limit 0/1']
   };
   // 他のランクと重複しないランク名を 1 個抽選
   function randRankTitle(self) {
@@ -3345,6 +3387,9 @@
     const hSave = (h + randInt(140, 220)) % 360;                     // SAVE バッジは補色で映える
     c.saveText = hslHex(hSave, randInt(25, 45), randInt(6, 12));     // ほぼ黒 (バッジ上の太字)
     c.saveBg = liftForDarkText(hSave, randInt(60, 95), randInt(48, 58), c.saveText, 4);
+    // 購読 / 購入ボタン (白文字を乗せるので明度上限をコントラストで担保)
+    c.subBtn = dropForLightText(h + randInt(0, 40), randInt(75, 100), randInt(40, 54), 3.2);
+    c.buyBtn = dropForLightText(h + randInt(140, 240), randInt(40, 75), randInt(30, 44), 3.2);
     rank.colors = c;
   }
   // ランク内のリスト (特典グループ / 特典タイル / タイル特典 / BP紹介) のアイコンと数値
@@ -3356,7 +3401,11 @@
     for (const p of rank.tilePerks || []) if (Math.random() < 0.5) p.icon = randIcon();
     if (rank.bp) {
       const imgs = collectPreviewImages();
-      for (const rw of rank.bp.rewards || []) if (!rw.aurora && imgs.length && Math.random() < 0.6) rw.img = pick(imgs);
+      // 報酬はタイプごと引き直し (オーロラ / エフェクト枠も毎回変わる。
+      // 旧ロジックは画像差し替えのみで、エフェクト系が一度も変わらなかった)
+      for (const rw of rank.bp.rewards || []) {
+        if (imgs.length && Math.random() < 0.8) randomizeBpReward(rw);
+      }
       for (const f of rank.bp.facts || []) if (Math.random() < 0.4) f.icon = randIcon();
     }
   }
@@ -3427,6 +3476,8 @@
   function randomizePromo() {
     const p = state.bp.promo || (state.bp.promo = fallbackBp().promo);
     const imgs = collectPreviewImages();
+    // 広告の種類 (SuperRank 広告 / パック広告) も半々で引き直す
+    p.type = Math.random() < 0.4 ? 'superrank' : 'pack';
     if (p.type === 'superrank') {
       p.srTitle = pick(RAND_WORDS.titles);
       p.srSubTitle = pick(RAND_WORDS.srSubs);
@@ -3798,6 +3849,71 @@
     setBanner(state.screen !== 'store' || state.storeView === 'home');
     persistState();
   }
+  // ストアトップの静的パーツ (テンプレート直書きで state が無い部分) を抽選で差し替え
+  // SuperGems バンドル / 新規プレイヤーセール / デイリードロップ / セール時計
+  function randomizeStoreStatic() {
+    const host = $('#rankgenStoreHost');
+    if (!host || !host.dataset.built) return;
+    host.dataset.storeStaticRand = '1';   // 後でホームを開いた時も抽選結果を反映
+    const fmtInt = (n) => Number(n).toLocaleString('en-US');
+    // 宝石の山の絵 (tier1〜5.webp) も引き直す
+    const randPile = () => 'static/media/tier' + randInt(1, 5) + '.webp';
+    // SuperGems バンドル (量 / ボーナス / 価格 / aria)
+    $$('.PremiumCurrencyBundle', host).forEach(el => {
+      const amt = el.querySelector('.PremiumCurrencyBundleAmount');
+      const bonus = el.querySelector('.PremiumCurrencyBundleBonus');
+      const buy = el.querySelector('.PremiumCurrencyBundleBuy');
+      const n = pick(RAND_WORDS.gemAmts);
+      const price = pick(RAND_WORDS.usdPrices);
+      if (amt) {
+        const icon = amt.querySelector('img.PremiumCurrencyIcon');
+        amt.textContent = '';
+        if (icon) amt.appendChild(icon);
+        amt.appendChild(document.createTextNode(n));
+      }
+      if (bonus) bonus.textContent = pick(RAND_WORDS.gemBonuses);
+      const pile = el.querySelector('.PremiumCurrencyBundlePile img');
+      if (pile) pile.src = randPile();
+      if (buy) {
+        const body = buy.querySelector('.ButtonBody');
+        if (body) body.textContent = 'Buy · ' + price;
+        buy.setAttribute('aria-label', 'Buy ' + n + ' SuperGems for ' + price);
+      }
+    });
+    // 新規プレイヤーセール (見出し / タグ / 量 / 内訳 / 価格 / 回数制限 / 残り時間)
+    const dealTitle = host.querySelector('.NewPlayerDealBannerTitle');
+    if (dealTitle) dealTitle.textContent = pick(RAND_WORDS.dealTitles);
+    $$('[data-clock]', host).forEach(el => { el.textContent = pick(RAND_WORDS.clockTimes); });
+    $$('.NewPlayerDealPack', host).forEach(el => {
+      const tag = el.querySelector('.NewPlayerDealTag');
+      const amt = el.querySelector('.NewPlayerDealPackAmount');
+      const split = el.querySelector('.NewPlayerDealSplit');
+      const buy = el.querySelector('.NewPlayerDealBuy');
+      const limit = el.querySelector('.NewPlayerDealLimit');
+      const art = el.querySelector('.NewPlayerDealPackArt img');
+      const base = pick([500, 1000, 2000, 3500, 5000, 10000]);
+      const mult = pick([2, 2, 2, 3, 4]);
+      const price = pick(RAND_WORDS.usdPrices);
+      if (art) art.src = randPile();
+      if (tag) tag.textContent = mult + 'x value';
+      if (amt) {
+        const icon = amt.querySelector('img.PremiumCurrencyIcon');
+        amt.textContent = '';
+        if (icon) amt.appendChild(icon);
+        amt.appendChild(document.createTextNode(fmtInt(base * mult)));
+      }
+      if (split) split.textContent = fmtInt(base) + ' + ' + fmtInt(base) + ' bonus';
+      if (buy) {
+        const body = buy.querySelector('.ButtonBody');
+        if (body) body.textContent = 'Buy · ' + price;
+        buy.setAttribute('aria-label', 'Buy ' + fmtInt(base * mult) + ' SuperGems for ' + price);
+      }
+      if (limit) limit.textContent = pick(RAND_WORDS.dealLimits);
+    });
+    // デイリードロップのタイトル
+    const dd = host.querySelector('.DailyDropTileTitle');
+    if (dd) dd.textContent = pick(RAND_WORDS.dailyDrops);
+  }
   // 全体ランダム (開いてるランクが無いときの左下ボタン)
   function randomizeAll() {
     // 開いてるランクがあればその 1 個だけ、無ければ (ストアトップ等) 全ランクを引き直す
@@ -3823,6 +3939,25 @@
     state.bpColors.node = hslHex(hBp, randInt(25, 45), randInt(12, 18));
     state.bpColors.road = hslHex(hBp, randInt(25, 45), randInt(14, 20));
     state.bpColors.header = hslHex(hBp, randInt(25, 45), randInt(20, 28));
+    // Block Pass 画面 (ヘッダー文言 / 進捗 / 全ティア報酬) とプロモバナーも引き直し
+    if (state.bp) {
+      randomizePromo();
+      const hd = state.bp.header || (state.bp.header = {});
+      hd.title = pick(RAND_WORDS.bpTitles);
+      hd.timeLeft = pick(RAND_WORDS.timeLefts);
+      hd.ticketHyper = pick(RAND_WORDS.ticketHypers);
+      hd.ticketFree = pick(RAND_WORDS.ticketFrees);
+      hd.hint = pick(RAND_WORDS.hints);
+      hd.guest = pick(RAND_WORDS.guests);
+      hd.unlockPrice = pick(RAND_WORDS.unlockPrices);
+      hd.tier = randInt(0, Math.max(0, (state.bp.columns || []).length - 1));
+      hd.nextTier = String(hd.tier + 1);
+      hd.barPct = randInt(2, 98);
+      hd.xpText = pick(RAND_WORDS.xpTexts);
+      for (const c of state.bp.columns || []) randomizeBpColumn(c);
+    }
+    // ストアトップの静的パーツ (SuperGems / 新規セール) も抽選
+    randomizeStoreStatic();
     // Block Pass タブの絵文字もランダム (なし含む)
     state.tabTitles.bpEmoji = pick(BP_EMOJI_PRESETS);
     finishRandom();
@@ -3921,7 +4056,7 @@
     d.bpRoad = { get: () => (state.bpColors && state.bpColors.road) || '#1a1f2e', set: h => { state.bpColors = state.bpColors || { accent: '#ffb914', node: '#1a1f2e', road: '#1a1f2e' }; state.bpColors.road = h; applyBgColors(); } };
     d.bpHeader = { get: () => (state.bpColors && state.bpColors.header) || '#303a59', set: h => { state.bpColors = state.bpColors || { accent: '#ffb914', node: '#1a1f2e', road: '#1a1f2e' }; state.bpColors.header = h; applyBgColors(); } };
     d.menuBar = { get: () => (state.bg && state.bg.bar) || '#22283b', set: h => { state.bg = state.bg || { top: '#22283b', bottom: '#22283b' }; state.bg.bar = h; applyBgColors(); } };
-    for (const k of ['grad0', 'grad1', 'grad2', 'grad3', 'hyper', 'free', 'icon', 'tile', 'title', 'perkText', 'subText', 'groupTitle', 'iconRing', 'saveBg', 'saveText']) {
+    for (const k of ['grad0', 'grad1', 'grad2', 'grad3', 'hyper', 'free', 'icon', 'tile', 'title', 'perkText', 'subText', 'groupTitle', 'iconRing', 'saveBg', 'saveText', 'subBtn', 'buyBtn']) {
       d[k] = { get: () => activeRank().colors[k], set: h => { activeRank().colors[k] = h; applyColors(); } };
     }
     return d;
