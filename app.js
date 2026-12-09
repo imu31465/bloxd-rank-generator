@@ -91,6 +91,8 @@
     // ---- 基本 ----
     'ランク表示 (詳細ページ)': { ja: 'ランク表示 (詳細ページ)', en: 'Rank display (detail page)' },
     'ランク名': { ja: 'ランク名', en: 'Rank name' },
+    'ランク名のアイコン': { ja: 'ランク名のアイコン', en: 'Rank name icon' },
+    '既定ロゴ': { ja: '既定ロゴ', en: 'Default logo' },
     'サブスク文言': { ja: 'サブスク文言', en: 'Subscription label' },
     '割引バッジ': { ja: '割引バッジ', en: 'Discount badge' },
     '購入ボタン文言': { ja: '購入ボタン文言', en: 'Buy button label' },
@@ -421,6 +423,7 @@
     return {
       kind: 'hyper',   // 'hyper' | 'super' (詳細ページ/タイルのスタイル)
       title: 'HyperRank',
+      titleIcon: '',   // '' = 既定ロゴ (稲妻) / それ以外は ICONS のキー
       subscribe: 'Subscribe · $11.99/month',
       saveBadge: 'Save 32%',
       buyLabel: 'Buy 30 days',
@@ -657,6 +660,8 @@
     for (const r of (state.ranks || [])) {
       if (!r) continue;
       if (r.kind !== 'super') r.kind = 'hyper';
+      // 旧保存データ (titleIcon 無し/不正値) は既定ロゴに戻す
+      if (typeof r.titleIcon !== 'string' || (r.titleIcon && !ICONS[r.titleIcon])) r.titleIcon = '';
       const fb = r.kind === 'super' ? defaultSuperRank().colors : defaultRank().colors;
       if (!r.colors) r.colors = Object.assign({}, fb);
       for (const k of Object.keys(fb)) {
@@ -1172,6 +1177,7 @@
     rgTIcon: v => rsIco(v),
     rgPIcon: v => rsIco(v),
     rgFactIcon: v => rsIco(v),
+    rgTitleIcon: v => rsIco(v || 'bolt'),
     rgRankKind: v => `<i class="rgRsSw" style="background:${v === 'super' ? 'linear-gradient(180deg,#e6b84d,#745309)' : 'linear-gradient(180deg,#62a8ff,#3550e6)'}"></i>`,
     rgBImg: v => rsImg(v),
     rgBpRSet: v => rsImg('character_' + v + '_piece_base'),
@@ -1474,8 +1480,37 @@
     renderRankTiles();
   }
 
+  // ランク名横アイコン: '' は既定ロゴ画像、それ以外は選択アイコン (詳細+タイル共通)
+  function titleIconHtml(rank, logoSrc) {
+    if (rank && rank.titleIcon && ICONS[rank.titleIcon]) {
+      return `<span class="rgTitleIco">${svgIcon(rank.titleIcon)}</span>`;
+    }
+    return `<img class="HyperRankLogo" src="${logoSrc}" alt="" draggable="false">`;
+  }
+  function applyTitleIcon() {
+    const r = activeRank();
+    const box = $('#rankgenTitleBox');
+    if (!box) return;
+    const img = box.querySelector('img.HyperRankLogo');
+    let span = box.querySelector('.rgTitleIco');
+    if (r.titleIcon && ICONS[r.titleIcon]) {
+      if (!span) {
+        span = document.createElement('span');
+        span.className = 'rgTitleIco';
+        box.insertBefore(span, $('#rankgenTitle'));
+      }
+      span.innerHTML = svgIcon(r.titleIcon);
+      span.style.display = '';
+      if (img) img.style.display = 'none';
+    } else {
+      if (span) span.style.display = 'none';
+      if (img) img.style.display = '';
+    }
+  }
+
   function applyText() {
     const r = activeRank();
+    applyTitleIcon();
     document.title = (r.title || 'HyperRank') + ' - bloxd.io';
     $('#rankgenTitle').textContent = r.title;
     $('#rankgenSubscribe').textContent = r.subscribe;
@@ -1857,7 +1892,7 @@
     return `<div class="${tileCls}" data-ranktile="${i}" aria-label="${esc(rank.title)}" draggable="true">` +
       stageHtml +
       `<div class="StoreTileContent">` +
-      `<div class="StoreTileTitle StoreSuperRankTitle"><img class="HyperRankLogo" src="${logoSrc}" alt="" draggable="false"> ${esc(rank.title)}</div>` +
+      `<div class="StoreTileTitle StoreSuperRankTitle">${titleIconHtml(rank, logoSrc)} ${esc(rank.title)}</div>` +
       `<ul class="HyperRankTilePerks">${perks}</ul>` +
       `<div class="StoreTileActions"><div class="StoreSubscribe"><div class="StoreCta StoreSubscribeCta"><div class="NewButton HyperButton StoreSubscribeButton"><div class="ButtonBottomBorder"></div><div class="ButtonTopBorder"></div><div class="ButtonBody"><span class="StoreCtaLabel">${esc(rank.subscribe)}</span></div></div><span class="StoreSubscribeSave">${esc(rank.saveBadge)}</span></div></div>` +
       `<div class="StoreCta StoreCtaLabelFirst"><div class="NewButton DarkBlueButton StoreCtaButton"><div class="ButtonBottomBorder"></div><div class="ButtonTopBorder"></div><div class="ButtonBody"><span class="StoreCtaLabel" title="${esc(rank.buyLabel)}">${esc(rank.buyLabel)}</span><span class="StoreCtaPrice">·<span class="PremiumCurrencyAmount"><img class="PremiumCurrencyIcon" src="static/media/superGem.c1f678d63014e29926031a861d0a0671.svg" alt="" draggable="false">${esc(rank.buyPrice)}</span></span></div></div></div></div>` +
@@ -2227,6 +2262,7 @@
             <div class="rgBox">
               <div class="rgBoxTitle">${t('ランク表示 (詳細ページ)')}</div>
               <label>${t('ランク名')}</label><input type="text" id="rgTitle">
+              <label>${t('ランク名のアイコン')}</label><select class="rgTitleIcon" id="rgTitleIcon"></select>
               <div class="rgColorCtlWrap"><label>${t('ランク名の文字色')}</label><div class="rgColorCtl" data-cc="title"></div></div>
               <div class="rgRow">
                 <div>
@@ -3196,6 +3232,10 @@
 
     const bindTxt = (id, fn) => $(id).addEventListener('input', e => { fn(e.target.value); });
     bindTxt('#rgTitle', v => { activeRank().title = v; applyText(); renderRankTiles(); });
+    $('#rgTitleIcon').addEventListener('change', e => {
+      activeRank().titleIcon = e.target.value;
+      applyTitleIcon(); renderRankTiles(); persistState();
+    });
     bindTxt('#rgSubscribe', v => { activeRank().subscribe = v; applyText(); renderRankTiles(); });
     bindTxt('#rgSave', v => { activeRank().saveBadge = v; applyText(); renderRankTiles(); });
     bindTxt('#rgBuyLabel', v => { activeRank().buyLabel = v; applyText(); renderRankTiles(); });
@@ -3382,6 +3422,11 @@
   function updatePanelInputs() {
     const r = activeRank();
     $('#rgTitle').value = r.title;
+    const _ti = $('#rgTitleIcon');
+    if (_ti) {
+      _ti.innerHTML = `<option value="">${t('既定ロゴ')}</option>` + iconOptions(r.titleIcon || '');
+      _ti.value = r.titleIcon || '';
+    }
     $('#rgSubscribe').value = r.subscribe;
     $('#rgSave').value = r.saveBadge;
     $('#rgBuyLabel').value = r.buyLabel;

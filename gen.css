@@ -395,7 +395,7 @@ html.rgPanel .EverythingMenuContainer {
 }
 /* ゲーム特典: 2行 (アイコン+項目名 / 補足+Free+ランク値) */
 #rgGroups .rgItem {
-  grid-template-columns: calc(1 * var(--rgu)) calc(6 * var(--rgu)) minmax(0,1fr) calc(2.6 * var(--rgu)) calc(2.6 * var(--rgu)) calc(1.5 * var(--rgu));
+  grid-template-columns: calc(1 * var(--rgu)) minmax(calc(9 * var(--rgu)), 1.3fr) minmax(0,1fr) calc(2.6 * var(--rgu)) calc(2.6 * var(--rgu)) calc(1.5 * var(--rgu));
   grid-template-areas:
     "drag icon label label label del"
     "drag sub  sub   free  hyper del";
@@ -409,7 +409,7 @@ html.rgPanel .EverythingMenuContainer {
 #rgGroups .rgItem .cDel { grid-area: del; }
 /* 小タイル: 2行 (アイコン+タイトル / 補足) */
 #rgTilesEdit .rgItem {
-  grid-template-columns: calc(1 * var(--rgu)) calc(6 * var(--rgu)) minmax(0,1fr) calc(3.4 * var(--rgu)) calc(1.5 * var(--rgu));
+  grid-template-columns: calc(1 * var(--rgu)) minmax(calc(9 * var(--rgu)), 1.3fr) minmax(0,1fr) calc(3.4 * var(--rgu)) calc(1.5 * var(--rgu));
   grid-template-areas:
     "drag icon title rain del"
     "drag icon sub   rain del";
@@ -422,7 +422,7 @@ html.rgPanel .EverythingMenuContainer {
 #rgTilesEdit .rgItem .cDel { grid-area: del; }
 /* ランクタイルの特典リスト: 1行 */
 #rgTilePerks .rgItem {
-  grid-template-columns: calc(1 * var(--rgu)) calc(6 * var(--rgu)) minmax(0,1fr) calc(3.4 * var(--rgu)) calc(1.5 * var(--rgu));
+  grid-template-columns: calc(1 * var(--rgu)) minmax(calc(9 * var(--rgu)), 1.3fr) minmax(0,1fr) calc(3.4 * var(--rgu)) calc(1.5 * var(--rgu));
   grid-template-areas: "drag icon label rain del";
 }
 #rgTilePerks .rgItem .rgDrag { grid-area: drag; }
@@ -432,7 +432,7 @@ html.rgPanel .EverythingMenuContainer {
 #rgTilePerks .rgItem .cDel { grid-area: del; }
 /* 注記: 1行 */
 #rgFactsEdit .rgItem {
-  grid-template-columns: calc(1 * var(--rgu)) calc(6 * var(--rgu)) minmax(0,1fr) calc(1.5 * var(--rgu));
+  grid-template-columns: calc(1 * var(--rgu)) minmax(calc(9 * var(--rgu)), 1.3fr) minmax(0,1fr) calc(1.5 * var(--rgu));
   grid-template-areas: "drag icon label del";
 }
 #rgFactsEdit .rgItem .rgDrag { grid-area: drag; }
@@ -484,12 +484,17 @@ html.rgPanel .EverythingMenuContainer {
 .rgGroupHead input { flex: 1; min-width: 0; font-size: calc(.8 * var(--rgu)); padding: calc(.3 * var(--rgu)) calc(.45 * var(--rgu)); }
 .rgGroup > .rgAdd { margin-top: calc(.1 * var(--rgu)); }
 .rgGroup .rgRowHdr { padding-left: 0; }
-.rgIconWrap { display: flex; align-items: center; gap: calc(.3 * var(--rgu)); flex: none; min-width: 0; }
+.rgIconWrap { display: flex; align-items: center; gap: calc(.3 * var(--rgu)); flex: 1 1 auto; min-width: 0; }
 .rgIconWrap svg { width: calc(1.05 * var(--rgu)); height: calc(1.05 * var(--rgu)); color: var(--rgLite); flex: none; }
 .rgNum { text-align: center; }
 .rgSlotTitle { font-size: calc(.75 * var(--rgu)); font-weight: 800; color: var(--rgGold); text-transform: uppercase; letter-spacing: .04em; }
 .rgWide { flex: none; }
-.rgRankKind { max-width: calc(6.2 * var(--rgu)); font-size: calc(.74 * var(--rgu)) !important; padding: calc(.3 * var(--rgu)) calc(.35 * var(--rgu)) !important; }
+/* 種別ドロップダウン: カスタム表示はスウォッチ+ラベル+キャレットで、
+   6.2rem だと「金 (Super)」/「青 (Hyper)」(英 Gold/Blue も) が切れる。
+   ラベル全体が入る幅を確保し、行内では縮ませない (名前入力側が縮む)。 */
+.rgRankKind { flex: none; width: calc(8 * var(--rgu)); max-width: calc(8 * var(--rgu)); font-size: calc(.74 * var(--rgu)) !important; padding: calc(.3 * var(--rgu)) calc(.35 * var(--rgu)) !important; }
+.rgRSFace.rgRankKind { gap: calc(.3 * var(--rgu)); }
+.rgRSFace.rgRankKind .rgRsTxt { flex: none; overflow: visible; text-overflow: clip; }
 
 /* プリセットカラー */
 .rgPresets { display: flex; flex-wrap: wrap; gap: calc(.3 * var(--rgu)); margin-top: calc(.2 * var(--rgu)); }
@@ -603,7 +608,12 @@ select.rgRSNative { display: none !important; }
 .rgRsSw { display: inline-flex; align-items: center; justify-content: center; width: calc(1.15 * var(--rgu)); height: calc(1.15 * var(--rgu)); border-radius: calc(.25 * var(--rgu)); border: 1px solid rgba(255, 255, 255, .25); flex: none; }
 .rgRsSw.rgRsMult { background: var(--rgTile); color: #fff; font-size: calc(.58 * var(--rgu)); font-weight: 800; font-style: normal; }
 /* 行内の小さいドロップダウン */
-.rgItem .rgIconWrap .rgRSFace { font-size: calc(.7 * var(--rgu)); padding: calc(.2 * var(--rgu)) calc(.3 * var(--rgu)); }
+/* flex/grid 行内では width:100% 固定にせず、残り幅いっぱいに伸びる。
+   パネルを広げたらドロップダウンも広がり、ラベルが切れなくなる。
+   狭いときは min-width:0 で縮み、ラベル側だけ ellipsis になる。 */
+.rgIconWrap .rgRSFace { flex: 1 1 auto; width: auto; min-width: 0; }
+.rgItem .rgIconWrap .rgRSFace { font-size: calc(.7 * var(--rgu)); padding: calc(.2 * var(--rgu)) calc(.3 * var(--rgu)); gap: calc(.3 * var(--rgu)); }
+.rgItem .rgIconWrap .rgRsIco { width: calc(.95 * var(--rgu)); height: calc(.95 * var(--rgu)); }
 .rgItem .rgRSFace { font-size: calc(.78 * var(--rgu)); padding: calc(.28 * var(--rgu)) calc(.4 * var(--rgu)); }
 .rgSlotEdit .rgRSFace { font-size: calc(.8 * var(--rgu)); }
 /* 選択メニュー (ドキュメント直下に固定配置) */
@@ -973,3 +983,7 @@ html.rgShot .EverythingMenuTabCosmeticShopText:before { display: none !important
 }
 #rgShotVeil .rgShotVeilInner { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
 #rgShotVeil small { color: #cfcfcf; font-weight: 700; font-size: 1rem; }
+
+/* ランク名横アイコン (既定ロゴの代わりに選択した場合) */
+.rgTitleIco { display: inline-flex; align-items: center; vertical-align: middle; margin-right: .15em; }
+.rgTitleIco svg { height: 1.05em; width: auto; }
