@@ -489,7 +489,12 @@ html.rgPanel .EverythingMenuContainer {
 .rgNum { text-align: center; }
 .rgSlotTitle { font-size: calc(.75 * var(--rgu)); font-weight: 800; color: var(--rgGold); text-transform: uppercase; letter-spacing: .04em; }
 .rgWide { flex: none; }
-.rgRankKind { max-width: calc(6.2 * var(--rgu)); font-size: calc(.74 * var(--rgu)) !important; padding: calc(.3 * var(--rgu)) calc(.35 * var(--rgu)) !important; }
+/* 種別ドロップダウン: カスタム表示はスウォッチ+ラベル+キャレットで、
+   6.2rem だと「金 (Super)」/「青 (Hyper)」(英 Gold/Blue も) が切れる。
+   ラベル全体が入る幅を確保し、行内では縮ませない (名前入力側が縮む)。 */
+.rgRankKind { flex: none; width: calc(8 * var(--rgu)); max-width: calc(8 * var(--rgu)); font-size: calc(.74 * var(--rgu)) !important; padding: calc(.3 * var(--rgu)) calc(.35 * var(--rgu)) !important; }
+.rgRSFace.rgRankKind { gap: calc(.3 * var(--rgu)); }
+.rgRSFace.rgRankKind .rgRsTxt { flex: none; overflow: visible; text-overflow: clip; }
 
 /* プリセットカラー */
 .rgPresets { display: flex; flex-wrap: wrap; gap: calc(.3 * var(--rgu)); margin-top: calc(.2 * var(--rgu)); }
