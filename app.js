@@ -92,6 +92,9 @@
     'ランク表示 (詳細ページ)': { ja: 'ランク表示 (詳細ページ)', en: 'Rank display (detail page)' },
     'ランク名': { ja: 'ランク名', en: 'Rank name' },
     'ランク名のアイコン': { ja: 'ランク名のアイコン', en: 'Rank name icon' },
+    'ランク名のアイコン色': { ja: 'ランク名のアイコン色', en: 'Rank name icon colour' },
+    '既定に戻す': { ja: '既定に戻す', en: 'Reset to default' },
+    'アイコン色は未設定です (既定の見た目)。色を選ぶと詳細ページとストアトップのタイル両方に反映されます。': { ja: 'アイコン色は未設定です (既定の見た目)。色を選ぶと詳細ページとストアトップのタイル両方に反映されます。', en: 'Icon colour is not set (default look). Picking a colour applies it on both the detail page and the store-home tile.' },
     '既定ロゴ': { ja: '既定ロゴ', en: 'Default logo' },
     'サブスク文言': { ja: 'サブスク文言', en: 'Subscription label' },
     '割引バッジ': { ja: '割引バッジ', en: 'Discount badge' },
@@ -424,6 +427,7 @@
       kind: 'hyper',   // 'hyper' | 'super' (詳細ページ/タイルのスタイル)
       title: 'HyperRank',
       titleIcon: '',   // '' = 既定ロゴ (稲妻) / それ以外は ICONS のキー
+      titleIconColor: '',   // '' = 既定の見た目 / '#rrggbb' = ランク名横アイコンの色
       subscribe: 'Subscribe · $11.99/month',
       saveBadge: 'Save 32%',
       buyLabel: 'Buy 30 days',
@@ -662,6 +666,8 @@
       if (r.kind !== 'super') r.kind = 'hyper';
       // 旧保存データ (titleIcon 無し/不正値) は既定ロゴに戻す
       if (typeof r.titleIcon !== 'string' || (r.titleIcon && !ICONS[r.titleIcon])) r.titleIcon = '';
+      // 旧保存データ (titleIconColor 無し/不正値) は未設定 (既定の見た目) に戻す
+      r.titleIconColor = normHex(r.titleIconColor, '');
       const fb = r.kind === 'super' ? defaultSuperRank().colors : defaultRank().colors;
       if (!r.colors) r.colors = Object.assign({}, fb);
       for (const k of Object.keys(fb)) {
@@ -1480,10 +1486,21 @@
     renderRankTiles();
   }
 
-  // ランク名横アイコン: '' は既定ロゴ画像、それ以外は選択アイコン (詳細+タイル共通)
+  // ランク名横アイコン (詳細+タイル共通):
+  //  - アイコン未選択かつ色未設定: 既定ロゴ画像そのまま (従来表示)
+  //  - アイコン選択あり: そのアイコンを titleIconColor (未設定なら従来色) で表示
+  //  - アイコン未選択で色だけ設定: 既定ロゴ画像は単色に塗れないため、同じ稲妻の
+  //    bolt アイコンを指定色で表示する (形は既定ロゴと同系統で破綻しない)
+  function titleIconName(rank) {
+    if (rank && rank.titleIcon && ICONS[rank.titleIcon]) return rank.titleIcon;
+    if (rank && normHex(rank.titleIconColor, '')) return 'bolt';
+    return '';
+  }
   function titleIconHtml(rank, logoSrc) {
-    if (rank && rank.titleIcon && ICONS[rank.titleIcon]) {
-      return `<span class="rgTitleIco">${svgIcon(rank.titleIcon)}</span>`;
+    const name = titleIconName(rank);
+    if (name) {
+      const col = normHex(rank.titleIconColor, '');
+      return `<span class="rgTitleIco"${col ? ` style="color:${col}"` : ''}>${svgIcon(name)}</span>`;
     }
     return `<img class="HyperRankLogo" src="${logoSrc}" alt="" draggable="false">`;
   }
@@ -1493,19 +1510,40 @@
     if (!box) return;
     const img = box.querySelector('img.HyperRankLogo');
     let span = box.querySelector('.rgTitleIco');
-    if (r.titleIcon && ICONS[r.titleIcon]) {
+    const name = titleIconName(r);
+    if (name) {
       if (!span) {
         span = document.createElement('span');
         span.className = 'rgTitleIco';
         box.insertBefore(span, $('#rankgenTitle'));
       }
-      span.innerHTML = svgIcon(r.titleIcon);
+      span.innerHTML = svgIcon(name);
+      span.style.color = normHex(r.titleIconColor, '');
       span.style.display = '';
       if (img) img.style.display = 'none';
     } else {
       if (span) span.style.display = 'none';
       if (img) img.style.display = '';
     }
+  }
+  // ストアトップのランクタイル内タイトルアイコンだけを差し替える
+  // (タイル全体の再描画は 3D ステージごと作り直すので色スライダー操作では使わない)
+  function applyTileTitleIcons() {
+    const host = $('#rankgenRankTiles');
+    if (!host) return;
+    const logoSrc = ($('#rankgenTitleBox img.HyperRankLogo') || {}).src || '';
+    $$('.StoreTile[data-ranktile]', host).forEach(el => {
+      const rank = state.ranks[+el.dataset.ranktile];
+      const title = el.querySelector('.StoreTileTitle');
+      if (!rank || !title) return;
+      const cur = title.querySelector(':scope > .rgTitleIco, :scope > img.HyperRankLogo');
+      const tpl = document.createElement('template');
+      tpl.innerHTML = titleIconHtml(rank, logoSrc);
+      const next = tpl.content.firstElementChild;
+      if (!next) return;
+      if (cur) cur.replaceWith(next);
+      else title.insertBefore(next, title.firstChild);
+    });
   }
 
   function applyText() {
@@ -2263,6 +2301,9 @@
               <div class="rgBoxTitle">${t('ランク表示 (詳細ページ)')}</div>
               <label>${t('ランク名')}</label><input type="text" id="rgTitle">
               <label>${t('ランク名のアイコン')}</label><select class="rgTitleIcon" id="rgTitleIcon"></select>
+              <div class="rgColorCtlWrap"><label>${t('ランク名のアイコン色')}</label><div class="rgColorCtl" data-cc="titleIconColor"></div></div>
+              <button class="rgAdd" id="rgTitleIconColorReset" type="button">${t('既定に戻す')}</button>
+              <div class="rgNote" id="rgTitleIconColorNote">${t('アイコン色は未設定です (既定の見た目)。色を選ぶと詳細ページとストアトップのタイル両方に反映されます。')}</div>
               <div class="rgColorCtlWrap"><label>${t('ランク名の文字色')}</label><div class="rgColorCtl" data-cc="title"></div></div>
               <div class="rgRow">
                 <div>
@@ -3236,6 +3277,11 @@
       activeRank().titleIcon = e.target.value;
       applyTitleIcon(); renderRankTiles(); persistState();
     });
+    $('#rgTitleIconColorReset').addEventListener('click', () => {
+      activeRank().titleIconColor = '';
+      applyTitleIcon(); applyTileTitleIcons(); refreshColorControls();
+      refreshTitleIconColorUi(); persistState();
+    });
     bindTxt('#rgSubscribe', v => { activeRank().subscribe = v; applyText(); renderRankTiles(); });
     bindTxt('#rgSave', v => { activeRank().saveBadge = v; applyText(); renderRankTiles(); });
     bindTxt('#rgBuyLabel', v => { activeRank().buyLabel = v; applyText(); renderRankTiles(); });
@@ -3419,8 +3465,19 @@
     }));
   }
 
+  // アイコン色が未設定かどうかを注記とリセットボタンの有効/無効で示す
+  function refreshTitleIconColorUi() {
+    const note = $('#rgTitleIconColorNote');
+    const btn = $('#rgTitleIconColorReset');
+    if (!note && !btn) return;
+    const isSet = !!normHex(activeRank().titleIconColor, '');
+    if (note) note.style.display = isSet ? 'none' : '';
+    if (btn) btn.disabled = !isSet;
+  }
+
   function updatePanelInputs() {
     const r = activeRank();
+    refreshTitleIconColorUi();
     $('#rgTitle').value = r.title;
     const _ti = $('#rgTitleIcon');
     if (_ti) {
@@ -4278,6 +4335,14 @@
     for (const k of ['grad0', 'grad1', 'grad2', 'grad3', 'hyper', 'free', 'icon', 'tile', 'title', 'perkText', 'subText', 'groupTitle', 'iconRing', 'saveBg', 'saveText', 'subBtn', 'buyBtn']) {
       d[k] = { get: () => activeRank().colors[k], set: h => { activeRank().colors[k] = h; applyColors(); } };
     }
+    // ランク名横アイコンの色 (未設定 '' = 既定の見た目。コントロール上は稲妻の金色を初期表示)
+    d.titleIconColor = {
+      get: () => normHex(activeRank().titleIconColor, '') || '#fcd373',
+      set: h => {
+        activeRank().titleIconColor = h;
+        applyTitleIcon(); applyTileTitleIcons(); refreshTitleIconColorUi(); persistState();
+      }
+    };
     // ランクタイルの枠線 (未設定の旧データは grad2 相当の見た目なので同じ値を表示する)
     d.border = { get: () => activeRank().colors.border || activeRank().colors.grad2, set: h => { activeRank().colors.border = h; applyColors(); } };
     return d;
