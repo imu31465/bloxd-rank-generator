@@ -272,6 +272,8 @@ html.rgPanel .EverythingMenuContainer {
   font-family: inherit; font-size: calc(.8 * var(--rgu)); font-weight: 700;
 }
 .rgAdd:hover { border-color: var(--rgAccent); color: var(--rgAccent); }
+.rgAdd:disabled { opacity: .45; cursor: default; }
+.rgAdd:disabled:hover { border-color: var(--rgTile); color: var(--rgLite); }
 .rgDel {
   background: transparent; color: #ff6666; border: 0; cursor: pointer;
   font-size: calc(.9 * var(--rgu)); padding: calc(.2 * var(--rgu)) calc(.4 * var(--rgu)); flex: none; font-family: inherit;
