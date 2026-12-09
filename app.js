@@ -551,7 +551,7 @@
         // 本家ストア表示中のキャラ (seasonPass1 Snowman セット) と同一
         skin: 'skin_7', head: 'head_22', eyebrows: 'eyebrows_0', eyes: 'eyes_11',
         hat: 'hat_37', back: 'back_none', body: 'body_48', legs: 'legs_32', shoes: 'shoes_21',
-        hands: 'hands_0', cape: 'cape_none', pet: 'pet_brown_reindeer', aura: 'aura_none'
+        hands: 'hands_0', cape: 'cape_none', pet: 'pet_brown_reindeer', aura: 'aura_none', walk: 'walk_none'
       },
       bp: null   // boot() で assets/bp_default.json から読み込み
     };
@@ -590,6 +590,9 @@
     }
     // 上部メニュータブのタイトル (旧データには無い)
     if (!state.tabTitles || typeof state.tabTitles !== 'object') state.tabTitles = {};
+    // 歩き方 (walk) は後から追加されたスロット。旧保存データには無いので既定値を補う
+    if (!state.skin || typeof state.skin !== 'object') state.skin = defaultState().skin;
+    if (typeof state.skin.walk !== 'string') state.skin.walk = 'walk_none';
     for (const k of TAB_KEYS) {
       if (typeof state.tabTitles[k] !== 'string') state.tabTitles[k] = '';
       state.tabTitles[k] = state.tabTitles[k].slice(0, 40);
@@ -2550,11 +2553,11 @@
     ['char', 'キャラ'],
     ['skin', 'スキン'], ['head', 'ヘア'], ['eyebrows', 'まゆげ'], ['eyes', '目'],
     ['hat', '帽子'], ['back', '背中'], ['body', 'トップス'], ['hands', '手'],
-    ['legs', 'ボトムス'], ['shoes', '靴'], ['cape', 'ケープ'], ['pet', 'ペット'], ['aura', 'オーラ']
+    ['legs', 'ボトムス'], ['shoes', '靴'], ['cape', 'ケープ'], ['pet', 'ペット'], ['aura', 'オーラ'], ['walk', '歩き方']
   ];
   let curSkinCat = 'skin';
 
-  // 本家メインバンドルのキャラクターセット定義 (52種)。
+  // 本家メインバンドルのキャラクターセット定義 (53種、pj3onf.6e808522)。
   // 1 タップで全身を着替えられる (Infernal は relatedAura: aura_rising_embers も同時装備)。
   const CHAR_SETS = {
     bob: { tier:'common', cosmetics:{ skin:'skin_0_12', hat:'hat_none', head:'head_1_2', eyebrows:'eyebrows_1_2', eyes:'eyes_0_0', back:'back_none', body:'body_4_3', hands:'hands_none', legs:'legs_0_1', shoes:'shoes_0_1' } },
@@ -2597,7 +2600,8 @@
     jolly: { tier:'uncommon', cosmetics:{ skin:'skin_0_12', hat:'hat_none', head:'head_23', eyebrows:'eyebrows_2_0', eyes:'eyes_0_0', back:'back_none', body:'body_47', hands:'hands_none', legs:'legs_33', shoes:'shoes_25' } },
     snowman: { tier:'epic', cosmetics:{ skin:'skin_7', hat:'hat_37', head:'head_22', eyebrows:'eyebrows_0', eyes:'eyes_11', back:'back_none', body:'body_48', hands:'hands_0', legs:'legs_32', shoes:'shoes_24' } },
     nutcracker: { tier:'legendary', cosmetics:{ skin:'skin_8', hat:'hat_38', head:'head_24', eyebrows:'eyebrows_4', eyes:'eyes_12', back:'back_14', body:'body_50', hands:'hands_none', legs:'legs_34', shoes:'shoes_26' } },
-    infernal: { tier:'mythic', cosmetics:{ skin:'skin_0_0', hat:'hat_39', head:'head_0', eyebrows:'eyebrows_0', eyes:'eyes_13', back:'back_15', body:'body_51', hands:'hands_none', legs:'legs_35', shoes:'shoes_27' }, aura:'aura_rising_embers' },
+    giftBot: { tier:'mythic', cosmetics:{ skin:'skin_11', hat:'hat_42', head:'head_0', eyebrows:'eyebrows_0', eyes:'eyes_15', back:'back_none', body:'body_63', hands:'hands_none', legs:'legs_47', shoes:'shoes_39' }, walk:'walk_gift_bot' },
+    infernal: { tier:'mythic', cosmetics:{ skin:'skin_12', hat:'hat_39', head:'head_0', eyebrows:'eyebrows_0', eyes:'eyes_13', back:'back_15', body:'body_51', hands:'hands_none', legs:'legs_35', shoes:'shoes_27' }, aura:'aura_rising_embers' },
     cherry: { tier:'mythic', cosmetics:{ skin:'skin_0_4', hat:'hat_none', head:'head_25', eyebrows:'eyebrows_5', eyes:'eyes_0_0', back:'back_none', body:'body_52', hands:'hands_none', legs:'legs_36', shoes:'shoes_28' } },
     rin: { tier:'mythic', cosmetics:{ skin:'skin_0_4', hat:'hat_none', head:'head_26', eyebrows:'eyebrows_2_0', eyes:'eyes_0_0', back:'back_none', body:'body_53', hands:'hands_none', legs:'legs_37', shoes:'shoes_29' } },
     edgar: { tier:'uncommon', cosmetics:{ skin:'skin_0_4', hat:'hat_none', head:'head_27', eyebrows:'eyebrows_2_0', eyes:'eyes_0_0', back:'back_none', body:'body_54', hands:'hands_none', legs:'legs_38', shoes:'shoes_30' } },
@@ -2619,6 +2623,7 @@
     const s = CHAR_SETS[id]; if (!s) return;
     Object.assign(state.skin, s.cosmetics);
     if (s.aura) state.skin.aura = s.aura;   // セット専属オーラ (Infernal = rising embers)
+    if (s.walk) state.skin.walk = s.walk;   // セット専属の歩き方 (Gift Bot = walk_gift_bot)
   }
 
   function cosmeticItems(cat) {
